@@ -497,17 +497,13 @@ export async function POST(req: Request) {
         }
 
         const tafeAdminUserId = (process.env.TAFE_ADMIN_USER_ID || "TAFE-ADM-8K9X").toLowerCase();
-        const tafeAdminEmail = (process.env.TAFE_ADMIN_EMAIL || "tafe.admin@bubt.edu.bd").toLowerCase();
         const tafeAdminPassword = process.env.TAFE_ADMIN_PASSWORD || "Bubt#Tafe$2026!Crm9";
 
         const ieltsAdminUserId = (process.env.IELTS_ADMIN_USER_ID || "IELTS-ADM-4M7Q").toLowerCase();
-        const ieltsAdminEmail = (process.env.IELTS_ADMIN_EMAIL || "ielts.admin@bubt.edu.bd").toLowerCase();
         const ieltsAdminPassword = process.env.IELTS_ADMIN_PASSWORD || "CdIelts#Bubt$2026!Exm7";
 
-        // 1. Check CD-IELTS Admin Portal Credentials
-        const isIeltsIdMatch =
-          inputIdentifier === ieltsAdminUserId || inputIdentifier === ieltsAdminEmail;
-        if (isIeltsIdMatch && inputPin === ieltsAdminPassword) {
+        // 1. Check CD-IELTS Admin Portal Credentials (User ID + Password only)
+        if (inputIdentifier === ieltsAdminUserId && inputPin === ieltsAdminPassword) {
           return NextResponse.json({
             success: true,
             portal: "IELTS_ADMIN",
@@ -515,7 +511,7 @@ export async function POST(req: Request) {
             user: {
               id: "22222222-2222-2222-2222-222222222222",
               name: "BUBT CD-IELTS Chief Examiner",
-              email: ieltsAdminEmail,
+              email: "ielts.admin@bubt.edu.bd",
               role: "IELTS_ADMIN",
               department: "IELTS Testing & Evaluation Center",
               phone: "+8801935734566",
@@ -531,10 +527,8 @@ export async function POST(req: Request) {
           return NextResponse.json({ success: false, message: "Invalid CD-IELTS Admin credentials" }, { status: 401 });
         }
 
-        // 2. Check BUBT TAFE CRM Super-Admin Credentials
-        const isTafeAdminMatch =
-          inputIdentifier === tafeAdminUserId || inputIdentifier === tafeAdminEmail;
-        if (isTafeAdminMatch && inputPin === tafeAdminPassword) {
+        // 2. Check BUBT TAFE CRM Super-Admin Credentials (User ID + Password only)
+        if (inputIdentifier === tafeAdminUserId && inputPin === tafeAdminPassword) {
           return NextResponse.json({
             success: true,
             portal: "TAFE_CRM",
@@ -542,7 +536,7 @@ export async function POST(req: Request) {
             user: {
               id: "11111111-1111-1111-1111-111111111111",
               name: "BUBT TAFE Super Admin",
-              email: tafeAdminEmail,
+              email: "tafe.admin@bubt.edu.bd",
               role: "ADMIN",
               department: "Executive Management",
               phone: "+8801935734566",
@@ -601,12 +595,11 @@ export async function POST(req: Request) {
       }
 
       case "VERIFY_IELTS_ADMIN": {
-        const userId = String(payload?.userId || payload?.email || "").trim().toLowerCase();
+        const userId = String(payload?.userId || "").trim().toLowerCase();
         const passcode = String(payload?.passcode || payload?.password || "").trim();
         const ieltsAdminUserId = (process.env.IELTS_ADMIN_USER_ID || "IELTS-ADM-4M7Q").toLowerCase();
-        const ieltsAdminEmail = (process.env.IELTS_ADMIN_EMAIL || "ielts.admin@bubt.edu.bd").toLowerCase();
         const ieltsAdminPassword = process.env.IELTS_ADMIN_PASSWORD || "CdIelts#Bubt$2026!Exm7";
-        const idValid = !userId || userId === ieltsAdminUserId || userId === ieltsAdminEmail;
+        const idValid = !userId || userId === ieltsAdminUserId;
         if (idValid && passcode === ieltsAdminPassword) {
           return NextResponse.json({ success: true });
         }

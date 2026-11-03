@@ -84,7 +84,7 @@ export default function LoginPage() {
     setError(
       selectedPortal === "IELTS"
         ? "Invalid CD-IELTS Admin User ID or Password. Please verify your credentials."
-        : "ভুল ইউজার আইডি/ইমেইল বা পাসওয়ার্ড। অনুগ্রহ করে সঠিক তথ্য দিয়ে পুনরায় চেষ্টা করুন।"
+        : "Invalid TAFE Admin User ID or Password. Please verify your credentials."
     );
     setIsSubmitting(false);
   };
@@ -222,8 +222,8 @@ export default function LoginPage() {
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
                 {selectedPortal === "IELTS"
-                  ? "CD-IELTS Admin User ID / Email"
-                  : "TAFE Admin User ID / Official Email"}
+                  ? "CD-IELTS Admin User ID"
+                  : "TAFE Admin User ID"}
               </label>
               <div className="relative font-sans">
                 <UserCheck className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
@@ -233,7 +233,7 @@ export default function LoginPage() {
                   autoComplete="username"
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
-                  placeholder="Enter your User ID or Official Email"
+                  placeholder="Enter your User ID"
                   className="w-full bg-slate-50 border border-slate-300 text-slate-900 text-xs font-mono rounded-xl pl-10 pr-3.5 py-2.5 focus:bg-white focus:ring-2 focus:ring-bubt-blue focus:border-bubt-blue"
                 />
               </div>
