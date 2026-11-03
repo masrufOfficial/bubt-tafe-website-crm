@@ -1,0 +1,73 @@
+@import "./showcase.css";
+
+.ielts-portal-root {
+  --font-sans: "Plus Jakarta Sans", "Inter Tight", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-serif: "Literata", "Playfair Display", Georgia, Cambria, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --charcoal: #2B2D42;
+  --ink: #1A1A2A;
+  --coral: #D4614B;
+  --coral-dark: #BF5340;
+  --skill-listening: #2F6FB5;
+  --skill-reading: #0F8C79;
+  --skill-writing: #C97A1E;
+  --skill-speaking: #7C4DA8;
+  --paper-card: rgba(14, 20, 42, 0.92);
+  --paper-border: rgba(255, 255, 255, 0.12);
+
+  font-family: var(--font-sans);
+  min-height: 100vh;
+  max-width: 100%;
+  position: relative;
+  background-color: #080e22;
+  color: #f1f3f9;
+}
+
+.font-editorial {
+  font-family: "Literata", "Playfair Display", Georgia, Cambria, serif;
+}
+
+.pro-card {
+  background: rgba(13, 19, 40, 0.92);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 16px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.32);
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.pro-card:hover {
+  border-color: rgba(255, 255, 255, 0.22);
+  transform: translateY(-2px);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+}
+
+.coral-btn {
+  background-color: #D4614B;
+  color: #FFFFFF;
+  font-weight: 700;
+  border-radius: 12px;
+  box-shadow: 0 4px 16px rgba(212, 97, 75, 0.28);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.coral-btn:hover {
+  background-color: #BF5340;
+  box-shadow: 0 8px 24px rgba(212, 97, 75, 0.42);
+  transform: translateY(-1px);
+}
+
+.coral-btn:active {
+  transform: translateY(1px);
+  box-shadow: 0 2px 8px rgba(212, 97, 75, 0.25);
+}
+
+.pro-badge {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 9999px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+}
+

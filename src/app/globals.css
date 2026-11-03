@@ -1,0 +1,243 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    font-family: 'Plus Jakarta Sans', 'Inter', 'Hind Siliguri', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: #0f172a;
+    background-color: #f8fafc;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    letter-spacing: -0.011em;
+    overflow-x: clip;
+  }
+
+  .font-bangla {
+    font-family: 'Plus Jakarta Sans', 'Inter', 'Hind Siliguri', sans-serif;
+  }
+
+  .font-lexend, .font-ubuntu {
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  }
+
+  .font-serif-italic {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-style: italic;
+  }
+
+  code, pre, .font-mono {
+    font-family: 'JetBrains Mono', monospace;
+  }
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Print styles for invoices */
+@media print {
+  body {
+    background: #ffffff;
+  }
+  header, footer, .no-print {
+    display: none !important;
+  }
+}
+
+/* ===================================================
+   BUBT 3D BRAND MORPH LOADER (3D Rotating & Shape-Shifting)
+   =================================================== */
+@keyframes bubt3dRotate {
+  0% {
+    transform: perspective(700px) rotateX(24deg) rotateY(-14deg) rotateZ(45deg);
+  }
+  50% {
+    transform: perspective(700px) rotateX(-18deg) rotateY(18deg) rotateZ(225deg);
+  }
+  100% {
+    transform: perspective(700px) rotateX(24deg) rotateY(-14deg) rotateZ(405deg);
+  }
+}
+
+@keyframes bubt3dTileShape {
+  0%, 100% {
+    border-radius: 3px;
+    transform: translateZ(8px) scale(1);
+  }
+  25% {
+    border-radius: 24%;
+    transform: translateZ(14px) scale(1.04);
+  }
+  50% {
+    border-radius: 46%;
+    transform: translateZ(6px) scale(0.95);
+  }
+  75% {
+    border-radius: 24%;
+    transform: translateZ(14px) scale(1.04);
+  }
+}
+
+.animate-bubt-3d-rotate {
+  transform-style: preserve-3d;
+  animation: bubt3dRotate 2.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+.animate-bubt-3d-shape {
+  transform-style: preserve-3d;
+  animation: bubt3dTileShape 2.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+/* ===================================================
+   TAFE JOURNEY ANIMATION (Road, Building & Success)
+   =================================================== */
+@keyframes journeyRoadMove {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: -40px 0;
+  }
+}
+
+@keyframes characterWalkBob {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+/* (Runner animations cleanly pruned) */
+
+.animate-portal-pulse {
+  animation: buildingPulsePortal 2s ease-in-out infinite;
+}
+
+.animate-float-icon-1 {
+  animation: floatKnowledgeIcon 2.2s ease-in-out infinite;
+}
+
+.animate-float-icon-2 {
+  animation: floatKnowledgeIcon 2.6s ease-in-out infinite 0.4s;
+}
+
+.animate-float-icon-3 {
+  animation: floatKnowledgeIcon 2.4s ease-in-out infinite 0.8s;
+}
+
+.animate-star-pop {
+  animation: celebrationStar 1.4s ease-in-out infinite;
+}
+
+/* ===================================================
+   BUBT GATE ARCHITECTURAL ANIMATIONS
+   =================================================== */
+@keyframes gateFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes gateShadowScale {
+  0%, 100% {
+    transform: scaleX(1);
+    opacity: 0.65;
+  }
+  50% {
+    transform: scaleX(0.86);
+    opacity: 0.35;
+  }
+}
+
+.animate-gate-float {
+  animation: gateFloat 3s ease-in-out infinite;
+}
+
+.animate-gate-shadow {
+  transform-origin: 190px 268px;
+  animation: gateShadowScale 3s ease-in-out infinite;
+}
+
+/* ===================================================
+   BUBT HIGH-VISIBILITY LOADING BAR ANIMATIONS
+   =================================================== */
+@keyframes loadingBarFlow {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
+@keyframes loadingBarSweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(250%);
+  }
+}
+
+.animate-loading-flow {
+  background-size: 200% 100%;
+  animation: loadingBarFlow 1.4s linear infinite;
+}
+
+.animate-loading-sweep {
+  animation: loadingBarSweep 1.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* ===================================================
+   ENLANGO-INSPIRED HERO FLOATING CARDS ANIMATIONS
+   =================================================== */
+@keyframes heroCardFloatSlow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes heroCardFloatDelayed {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(6px);
+  }
+}
+
+.animate-hero-float-1 {
+  animation: heroCardFloatSlow 4.5s ease-in-out infinite;
+}
+
+.animate-hero-float-2 {
+  animation: heroCardFloatDelayed 5.2s ease-in-out infinite 0.6s;
+}
+
+.animate-hero-float-3 {
+  animation: heroCardFloatSlow 4.8s ease-in-out infinite 1.2s;
+}
