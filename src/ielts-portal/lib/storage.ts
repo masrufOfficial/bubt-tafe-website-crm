@@ -37,11 +37,11 @@ export async function syncIeltsFromServer(): Promise<void> {
           name: row.name,
           email: row.email,
           mobile: row.mobile || existing?.mobile || '',
-          university: existing?.university || 'BUBT',
-          address: existing?.address || 'Dhaka, Bangladesh',
-          targetBand: Number(row.target_band) || existing?.targetBand || 7.0,
-          registeredAt: row.registered_at || existing?.registeredAt || new Date().toISOString(),
-          avatarUrl: row.avatar || existing?.avatarUrl || undefined,
+          university: row.university || existing?.university || 'BUBT',
+          address: row.address || existing?.address || 'Dhaka, Bangladesh',
+          targetBand: Number(row.targetBand ?? row.target_band) || existing?.targetBand || 7.0,
+          registeredAt: row.registeredAt || row.registered_at || existing?.registeredAt || new Date().toISOString(),
+          avatarUrl: row.avatarUrl || row.avatar || existing?.avatarUrl || undefined,
         });
       });
       localStorage.setItem(CANDIDATES_KEY, JSON.stringify(Array.from(mergedMap.values())));
@@ -55,18 +55,18 @@ export async function syncIeltsFromServer(): Promise<void> {
         const existing = mergedAttempts.get(row.id);
         mergedAttempts.set(row.id, {
           id: row.id,
-          candidateId: row.candidate_id,
-          testId: row.test_id,
-          testTitle: row.test_title,
-          testType: existing?.testType || 'academic',
-          startedAt: existing?.startedAt || row.completed_at || new Date().toISOString(),
-          completedAt: row.completed_at,
+          candidateId: row.candidateId || row.candidate_id,
+          testId: row.testId || row.test_id,
+          testTitle: row.testTitle || row.test_title,
+          testType: row.testType || existing?.testType || 'academic',
+          startedAt: row.startedAt || existing?.startedAt || row.completedAt || row.completed_at || new Date().toISOString(),
+          completedAt: row.completedAt || row.completed_at,
           status: row.status,
-          overallBandScore: Number(row.overall_band_score) || 0,
-          cefrLevel: row.cefr_level || 'B2',
+          overallBandScore: Number(row.overallBandScore ?? row.overall_band_score) || 0,
+          cefrLevel: row.cefrLevel || row.cefr_level || 'B2',
           scores: typeof row.scores === 'string' ? JSON.parse(row.scores) : row.scores,
-          isLockedMock: existing?.isLockedMock,
-          requiresPhysicalTRF: existing?.requiresPhysicalTRF,
+          isLockedMock: row.isLockedMock ?? existing?.isLockedMock,
+          requiresPhysicalTRF: row.requiresPhysicalTRF ?? existing?.requiresPhysicalTRF,
         });
       });
       localStorage.setItem(ATTEMPTS_KEY, JSON.stringify(Array.from(mergedAttempts.values())));

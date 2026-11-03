@@ -561,7 +561,7 @@ export async function POST(req: Request) {
       }
 
       case "VERIFY_IELTS_ADMIN": {
-        const passcode = String(payload?.passcode || "").trim();
+        const passcode = String(payload?.passcode || payload?.password || "").trim();
         if (passcode === "bubt2026" || passcode === "admin2026" || passcode === "admin123") {
           return NextResponse.json({ success: true });
         }
