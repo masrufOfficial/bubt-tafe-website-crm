@@ -1,0 +1,66 @@
+name: Production VPS Deployment (BUBT TAFE)
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    name: Build, Verify & Deploy to SiteChai VPS
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: 1. Checkout Private Repository
+        uses: actions/checkout@v4
+
+      - name: 2. Setup Node.js 20 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: 3. Install Dependencies
+        run: npm ci
+
+      - name: 4. Type-Check & Build Production Bundle
+        env:
+          NODE_ENV: production
+          NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL || 'https://bubttafe.duckdns.org' }}
+        run: npm run build
+
+      - name: 5. Deploy to Production VPS via SSH
+        if: ${{ secrets.VPS_SSH_KEY != '' }}
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: 22
+          script_stop: true
+          script: |
+            set -e
+            cd /var/www/bubt-tafe
+            echo ">>> Creating pre-deploy backup point..."
+            git rev-parse HEAD > /var/www/bubt-tafe/.prev_deploy_commit
+            echo ">>> Pulling latest approved production commit..."
+            git fetch origin main
+            git reset --hard origin/main
+            echo ">>> Installing dependencies..."
+            npm ci --include=dev
+            echo ">>> Linking production environment file..."
+            ln -sf /etc/bubt-tafe/production.env /var/www/bubt-tafe/.env.production
+            ln -sf /etc/bubt-tafe/production.env /var/www/bubt-tafe/.env.local
+            echo ">>> Building Next.js production bundle..."
+            NODE_OPTIONS="--max-old-space-size=1536" npm run build
+            echo ">>> Reloading PM2 process..."
+            pm2 reload ecosystem.config.cjs --update-env || pm2 start ecosystem.config.cjs
+            pm2 save
+            sleep 3
+            echo ">>> Verifying local application health..."
+            curl -fsS -o /dev/null -w "HTTP Status: %{http_code}\n" http://127.0.0.1:3000/

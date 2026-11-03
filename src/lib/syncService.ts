@@ -137,11 +137,14 @@ class GlobalSyncService {
     }
   }
 
-  public initRealtimeListeners() {
-    if (typeof window === "undefined" || this.isSubscribed) return;
+  public initRealtimeListeners(): (() => void) | undefined {
+    if (typeof window === "undefined" || this.isSubscribed) return undefined;
     this.isSubscribed = true;
 
     this.fetchAllCloudData();
+    return () => {
+      this.isSubscribed = false;
+    };
   }
 
   // Hydrate entire CRM from PostgreSQL backend
