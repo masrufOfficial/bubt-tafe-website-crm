@@ -1,34 +1,39 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { crmStore } from "../../lib/store";
 import { syncService } from "../../lib/syncService";
 import {
   Lock,
-  Mail,
+  UserCheck,
   KeyRound,
   ShieldCheck,
-  UserCheck,
-  ArrowRight,
   AlertCircle,
-  Sparkles,
+  GraduationCap,
+  Building2,
 } from "lucide-react";
 
 export default function LoginPage() {
-  const router = useRouter();
-  const [email, setEmail] = useState("");
-  const [pin, setPin] = useState("");
+  const [selectedPortal, setSelectedPortal] = useState<"TAFE" | "IELTS">("TAFE");
+  const [identifier, setIdentifier] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [currentUser, setCurrentUser] = useState<any>(null);
+  const [isIeltsLoggedIn, setIsIeltsLoggedIn] = useState(false);
 
-  // Sync latest users from cloud on mount
-  React.useEffect(() => {
+  useEffect(() => {
     syncService.fetchCloudUsers();
     setCurrentUser(crmStore.currentUser);
+    if (typeof window !== "undefined") {
+      setIsIeltsLoggedIn(sessionStorage.getItem("bubt_admin_auth") === "true");
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("portal")?.toLowerCase() === "ielts") {
+        setSelectedPortal("IELTS");
+      }
+    }
   }, []);
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -36,8 +41,8 @@ export default function LoginPage() {
     setError(null);
     setIsSubmitting(true);
 
-    const inputEmail = email.trim().toLowerCase();
-    const inputPin = pin.trim();
+    const inputId = identifier.trim();
+    const inputPass = password.trim();
 
     try {
       const res = await fetch("/api/db", {
@@ -45,29 +50,49 @@ export default function LoginPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action: "VERIFY_LOGIN",
-          payload: { email: inputEmail, pin: inputPin },
+          payload: {
+            userId: inputId,
+            email: inputId,
+            password: inputPass,
+            pin: inputPass,
+            portal: selectedPortal,
+          },
         }),
       });
       if (res.ok) {
         const data = await res.json();
-        if (data.success && data.user) {
-          crmStore.setCurrentUser(data.user);
-          window.location.href = data.user.role === "ADMIN" ? "/admin" : "/intern";
-          return;
+        if (data.success) {
+          if (data.portal === "IELTS_ADMIN") {
+            if (typeof window !== "undefined") {
+              sessionStorage.setItem("bubt_admin_auth", "true");
+              sessionStorage.setItem("bubt_ielts_admin_user", data.user?.name || "CD-IELTS Examiner");
+            }
+            window.location.href = "/ielts-portal/admin";
+            return;
+          }
+          if (data.user) {
+            crmStore.setCurrentUser(data.user);
+            window.location.href = data.redirectTo || (data.user.role === "ADMIN" ? "/admin" : "/intern");
+            return;
+          }
         }
       }
     } catch (err) {
       console.warn("Server auth check error:", err);
     }
 
-    setError("ভুল ইমেইল বা পাসওয়ার্ড। অনুগ্রহ করে সঠিক তথ্য দিয়ে পুনরায় চেষ্টা করুন।");
+    setError(
+      selectedPortal === "IELTS"
+        ? "Invalid CD-IELTS Admin User ID or Password. Please verify your credentials."
+        : "ভুল ইউজার আইডি/ইমেইল বা পাসওয়ার্ড। অনুগ্রহ করে সঠিক তথ্য দিয়ে পুনরায় চেষ্টা করুন।"
+    );
     setIsSubmitting(false);
   };
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-sans">
       {/* Brand Header with Logo */}
-      <div className="sm:mx-auto sm:w-full sm:max-w-md text-center space-y-3">
+      <div className="sm:mx-auto sm:w-full sm:max-w-md text-center space-y-3 px-4">
         <Link href="/" className="inline-flex items-center gap-3 group">
           <img
             src="/logo.png"
@@ -76,78 +101,156 @@ export default function LoginPage() {
           />
           <div className="text-left">
             <div className="font-black text-2xl text-bubt-navy tracking-tight leading-none">
-              BUBT TAFE
+              BUBT TAFE &amp; CD-IELTS
             </div>
-            <div className="text-xs text-slate-500 font-medium font-bangla">ম্যানেজমেন্ট ও অপারেশনাল পোর্টাল</div>
+            <div className="text-xs text-slate-500 font-medium">
+              Unified Central Administration Gateway
+            </div>
           </div>
         </Link>
 
-        <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight font-bangla">
-          স্টাফ ও এডমিন লগইন
+        <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+          Central Admin &amp; Staff Sign In
         </h2>
-        <p className="text-xs text-slate-500 max-w-xs mx-auto font-bangla">
-          সুপার এডমিন ও ইন্টার্ন কর্মীদের জন্য সুরক্ষিত এক্সেস গেটওয়ে
+        <p className="text-xs text-slate-500 max-w-sm mx-auto">
+          Single sign-on gateway for BUBT TAFE CRM Administration and BUBT CD-IELTS Examiner Portal
         </p>
       </div>
 
       {/* Login Card */}
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md px-4">
         <div className="bg-white py-8 px-6 shadow-xl rounded-3xl border border-slate-200/80 sm:px-10 space-y-6">
-          {currentUser && (
-            <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-2xl flex items-center justify-between gap-3 font-bangla text-xs">
+          {/* Portal Selector Tabs */}
+          <div className="grid grid-cols-2 gap-2 p-1.5 bg-slate-100 rounded-2xl border border-slate-200/70">
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedPortal("TAFE");
+                setError(null);
+              }}
+              className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-bold transition-all ${
+                selectedPortal === "TAFE"
+                  ? "bg-bubt-navy text-white shadow-sm"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              <Building2 className="w-4 h-4 shrink-0" />
+              <span>TAFE CRM Admin</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedPortal("IELTS");
+                setError(null);
+              }}
+              className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-bold transition-all ${
+                selectedPortal === "IELTS"
+                  ? "bg-[#0b2860] text-white shadow-sm"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              <GraduationCap className="w-4 h-4 shrink-0" />
+              <span>CD-IELTS Admin</span>
+            </button>
+          </div>
+
+          {selectedPortal === "TAFE" && currentUser && (
+            <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-2xl flex items-center justify-between gap-3 text-xs">
               <div>
-                <span className="font-bold text-amber-900 block">বর্তমান একাউন্ট:</span>
-                <span className="text-amber-800 font-medium">{currentUser.name} ({currentUser.role})</span>
+                <span className="font-bold text-amber-900 block">Active CRM Session:</span>
+                <span className="text-amber-800 font-medium">
+                  {currentUser.name} ({currentUser.role})
+                </span>
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  crmStore.setCurrentUser(null);
-                  setCurrentUser(null);
-                }}
-                className="px-3 py-1.5 bg-white border border-amber-300 text-amber-900 hover:bg-amber-100 rounded-xl font-bold text-xs transition-colors shrink-0 shadow-2xs"
-              >
-                লগআউট করুন
-              </button>
+              <div className="flex items-center gap-1.5">
+                <Link
+                  href={currentUser.role === "ADMIN" ? "/admin" : "/intern"}
+                  className="px-2.5 py-1.5 bg-amber-900 text-white rounded-xl font-bold text-xs"
+                >
+                  Open
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => {
+                    crmStore.setCurrentUser(null);
+                    setCurrentUser(null);
+                  }}
+                  className="px-2.5 py-1.5 bg-white border border-amber-300 text-amber-900 hover:bg-amber-100 rounded-xl font-bold text-xs transition-colors shrink-0"
+                >
+                  Logout
+                </button>
+              </div>
+            </div>
+          )}
+
+          {selectedPortal === "IELTS" && isIeltsLoggedIn && (
+            <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center justify-between gap-3 text-xs">
+              <div>
+                <span className="font-bold text-emerald-900 block">Active CD-IELTS Session:</span>
+                <span className="text-emerald-800 font-medium">CD-IELTS Examiner Hub</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <Link
+                  href="/ielts-portal/admin"
+                  className="px-2.5 py-1.5 bg-[#0b2860] text-white rounded-xl font-bold text-xs"
+                >
+                  Open
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => {
+                    sessionStorage.removeItem("bubt_admin_auth");
+                    sessionStorage.removeItem("bubt_ielts_admin_user");
+                    setIsIeltsLoggedIn(false);
+                  }}
+                  className="px-2.5 py-1.5 bg-white border border-emerald-300 text-emerald-900 hover:bg-emerald-100 rounded-xl font-bold text-xs transition-colors shrink-0"
+                >
+                  Logout
+                </button>
+              </div>
             </div>
           )}
 
           {error && (
-            <div className="p-3.5 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl flex items-center gap-2 font-bangla">
+            <div className="p-3.5 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl flex items-center gap-2">
               <AlertCircle className="w-4 h-4 flex-shrink-0" />
               <span>{error}</span>
             </div>
           )}
 
-          <form onSubmit={handleLogin} className="space-y-4 font-bangla">
+          <form onSubmit={handleLogin} className="space-y-4">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                অফিসিয়াল ইমেইল এড্রেস
+                {selectedPortal === "IELTS"
+                  ? "CD-IELTS Admin User ID / Email"
+                  : "TAFE Admin User ID / Official Email"}
               </label>
               <div className="relative font-sans">
-                <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+                <UserCheck className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
                 <input
-                  type="email"
+                  type="text"
                   required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Enter your official email"
-                  className="w-full bg-slate-50 border border-slate-300 text-slate-900 text-xs rounded-xl pl-10 pr-3.5 py-2.5 focus:bg-white focus:ring-2 focus:ring-bubt-blue focus:border-bubt-blue"
+                  autoComplete="username"
+                  value={identifier}
+                  onChange={(e) => setIdentifier(e.target.value)}
+                  placeholder="Enter your User ID or Official Email"
+                  className="w-full bg-slate-50 border border-slate-300 text-slate-900 text-xs font-mono rounded-xl pl-10 pr-3.5 py-2.5 focus:bg-white focus:ring-2 focus:ring-bubt-blue focus:border-bubt-blue"
                 />
               </div>
             </div>
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                পাসওয়ার্ড (Password)
+                Password
               </label>
               <div className="relative font-sans">
                 <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
                 <input
                   type="password"
                   required
-                  value={pin}
-                  onChange={(e) => setPin(e.target.value)}
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter your password"
                   className="w-full bg-slate-50 border border-slate-300 text-slate-900 text-xs font-mono rounded-xl pl-10 pr-3.5 py-2.5 focus:bg-white focus:ring-2 focus:ring-bubt-blue focus:border-bubt-blue"
                 />
@@ -160,18 +263,35 @@ export default function LoginPage() {
               className="w-full py-3 px-4 rounded-xl bg-bubt-navy hover:bg-blue-900 text-white font-bold text-xs shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2"
             >
               <Lock className="w-4 h-4" />
-              <span>{isSubmitting ? "যাচাই করা হচ্ছে..." : "লগইন করুন"}</span>
+              <span>
+                {isSubmitting
+                  ? "Verifying Credentials..."
+                  : selectedPortal === "IELTS"
+                  ? "Sign In to CD-IELTS Admin Portal"
+                  : "Sign In to BUBT TAFE CRM Portal"}
+              </span>
             </button>
           </form>
+
+          <div className="pt-2 border-t border-slate-100 flex items-center justify-center gap-1.5 text-[11px] text-slate-400">
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+            <span>Protected by BUBT TAFE Server-Side Authentication</span>
+          </div>
         </div>
 
-        {/* Back Link */}
-        <div className="text-center mt-6">
+        {/* Back Links */}
+        <div className="flex items-center justify-center gap-6 mt-6">
           <Link
             href="/"
-            className="text-xs font-semibold text-slate-500 hover:text-bubt-navy transition-colors inline-flex items-center gap-1 font-bangla"
+            className="text-xs font-semibold text-slate-500 hover:text-bubt-navy transition-colors"
           >
-            &larr; পাবলিক হোমপেইজে ফিরে যান
+            &larr; BUBT TAFE Home
+          </Link>
+          <Link
+            href="/ielts-portal"
+            className="text-xs font-semibold text-slate-500 hover:text-bubt-navy transition-colors"
+          >
+            CD-IELTS Student Portal &rarr;
           </Link>
         </div>
       </div>

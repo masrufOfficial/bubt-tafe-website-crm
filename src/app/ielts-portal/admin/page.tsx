@@ -100,12 +100,15 @@ export default function AdminPage() {
   const [graScore, setGraScore] = useState<number>(7.0);
   const [prScore, setPrScore] = useState<number>(7.0);
 
-  // Check existing session
+  // Check existing session or redirect to central unified login (/login?portal=ielts)
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const auth = sessionStorage.getItem('bubt_admin_auth');
       if (auth === 'true') {
         setIsAuthenticated(true);
+      } else {
+        window.location.replace('/login?portal=ielts');
+        return;
       }
     }
     loadData();
@@ -214,6 +217,8 @@ export default function AdminPage() {
     setIsAuthenticated(false);
     if (typeof window !== 'undefined') {
       sessionStorage.removeItem('bubt_admin_auth');
+      sessionStorage.removeItem('bubt_ielts_admin_user');
+      window.location.href = '/login?portal=ielts';
     }
   };
 
@@ -303,65 +308,24 @@ export default function AdminPage() {
     return matchesSearch;
   });
 
-  // --- 1. Passcode Gate Screen ---
+  // --- 1. Unified Central Login Redirect Gate ---
   if (!isAuthenticated) {
     return (
       <div className="min-h-screen flex items-center justify-center p-4 bg-slate-50">
-        <div className="w-full max-w-md bg-white rounded-3xl p-7 sm:p-8 border border-slate-200/80 shadow-xl space-y-6 relative overflow-hidden">
-          <div className="h-1.5 w-full bg-gradient-to-r from-[#0b2860] via-blue-700 to-[#df5647] absolute top-0 left-0" />
-
-          <div className="text-center space-y-2">
-            <div className="w-14 h-14 rounded-2xl bg-[#0b2860] text-white flex items-center justify-center mx-auto shadow-md">
-              <Lock className="w-7 h-7 text-[#df5647]" />
-            </div>
-            <h1 className="text-xl font-extrabold text-[#0b2860]">IELTS Academy BUBT</h1>
-            <p className="text-xs text-slate-600 font-semibold">
-              Faculty Evaluation &amp; Office TRF Collection Hub
-            </p>
-            <p className="text-[11px] text-slate-500">
-              BUBT TAFE Office &middot; Room 307, Building 01
-            </p>
+        <div className="w-full max-w-sm bg-white rounded-3xl p-8 border border-slate-200/80 shadow-xl text-center space-y-4">
+          <div className="w-12 h-12 rounded-2xl bg-[#0b2860] text-white flex items-center justify-center mx-auto shadow-md">
+            <Lock className="w-6 h-6 text-[#df5647]" />
           </div>
-
-          <form onSubmit={handleLogin} className="space-y-4">
-            <div>
-              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                Admin Password
-              </label>
-              <div className="relative">
-                <input
-                  type="password"
-                  required
-                  placeholder="Enter your password"
-                  value={passcode}
-                  onChange={(e) => setPasscode(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0b2860] focus:bg-white text-slate-900 font-mono"
-                />
-                <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-              </div>
-              {authError && (
-                <p className="text-xs font-semibold text-red-600 mt-1.5">
-                  Invalid password. Please verify your credentials and try again.
-                </p>
-              )}
-            </div>
-
-            <button
-              type="submit"
-              className="w-full py-3 bg-[#0b2860] hover:bg-blue-900 text-white font-bold text-xs rounded-xl shadow-md transition-all active:scale-98 flex items-center justify-center gap-2"
-            >
-              <Unlock className="w-4 h-4" />
-              <span>Unlock Admin Panel</span>
-            </button>
-          </form>
-
-          <div className="pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-            <Link href="/ielts-portal" className="flex items-center gap-1.5 text-slate-600 hover:text-[#0b2860] font-medium">
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Student Landing Portal</span>
-            </Link>
-            <span className="text-[11px] font-mono text-slate-400">v2.4 Production</span>
-          </div>
+          <h1 className="text-base font-extrabold text-[#0b2860]">Redirecting to Central Admin Login...</h1>
+          <p className="text-xs text-slate-500">
+            All BUBT TAFE &amp; CD-IELTS administrative sessions authenticate through the central gateway.
+          </p>
+          <Link
+            href="/login?portal=ielts"
+            className="inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 bg-[#0b2860] text-white font-bold text-xs rounded-xl"
+          >
+            <span>Go to Central Login (/login)</span>
+          </Link>
         </div>
       </div>
     );
