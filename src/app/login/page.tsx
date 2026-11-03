@@ -39,68 +39,29 @@ export default function LoginPage() {
     const inputEmail = email.trim().toLowerCase();
     const inputPin = pin.trim();
 
-    // 1. Super Admin master credentials check
-    const isSuperAdminEmail =
-      inputEmail === "admin@bubt.edu.bd" ||
-      inputEmail === "masruf@bubt.edu.bd" ||
-      inputEmail === "mmrhridoy99@gmail.com";
-    const isSuperAdminPass =
-      inputPin === "admin2026" || inputPin === "2026" || inputPin === "admin123";
-
-    if (isSuperAdminEmail && isSuperAdminPass) {
-      let adminUser =
-        crmStore.users.find((u) => u.email.toLowerCase() === inputEmail) ||
-        crmStore.users.find((u) => u.role === "ADMIN");
-
-      if (!adminUser) {
-        adminUser = {
-          id: "11111111-1111-1111-1111-111111111111",
-          name: inputEmail.includes("hridoy") ? "Hridoy Rahman" : "Masruf Rahman",
-          email: inputEmail,
-          role: "ADMIN",
-          department: "Executive Management",
-          phone: "+8801935734566",
-          pin: "2026",
-          avatar: "/logo.png",
-          joinedDate: "2024-01-01",
-          isActive: true,
-        };
-        crmStore.setUsersFromSync([...crmStore.users, adminUser]);
-        syncService.syncUserToCloud(adminUser);
+    try {
+      const res = await fetch("/api/db", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "VERIFY_LOGIN",
+          payload: { email: inputEmail, pin: inputPin },
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.success && data.user) {
+          crmStore.setCurrentUser(data.user);
+          window.location.href = data.user.role === "ADMIN" ? "/admin" : "/intern";
+          return;
+        }
       }
-      crmStore.setCurrentUser(adminUser);
-      window.location.href = "/admin";
-      return;
+    } catch (err) {
+      console.warn("Server auth check error:", err);
     }
 
-    // 2. Check in local/hydrated store users (Interns or Staff)
-    let matchedUser = crmStore.users.find(
-      (u) =>
-        u.email.toLowerCase() === inputEmail &&
-        (String(u.pin || "").trim() === inputPin || (u.role === "ADMIN" && isSuperAdminPass))
-    );
-
-    // 3. Fallback: Query PostgreSQL API directly in real-time
-    if (!matchedUser) {
-      try {
-        await syncService.fetchCloudUsers();
-        matchedUser = crmStore.users.find(
-          (u) =>
-            u.email.toLowerCase() === inputEmail &&
-            (String(u.pin || "").trim() === inputPin || (u.role === "ADMIN" && isSuperAdminPass))
-        );
-      } catch (err) {
-        console.warn("PostgreSQL auth lookup error:", err);
-      }
-    }
-
-    if (matchedUser) {
-      crmStore.setCurrentUser(matchedUser);
-      window.location.href = matchedUser.role === "ADMIN" ? "/admin" : "/intern";
-    } else {
-      setError("ভুল ইমেইল বা সিকিউরিটি পাসওয়ার্ড। অনুগ্রহ করে সঠিক তথ্য দিয়ে পুনরায় চেষ্টা করুন।");
-      setIsSubmitting(false);
-    }
+    setError("ভুল ইমেইল বা পাসওয়ার্ড। অনুগ্রহ করে সঠিক তথ্য দিয়ে পুনরায় চেষ্টা করুন।");
+    setIsSubmitting(false);
   };
 
   return (
@@ -170,7 +131,7 @@ export default function LoginPage() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@bubt.edu.bd অথবা ইন্টার্ন ইমেইল"
+                  placeholder="Enter your official email"
                   className="w-full bg-slate-50 border border-slate-300 text-slate-900 text-xs rounded-xl pl-10 pr-3.5 py-2.5 focus:bg-white focus:ring-2 focus:ring-bubt-blue focus:border-bubt-blue"
                 />
               </div>
@@ -178,7 +139,7 @@ export default function LoginPage() {
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                পাসওয়ার্ড বা সিকিউরিটি পিন (Security PIN / Password)
+                পাসওয়ার্ড (Password)
               </label>
               <div className="relative font-sans">
                 <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
@@ -187,7 +148,7 @@ export default function LoginPage() {
                   required
                   value={pin}
                   onChange={(e) => setPin(e.target.value)}
-                  placeholder="এডমিন পাসওয়ার্ড বা ইন্টার্ন ৪-ডিজিট পিন"
+                  placeholder="Enter your password"
                   className="w-full bg-slate-50 border border-slate-300 text-slate-900 text-xs font-mono rounded-xl pl-10 pr-3.5 py-2.5 focus:bg-white focus:ring-2 focus:ring-bubt-blue focus:border-bubt-blue"
                 />
               </div>

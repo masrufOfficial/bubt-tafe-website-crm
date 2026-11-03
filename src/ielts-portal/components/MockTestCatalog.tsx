@@ -56,17 +56,17 @@ export const MockTestCatalog: React.FC<MockTestCatalogProps> = ({
           <div className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-sm relative overflow-hidden">
             <div className="flex items-center gap-3.5 mb-4">
               <div className="w-12 h-12 rounded-full bg-gradient-to-tr from-red-800 to-red-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
-                {currentCandidate ? currentCandidate.name.charAt(0) : 'M'}
+                {currentCandidate ? currentCandidate.name.charAt(0) : 'G'}
               </div>
               <div className="min-w-0">
                 <h3 className="font-bold text-slate-900 text-sm truncate">
-                  {currentCandidate?.name || 'Masruf Rahman'}
+                  {currentCandidate?.name || 'Guest Candidate'}
                 </h3>
                 <p className="text-[11px] text-slate-500 truncate">
-                  {currentCandidate?.email || 'mmrhridoy99@gmail.com'}
+                  {currentCandidate?.email || 'Not signed in'}
                 </p>
                 <span className="inline-block mt-1 px-2 py-0.5 bg-red-50 text-red-700 font-mono text-[10px] font-bold rounded-md">
-                  {currentCandidate?.id || 'BUBT-2026-1042'}
+                  {currentCandidate?.id || 'UNREGISTERED'}
                 </span>
               </div>
             </div>

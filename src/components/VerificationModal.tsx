@@ -19,19 +19,29 @@ export default function VerificationModal({
 
   if (!isOpen) return null;
 
-  const handleVerify = (e: React.FormEvent) => {
+  const handleVerify = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (pin === "2026" || pin === "admin123" || pin === "admin") {
-      setError(null);
-      onVerified();
-    } else {
-      setError("Invalid security PIN. (Default Admin PIN is 2026)");
+    try {
+      const res = await fetch("/api/db", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "VERIFY_ADMIN_PIN",
+          payload: { pin: pin.trim() },
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.success) {
+          setError(null);
+          onVerified();
+          return;
+        }
+      }
+    } catch {
+      // ignore network error
     }
-  };
-
-  const handleQuickDemo = () => {
-    setPin("2026");
-    onVerified();
+    setError("Invalid security password. Please try again.");
   };
 
   return (
@@ -84,7 +94,7 @@ export default function VerificationModal({
                 autoFocus
                 value={pin}
                 onChange={(e) => setPin(e.target.value)}
-                placeholder="Enter 4-digit PIN (Default: 2026)"
+                placeholder="Enter your password"
                 className="w-full text-center text-lg tracking-widest font-mono font-bold bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 focus:bg-white focus:ring-2 focus:ring-bubt-blue focus:border-bubt-blue"
               />
               <KeyRound className="w-5 h-5 text-slate-400 absolute right-3 top-3.5" />
@@ -97,14 +107,6 @@ export default function VerificationModal({
               className="w-full py-2.5 rounded-xl bg-bubt-navy hover:bg-blue-900 text-white text-xs font-bold shadow-md hover:shadow-lg transition-all"
             >
               Verify & Enter Super Admin Panel
-            </button>
-
-            <button
-              type="button"
-              onClick={handleQuickDemo}
-              className="w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors"
-            >
-              1-Click Instant Verify (PIN: 2026)
             </button>
           </div>
         </form>

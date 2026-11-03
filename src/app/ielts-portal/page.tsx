@@ -80,6 +80,27 @@ export default function StudentHomePage() {
     setCurrentCandidate(activeCand);
 
     if (typeof window !== 'undefined') {
+      const savedExamRaw = sessionStorage.getItem('bubt_ielts_active_exam_state');
+      if (savedExamRaw && activeCand) {
+        try {
+          const parsedExam = JSON.parse(savedExamRaw);
+          const tests = getMockTests();
+          const restoredTest = tests.find((t) => t.id === parsedExam.testId);
+          if (restoredTest) {
+            setActiveTest(restoredTest);
+            setCurrentModule(parsedExam.currentModule || 'listening');
+            setListeningAnswers(parsedExam.listeningAnswers || {});
+            setReadingAnswers(parsedExam.readingAnswers || {});
+            setTask1Text(parsedExam.task1Text || '');
+            setTask2Text(parsedExam.task2Text || '');
+            setIsExamActive(true);
+            return;
+          }
+        } catch {
+          // ignore malformed state
+        }
+      }
+
       const params = new URLSearchParams(window.location.search);
       const startTestId = params.get('startTest') || params.get('testId');
       const startMod = (params.get('module') as 'listening' | 'reading' | 'writing' | 'speaking') || 'listening';
@@ -168,7 +189,7 @@ export default function StudentHomePage() {
         listeningRaw += 1;
       }
     });
-    if (listeningRaw === 0 && Object.keys(listeningAnswers).length === 0) listeningRaw = 33;
+    if (listeningRaw === 0 && Object.keys(listeningAnswers).length === 0) listeningRaw = 0;
     const listeningBand = rawToListeningBand(listeningRaw);
 
     // 2. Calculate Reading raw score
@@ -186,7 +207,7 @@ export default function StudentHomePage() {
         }
       });
     });
-    if (readingRaw === 0 && Object.keys(readingAnswers).length === 0) readingRaw = 32;
+    if (readingRaw === 0 && Object.keys(readingAnswers).length === 0) readingRaw = 0;
     const readingBand = rawToReadingBand(readingRaw, activeTest.type);
 
     // 3. Automated NLP Evaluation for Writing (Task 1 & Task 2)
@@ -255,11 +276,31 @@ export default function StudentHomePage() {
     };
 
     saveTestAttempt(newAttempt);
+    if (typeof window !== 'undefined') {
+      sessionStorage.removeItem('bubt_ielts_active_exam_state');
+    }
     setSubmittedAttempt(newAttempt);
     setIsExamActive(false);
     setIsSubmitted(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (isExamActive && activeTest) {
+      sessionStorage.setItem(
+        'bubt_ielts_active_exam_state',
+        JSON.stringify({
+          testId: activeTest.id,
+          currentModule,
+          listeningAnswers,
+          readingAnswers,
+          task1Text,
+          task2Text,
+        })
+      );
+    }
+  }, [isExamActive, activeTest, currentModule, listeningAnswers, readingAnswers, task1Text, task2Text]);
 
   return (
     <div className="min-h-screen">
@@ -287,6 +328,9 @@ export default function StudentHomePage() {
                 <button
                   onClick={() => {
                     if (confirm('Are you sure you want to exit the exam? Your progress will be discarded.')) {
+                      if (typeof window !== 'undefined') {
+                        sessionStorage.removeItem('bubt_ielts_active_exam_state');
+                      }
                       setIsExamActive(false);
                     }
                   }}

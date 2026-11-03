@@ -9,8 +9,85 @@ const ATTEMPTS_KEY = 'bubt_ielts_attempts';
 const CURRENT_CANDIDATE_KEY = 'bubt_ielts_current_candidate';
 const MOCK_TESTS_KEY = 'bubt_ielts_mock_tests';
 
+let lastServerSyncAt = 0;
+
+export async function syncIeltsFromServer(): Promise<void> {
+  if (typeof window === 'undefined') return;
+  const now = Date.now();
+  if (now - lastServerSyncAt < 3000) return;
+  lastServerSyncAt = now;
+
+  try {
+    const res = await fetch('/api/db?table=ielts', { cache: 'no-store' });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (!data.configured) return;
+
+    const explicitlyCleared = sessionStorage.getItem('bubt_db_explicitly_cleared') === 'true';
+    if (explicitlyCleared) return;
+
+    if (Array.isArray(data.candidates) && data.candidates.length > 0) {
+      const localCands = getCandidates();
+      const mergedMap = new Map<string, Candidate>();
+      localCands.forEach((c) => mergedMap.set(c.id, c));
+      data.candidates.forEach((row: any) => {
+        const existing = mergedMap.get(row.id);
+        mergedMap.set(row.id, {
+          id: row.id,
+          name: row.name,
+          email: row.email,
+          mobile: row.mobile || existing?.mobile || '',
+          university: existing?.university || 'BUBT',
+          address: existing?.address || 'Dhaka, Bangladesh',
+          targetBand: Number(row.target_band) || existing?.targetBand || 7.0,
+          registeredAt: row.registered_at || existing?.registeredAt || new Date().toISOString(),
+          avatarUrl: row.avatar || existing?.avatarUrl || undefined,
+        });
+      });
+      localStorage.setItem(CANDIDATES_KEY, JSON.stringify(Array.from(mergedMap.values())));
+    }
+
+    if (Array.isArray(data.attempts) && data.attempts.length > 0) {
+      const localAttempts = getTestAttempts();
+      const mergedAttempts = new Map<string, TestAttempt>();
+      localAttempts.forEach((a) => mergedAttempts.set(a.id, a));
+      data.attempts.forEach((row: any) => {
+        const existing = mergedAttempts.get(row.id);
+        mergedAttempts.set(row.id, {
+          id: row.id,
+          candidateId: row.candidate_id,
+          testId: row.test_id,
+          testTitle: row.test_title,
+          testType: existing?.testType || 'academic',
+          startedAt: existing?.startedAt || row.completed_at || new Date().toISOString(),
+          completedAt: row.completed_at,
+          status: row.status,
+          overallBandScore: Number(row.overall_band_score) || 0,
+          cefrLevel: row.cefr_level || 'B2',
+          scores: typeof row.scores === 'string' ? JSON.parse(row.scores) : row.scores,
+          isLockedMock: existing?.isLockedMock,
+          requiresPhysicalTRF: existing?.requiresPhysicalTRF,
+        });
+      });
+      localStorage.setItem(ATTEMPTS_KEY, JSON.stringify(Array.from(mergedAttempts.values())));
+    }
+  } catch {
+    // Fallback silently to localStorage when offline
+  }
+}
+
+function postIeltsAction(action: string, payload?: any): void {
+  if (typeof window === 'undefined') return;
+  fetch('/api/db', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action, payload }),
+  }).catch(() => {});
+}
+
 export function getCandidates(): Candidate[] {
   if (typeof window === 'undefined') return INITIAL_CANDIDATES;
+  void syncIeltsFromServer();
   const stored = localStorage.getItem(CANDIDATES_KEY);
   const explicitlyCleared = sessionStorage.getItem('bubt_db_explicitly_cleared');
   
@@ -59,6 +136,7 @@ export function saveCandidate(candidate: Candidate): void {
   }
   localStorage.setItem(CANDIDATES_KEY, JSON.stringify(candidates));
   setCurrentCandidate(candidate);
+  postIeltsAction('UPSERT_IELTS_CANDIDATE', candidate);
 }
 
 export function deleteCandidate(candidateId: string): void {
@@ -67,10 +145,12 @@ export function deleteCandidate(candidateId: string): void {
   localStorage.setItem(CANDIDATES_KEY, JSON.stringify(candidates));
   const attempts = getTestAttempts().filter((a) => a.candidateId !== candidateId);
   localStorage.setItem(ATTEMPTS_KEY, JSON.stringify(attempts));
+  postIeltsAction('DELETE_IELTS_CANDIDATE', { id: candidateId });
 }
 
 export function getTestAttempts(): TestAttempt[] {
   if (typeof window === 'undefined') return INITIAL_TEST_ATTEMPTS;
+  void syncIeltsFromServer();
   const stored = localStorage.getItem(ATTEMPTS_KEY);
   const explicitlyCleared = sessionStorage.getItem('bubt_db_explicitly_cleared');
 
@@ -124,6 +204,7 @@ export function saveTestAttempt(attempt: TestAttempt): void {
     attempts.unshift(attempt);
   }
   localStorage.setItem(ATTEMPTS_KEY, JSON.stringify(attempts));
+  postIeltsAction('UPSERT_IELTS_ATTEMPT', attempt);
 }
 
 export function getCurrentCandidate(): Candidate | null {
@@ -143,6 +224,7 @@ export function clearAllDatabase(): void {
   localStorage.setItem(CANDIDATES_KEY, JSON.stringify([]));
   localStorage.setItem(ATTEMPTS_KEY, JSON.stringify([]));
   localStorage.removeItem(CURRENT_CANDIDATE_KEY);
+  postIeltsAction('CLEAR_IELTS_DATA');
 }
 
 export function loadSampleDemoData(): void {

@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { Lock, Unlock, ShieldAlert, X, Building2, KeyRound, CheckCircle2, ArrowRight } from 'lucide-react';
 import { MockTest } from '@/ielts-portal/types';
-import { verifyInstitutionalUnlockCode, unlockTestForSession, getInstitutionalUnlockCode } from '@/ielts-portal/lib/storage';
+import { verifyInstitutionalUnlockCode, unlockTestForSession } from '@/ielts-portal/lib/storage';
 
 interface InstitutionalUnlockModalProps {
   test: MockTest;
@@ -26,8 +26,6 @@ export const InstitutionalUnlockModal: React.FC<InstitutionalUnlockModalProps> =
 
   if (!isOpen) return null;
 
-  const currentCode = typeof window !== 'undefined' ? getInstitutionalUnlockCode() : 'BUBT-2026';
-
   const handleUnlock = (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
@@ -43,11 +41,6 @@ export const InstitutionalUnlockModal: React.FC<InstitutionalUnlockModalProps> =
     } else {
       setErrorMessage('Invalid access code. Please check with your invigilator or Room 307 desk.');
     }
-  };
-
-  const handleQuickFill = () => {
-    setAccessCode(currentCode);
-    setErrorMessage(null);
   };
 
   return (
@@ -101,10 +94,10 @@ export const InstitutionalUnlockModal: React.FC<InstitutionalUnlockModalProps> =
             </label>
             <div className="relative">
               <input
-                type="text"
+                type="password"
                 required
                 autoFocus
-                placeholder={`e.g. ${currentCode}`}
+                placeholder="Enter session access code"
                 value={accessCode}
                 onChange={(e) => {
                   setAccessCode(e.target.value.toUpperCase());
@@ -150,19 +143,10 @@ export const InstitutionalUnlockModal: React.FC<InstitutionalUnlockModalProps> =
         </form>
 
         {/* Candidate Helper Note */}
-        <div className="p-3 rounded-2xl bg-white/5 border border-white/10 text-left space-y-1.5 text-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-slate-400">Institutional Access Key:</span>
-            <button
-              type="button"
-              onClick={handleQuickFill}
-              className="text-[10px] font-mono text-amber-400 hover:underline flex items-center gap-1 font-bold"
-            >
-              <span>Auto-Fill: {currentCode}</span>
-            </button>
-          </div>
+        <div className="p-3 rounded-2xl bg-white/5 border border-white/10 text-left space-y-1 text-xs">
+          <span className="text-[11px] font-bold text-slate-300 block">Institutional Exam Authorization</span>
           <p className="text-[10px] text-slate-400 leading-relaxed">
-            Authorized candidates and faculty can use the standard session code <code className="text-amber-300 font-mono font-bold bg-white/10 px-1 py-0.5 rounded">{currentCode}</code> configured in the staff dashboard.
+            Please obtain your session access code from the examination invigilator or the BUBT TAFE Room 307 moderation desk.
           </p>
         </div>
 

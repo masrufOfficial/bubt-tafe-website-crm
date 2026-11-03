@@ -956,3 +956,32 @@ ON CONFLICT (certificate_id) DO UPDATE SET
   department = EXCLUDED.department,
   starting_date = EXCLUDED.starting_date,
   ending_date = EXCLUDED.ending_date;
+
+-- ==============================================================================
+-- 7. CD-IELTS MOCK TEST PORTAL TABLES (CANDIDATES & ATTEMPTS)
+-- ==============================================================================
+
+CREATE TABLE IF NOT EXISTS public.ielts_candidates (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  mobile TEXT NOT NULL,
+  university TEXT NOT NULL DEFAULT 'BUBT',
+  address TEXT,
+  target_band NUMERIC(3,1) DEFAULT 7.5,
+  registered_at TIMESTAMPTZ DEFAULT NOW(),
+  data JSONB NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS public.ielts_attempts (
+  id TEXT PRIMARY KEY,
+  candidate_id TEXT NOT NULL,
+  test_id TEXT NOT NULL,
+  test_title TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending',
+  overall_band_score NUMERIC(3,1) DEFAULT 0.0,
+  completed_at TIMESTAMPTZ DEFAULT NOW(),
+  data JSONB NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_ielts_attempts_candidate_id ON public.ielts_attempts(candidate_id);

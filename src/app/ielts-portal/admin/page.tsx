@@ -182,17 +182,32 @@ export default function AdminPage() {
     setMockTests(getMockTests());
   };
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (passcode === 'bubt2026' || passcode === 'admin123') {
-      setIsAuthenticated(true);
-      setAuthError(false);
-      if (typeof window !== 'undefined') {
-        sessionStorage.setItem('bubt_admin_auth', 'true');
+    try {
+      const res = await fetch('/api/db', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'VERIFY_IELTS_ADMIN',
+          payload: { passcode: passcode.trim() },
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.success) {
+          setIsAuthenticated(true);
+          setAuthError(false);
+          if (typeof window !== 'undefined') {
+            sessionStorage.setItem('bubt_admin_auth', 'true');
+          }
+          return;
+        }
       }
-    } else {
-      setAuthError(true);
+    } catch {
+      // ignore network error
     }
+    setAuthError(true);
   };
 
   const handleLogout = () => {
@@ -304,20 +319,20 @@ export default function AdminPage() {
               Faculty Evaluation &amp; Office TRF Collection Hub
             </p>
             <p className="text-[11px] text-slate-500">
-              BUBT TAFE Office Â· Room 307, Building 01 Â· PIN: <code className="font-mono text-slate-700 bg-slate-100 px-1 py-0.5 rounded font-bold">bubt2026</code>
+              BUBT TAFE Office &middot; Room 307, Building 01
             </p>
           </div>
 
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                Admin Passcode / PIN
+                Admin Password
               </label>
               <div className="relative">
                 <input
                   type="password"
                   required
-                  placeholder="Enter passcode (e.g. bubt2026)"
+                  placeholder="Enter your password"
                   value={passcode}
                   onChange={(e) => setPasscode(e.target.value)}
                   className="w-full pl-10 pr-4 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0b2860] focus:bg-white text-slate-900 font-mono"
@@ -326,7 +341,7 @@ export default function AdminPage() {
               </div>
               {authError && (
                 <p className="text-xs font-semibold text-red-600 mt-1.5">
-                  Invalid passcode. Try <code className="bg-red-50 px-1 py-0.5 rounded">bubt2026</code>
+                  Invalid password. Please verify your credentials and try again.
                 </p>
               )}
             </div>
@@ -1231,7 +1246,7 @@ export default function AdminPage() {
                         autoFocus
                         value={newCodeInput}
                         onChange={(e) => setNewCodeInput(e.target.value.toUpperCase())}
-                        placeholder="e.g. BUBT-2026"
+                        placeholder="Enter new access passcode"
                         className="px-3 py-1.5 bg-white border-2 border-amber-500 rounded-xl text-xs font-mono font-bold text-slate-900 uppercase w-32 focus:outline-none"
                       />
                       <button
@@ -1906,7 +1921,7 @@ export default function AdminPage() {
                           type="text"
                           value={newCodeInput}
                           onChange={(e) => setNewCodeInput(e.target.value.toUpperCase())}
-                          placeholder="e.g. BUBT-2026"
+                          placeholder="Enter new access passcode"
                           className="px-3 py-1.5 rounded-xl border border-amber-400 bg-white font-mono font-bold text-xs text-slate-900 uppercase focus:outline-hidden focus:ring-2 focus:ring-amber-500 w-36"
                           autoFocus
                         />

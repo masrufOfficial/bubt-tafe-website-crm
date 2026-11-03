@@ -1955,7 +1955,8 @@ export default function AdminDashboardPage() {
                       maxLength={6}
                       value={newInternPin}
                       onChange={(e) => setNewInternPin(e.target.value)}
-                      placeholder="Default: 1234"
+                      placeholder="Enter 4-digit PIN"
+                      required
                       className="w-full bg-slate-50 border border-slate-300 text-xs rounded-xl p-2.5 font-mono"
                     />
                   </div>

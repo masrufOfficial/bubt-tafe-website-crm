@@ -111,13 +111,23 @@ export const IELTSNexaPortal: React.FC<IELTSNexaPortalProps> = ({
     ? currentCandidate.name.trim().split(/\s+/)[0]
     : 'Candidate';
 
-  // Latest candidate attempt if any
-  const userAttempt = attempts.find((a) => currentCandidate && a.candidateId === currentCandidate.id) || attempts[0];
+  // Latest candidate attempt if any (strictly scoped to authenticated candidate)
+  const userAttempt = currentCandidate
+    ? attempts.find((a) => a.candidateId === currentCandidate.id)
+    : undefined;
 
   const handleCheckStatus = (e: React.FormEvent) => {
     e.preventDefault();
     const token = statusCandidateId.trim().toUpperCase();
     if (!token) return;
+
+    if (!currentCandidate || currentCandidate.id.toUpperCase() !== token) {
+      setStatusResult({
+        found: false,
+        message: 'For candidate privacy, please sign in with your Candidate ID and registered Email/Mobile to view your TRF status.',
+      });
+      return;
+    }
 
     const allAttempts = getTestAttempts();
     const matched = allAttempts.find((a) => a.candidateId.toUpperCase() === token);
@@ -1122,7 +1132,7 @@ export const IELTSNexaPortal: React.FC<IELTSNexaPortalProps> = ({
                 <form onSubmit={handleCheckStatus} className="flex gap-2 pt-1">
                   <input
                     type="text"
-                    placeholder="Enter Candidate ID (e.g. BUBT-2026-1042)"
+                    placeholder="Enter your Candidate ID"
                     value={statusCandidateId}
                     onChange={(e) => setStatusCandidateId(e.target.value)}
                     className="flex-1 bg-black/40 border border-white/15 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#D4614B] font-mono"

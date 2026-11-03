@@ -42,6 +42,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
 
   // Existing Candidate Login State
   const [existingId, setExistingId] = useState('');
+  const [existingEmailOrPhone, setExistingEmailOrPhone] = useState('');
   const [existingError, setExistingError] = useState('');
 
   // Google Sign-In Simulation State
@@ -121,10 +122,21 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
     e.preventDefault();
     setExistingError('');
     const idToFind = existingId.trim().toUpperCase();
-    if (!idToFind) return;
+    const verifyContact = existingEmailOrPhone.trim().toLowerCase();
+    if (!idToFind || !verifyContact) {
+      setExistingError('Please enter both your Candidate ID and registered Email or Mobile number.');
+      return;
+    }
 
     const allCandidates = getCandidates();
-    const matched = allCandidates.find((c) => c.id.toUpperCase() === idToFind);
+    const matched = allCandidates.find((c) => {
+      if (c.id.toUpperCase() !== idToFind) return false;
+      const emailMatch = c.email.trim().toLowerCase() === verifyContact;
+      const cleanStoredPhone = c.mobile.replace(/[^0-9]/g, '');
+      const cleanInputPhone = verifyContact.replace(/[^0-9]/g, '');
+      const phoneMatch = cleanInputPhone.length >= 6 && cleanStoredPhone.endsWith(cleanInputPhone);
+      return emailMatch || phoneMatch;
+    });
 
     if (matched) {
       setGeneratedId(matched.id);
@@ -137,7 +149,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
         onClose();
       }, 1000);
     } else {
-      setExistingError(`No candidate found with ID "${idToFind}". Please verify or create a new profile.`);
+      setExistingError('Invalid Candidate ID or registered Email/Mobile verification failed.');
     }
   };
 
@@ -275,56 +287,6 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
                   </svg>
                   <span>Sign In with Google</span>
                 </button>
-
-                {/* Instant 1-Click Fast Auth Option */}
-                <div className="pt-2">
-                  <div className="text-[10px] uppercase font-mono text-slate-400 text-center mb-2">
-                    Or select pre-verified BUBT account:
-                  </div>
-                  <div className="space-y-2">
-                    <button
-                      type="button"
-                      onClick={() => handleGoogleAccountSelect('Masruf Rahman', 'masruf.rahman@bubt.edu.bd')}
-                      className="w-full flex items-center justify-between p-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 transition-all text-left cursor-pointer group"
-                    >
-                      <div className="flex items-center gap-3">
-                        <span className="w-8 h-8 rounded-full bg-[#D4614B] text-white flex items-center justify-center font-bold text-xs shrink-0">
-                          MR
-                        </span>
-                        <div>
-                          <div className="text-xs font-bold text-white group-hover:text-[#D4614B] transition-colors">
-                            Masruf Rahman
-                          </div>
-                          <div className="text-[10px] text-slate-400 font-mono">
-                            masruf.rahman@bubt.edu.bd
-                          </div>
-                        </div>
-                      </div>
-                      <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-white group-hover:translate-x-1 transition-all" />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleGoogleAccountSelect('Tahsina Akter', 'tahsina.akter@bubt.edu.bd')}
-                      className="w-full flex items-center justify-between p-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 transition-all text-left cursor-pointer group"
-                    >
-                      <div className="flex items-center gap-3">
-                        <span className="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-xs shrink-0">
-                          TA
-                        </span>
-                        <div>
-                          <div className="text-xs font-bold text-white group-hover:text-blue-400 transition-colors">
-                            Tahsina Akter
-                          </div>
-                          <div className="text-[10px] text-slate-400 font-mono">
-                            tahsina.akter@bubt.edu.bd
-                          </div>
-                        </div>
-                      </div>
-                      <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-white group-hover:translate-x-1 transition-all" />
-                    </button>
-                  </div>
-                </div>
               </div>
             ) : (
               /* Custom Google Email Picker */
@@ -499,25 +461,45 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
           <form onSubmit={handleExistingLogin} className="p-6 space-y-4">
             <div className="space-y-1">
               <p className="text-xs text-slate-300">
-                Already registered? Enter your assigned Candidate ID (e.g. <code className="text-[#D4614B] font-mono">BUBT-2026-1001</code>) to restore your active testing session.
+                Already registered? Enter your assigned Candidate ID and registered Email or Mobile number to restore your active testing session.
               </p>
             </div>
 
-            <div>
-              <label className="block text-[11px] font-bold text-slate-300 uppercase font-mono mb-1.5">
-                Candidate ID
-              </label>
-              <div className="relative">
-                <input
-                  type="text"
-                  required
-                  placeholder="BUBT-2026-XXXX"
-                  value={existingId}
-                  onChange={(e) => setExistingId(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2.5 text-sm bg-black/40 border border-white/15 rounded-xl text-white font-mono uppercase focus:outline-none focus:border-[#D4614B]"
-                />
-                <LogIn className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+            <div className="space-y-3">
+              <div>
+                <label className="block text-[11px] font-bold text-slate-300 uppercase font-mono mb-1.5">
+                  Candidate ID <span className="text-[#D4614B]">*</span>
+                </label>
+                <div className="relative">
+                  <input
+                    type="text"
+                    required
+                    placeholder="Enter your Candidate ID"
+                    value={existingId}
+                    onChange={(e) => setExistingId(e.target.value)}
+                    className="w-full pl-9 pr-3 py-2.5 text-sm bg-black/40 border border-white/15 rounded-xl text-white font-mono uppercase focus:outline-none focus:border-[#D4614B]"
+                  />
+                  <LogIn className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                </div>
               </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-slate-300 uppercase font-mono mb-1.5">
+                  Registered Email or Mobile <span className="text-[#D4614B]">*</span>
+                </label>
+                <div className="relative">
+                  <input
+                    type="text"
+                    required
+                    placeholder="Enter your registered email or mobile"
+                    value={existingEmailOrPhone}
+                    onChange={(e) => setExistingEmailOrPhone(e.target.value)}
+                    className="w-full pl-9 pr-3 py-2.5 text-sm bg-black/40 border border-white/15 rounded-xl text-white focus:outline-none focus:border-[#D4614B]"
+                  />
+                  <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                </div>
+              </div>
+
               {existingError && (
                 <p className="text-xs text-red-400 mt-1.5 font-medium">{existingError}</p>
               )}
