@@ -252,15 +252,15 @@ function ApplyFormContent() {
       {/* 2. FULL NAVIGATION HEADER */}
       <header className="w-full sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-2xs">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-14 sm:h-20 gap-2">
-            {/* Logo & Brand */}
-            <Link href="/" className="flex items-center gap-2 sm:gap-3 min-w-0 group">
+          <div className="flex items-center justify-between h-14 sm:h-20 gap-3">
+            {/* Logo & Brand (shrink-0 prevents any overlap) */}
+            <Link href="/" className="flex items-center gap-2 sm:gap-3 shrink-0 group">
               <img
                 src="/logo.png"
                 alt="BUBT TAFE Logo"
                 className="w-9 h-9 sm:w-12 sm:h-12 object-contain group-hover:scale-105 transition-transform drop-shadow-xs shrink-0"
               />
-              <div className="flex flex-col min-w-0">
+              <div className="flex flex-col">
                 <div className="flex items-baseline gap-1 sm:gap-1.5">
                   <span className="font-black text-base sm:text-2xl text-slate-950 tracking-tight leading-none whitespace-nowrap">
                     BUBT
@@ -277,86 +277,123 @@ function ApplyFormContent() {
               </div>
             </Link>
 
-            {/* Desktop Navigation Links — Full Menubar */}
-            <nav className="hidden lg:flex items-center gap-1.5 p-1.5 rounded-2xl bg-slate-100/80 border border-slate-200/70 font-bangla">
+            {/* Desktop Navigation Links — Expandable Animated Icon Dock (Matches Home Page) */}
+            <nav className="hidden lg:flex items-center gap-2 p-1.5 rounded-2xl bg-slate-100/80 border border-slate-200/70 font-bangla">
               <Link
                 href="/"
-                className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-slate-600 hover:text-blue-600 hover:bg-white hover:shadow-xs transition-all text-xs font-bold whitespace-nowrap"
+                className="group flex items-center px-3 py-2 rounded-xl text-slate-600 hover:text-blue-600 hover:bg-white hover:shadow-xs transition-all duration-300"
+                title={lang === "BN" ? "হোম পেইজ" : "Home"}
               >
-                <Home className="w-4 h-4 shrink-0" />
-                <span>{lang === "BN" ? "হোম" : "Home"}</span>
+                <Home className="w-4 h-4 shrink-0 transition-transform group-hover:scale-110" />
+                <span className="max-w-0 overflow-hidden opacity-0 group-hover:max-w-[120px] group-hover:opacity-100 group-hover:ml-2 transition-all duration-300 text-xs font-bold whitespace-nowrap">
+                  {lang === "BN" ? "হোম পেইজ" : "Home"}
+                </span>
               </Link>
 
               <Link
                 href="/#courses"
-                className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-slate-600 hover:text-blue-600 hover:bg-white hover:shadow-xs transition-all text-xs font-bold whitespace-nowrap"
+                className="group flex items-center px-3 py-2 rounded-xl text-slate-600 hover:text-blue-600 hover:bg-white hover:shadow-xs transition-all duration-300"
+                title={lang === "BN" ? "কোর্স ও ব্যাচসমূহ" : "Courses & Batches"}
               >
-                <BookOpen className="w-4 h-4 shrink-0" />
-                <span>{lang === "BN" ? "কোর্স ও ব্যাচসমূহ" : "Courses & Batches"}</span>
+                <BookOpen className="w-4 h-4 shrink-0 transition-transform group-hover:scale-110" />
+                <span className="max-w-0 overflow-hidden opacity-0 group-hover:max-w-[160px] group-hover:opacity-100 group-hover:ml-2 transition-all duration-300 text-xs font-bold whitespace-nowrap">
+                  {lang === "BN" ? "কোর্স ও ব্যাচসমূহ" : "Courses & Batches"}
+                </span>
               </Link>
 
               <Link
                 href="/#about"
-                className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-slate-600 hover:text-blue-600 hover:bg-white hover:shadow-xs transition-all text-xs font-bold whitespace-nowrap"
+                className="group flex items-center px-3 py-2 rounded-xl text-slate-600 hover:text-blue-600 hover:bg-white hover:shadow-xs transition-all duration-300"
+                title={lang === "BN" ? "ট্রেনিং সেন্টার পরিচিতি" : "About Center"}
               >
-                <Building2 className="w-4 h-4 shrink-0" />
-                <span>{lang === "BN" ? "ট্রেনিং সেন্টার পরিচিতি" : "About Center"}</span>
+                <Building2 className="w-4 h-4 shrink-0 transition-transform group-hover:scale-110" />
+                <span className="max-w-0 overflow-hidden opacity-0 group-hover:max-w-[160px] group-hover:opacity-100 group-hover:ml-2 transition-all duration-300 text-xs font-bold whitespace-nowrap">
+                  {lang === "BN" ? "ট্রেনিং সেন্টার পরিচিতি" : "About Center"}
+                </span>
               </Link>
 
               <Link
                 href="/#british-council"
-                className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-slate-600 hover:text-blue-600 hover:bg-white hover:shadow-xs transition-all text-xs font-bold whitespace-nowrap"
+                className="group flex items-center px-3 py-2 rounded-xl text-slate-600 hover:text-blue-600 hover:bg-white hover:shadow-xs transition-all duration-300"
+                title={lang === "BN" ? "ব্রিটিশ কাউন্সিল IELTS" : "IELTS Partnership"}
               >
-                <GraduationCap className="w-4 h-4 shrink-0" />
-                <span>{lang === "BN" ? "ব্রিটিশ কাউন্সিল IELTS" : "IELTS Partnership"}</span>
+                <GraduationCap className="w-4 h-4 shrink-0 transition-transform group-hover:scale-110" />
+                <span className="max-w-0 overflow-hidden opacity-0 group-hover:max-w-[160px] group-hover:opacity-100 group-hover:ml-2 transition-all duration-300 text-xs font-bold whitespace-nowrap">
+                  {lang === "BN" ? "ব্রিটিশ কাউন্সিল IELTS" : "IELTS Partnership"}
+                </span>
               </Link>
 
               <Link
                 href="/ielts-portal"
-                className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-rose-600 hover:bg-rose-600 hover:text-white hover:shadow-xs transition-all text-xs font-bold whitespace-nowrap"
+                className="group flex items-center px-3 py-2 rounded-xl text-rose-600 hover:bg-rose-600 hover:text-white hover:shadow-xs transition-all duration-300"
+                title={lang === "BN" ? "IELTS মক টেস্ট পোর্টাল" : "IELTS Mock Test Portal"}
               >
-                <Laptop className="w-4 h-4 shrink-0" />
-                <span>{lang === "BN" ? "IELTS মক টেস্ট পোর্টাল" : "IELTS Mock Portal"}</span>
+                <Laptop className="w-4 h-4 shrink-0 transition-transform group-hover:scale-110" />
+                <span className="max-w-0 overflow-hidden opacity-0 group-hover:max-w-[175px] group-hover:opacity-100 group-hover:ml-2 transition-all duration-300 text-xs font-bold whitespace-nowrap">
+                  {lang === "BN" ? "IELTS মক টেস্ট পোর্টাল" : "IELTS Mock Test Portal"}
+                </span>
               </Link>
+
+              <a
+                href="https://www.facebook.com/bubttafe"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group flex items-center px-3 py-2 rounded-xl text-blue-600 hover:bg-blue-600 hover:text-white hover:shadow-xs transition-all duration-300"
+                title="Facebook Page"
+              >
+                <Facebook className="w-4 h-4 shrink-0 transition-transform group-hover:scale-110" />
+                <span className="max-w-0 overflow-hidden opacity-0 group-hover:max-w-[140px] group-hover:opacity-100 group-hover:ml-2 transition-all duration-300 text-xs font-bold whitespace-nowrap">
+                  Facebook Page
+                </span>
+              </a>
             </nav>
 
-            {/* Right Action Buttons */}
-            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-              {/* Language Switcher */}
+            {/* Right Action Buttons — Animated Expandable Pills */}
+            <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+              {/* Language Switcher (Icon + hover expand on desktop, matches Home Page) */}
               <button
                 type="button"
                 onClick={handleToggleLanguage}
-                className="px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-full bg-slate-100 hover:bg-slate-200/90 text-slate-800 text-[11px] sm:text-xs font-bold transition-all flex items-center gap-1 border border-slate-200/90 font-bangla whitespace-nowrap shadow-2xs active:scale-95 shrink-0"
+                className="group px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-full bg-slate-100 hover:bg-slate-200/90 text-slate-800 text-[11px] sm:text-xs font-bold transition-all flex items-center border border-slate-200/90 font-bangla whitespace-nowrap shadow-2xs active:scale-95 shrink-0"
                 title={lang === "BN" ? "Switch to English" : "বাংলা ভাষায় দেখুন"}
               >
                 <Languages className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-600 shrink-0" />
-                <span>{lang === "BN" ? "EN (English)" : "বাংলা (BN)"}</span>
+                <span className="ml-1">{lang === "BN" ? "EN" : "বাং"}</span>
+                <span className="hidden lg:inline max-w-0 overflow-hidden opacity-0 group-hover:max-w-[80px] group-hover:opacity-100 group-hover:ml-1 transition-all duration-300 text-[11px] text-slate-500 font-medium">
+                  ({lang === "BN" ? "English" : "বাংলা"})
+                </span>
               </button>
 
-              {/* Verify Certificate Button */}
+              {/* Verify Certificate Button (Icon pill that expands text on hover) */}
               <Link
                 href="/verify"
-                className="hidden sm:inline-flex px-3.5 py-2 rounded-full bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white text-xs font-bold transition-all items-center gap-1.5 border border-emerald-200 hover:border-emerald-600 font-bangla whitespace-nowrap shadow-2xs"
+                className="group hidden md:inline-flex px-3.5 py-2.5 rounded-full bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white text-xs font-bold transition-all duration-300 items-center border border-emerald-200 hover:border-emerald-600 font-bangla whitespace-nowrap shadow-2xs"
+                title={lang === "BN" ? "সার্টিফিকেট যাচাই" : "Verify Certificate"}
               >
                 <Award className="w-4 h-4 shrink-0" />
-                <span>{lang === "BN" ? "সার্টিফিকেট যাচাই" : "Verify Certificate"}</span>
+                <span className="max-w-0 overflow-hidden opacity-0 group-hover:max-w-[150px] group-hover:opacity-100 group-hover:ml-2 transition-all duration-300">
+                  {lang === "BN" ? "সার্টিফিকেট যাচাই" : "Verify Certificate"}
+                </span>
               </Link>
 
-              {/* Copy Link */}
+              {/* Copy Link (Icon pill that expands text on hover) */}
               <button
                 type="button"
                 onClick={handleCopyLink}
-                className="hidden md:inline-flex px-3 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors items-center gap-1.5 border border-slate-200 font-bangla"
+                className="group hidden sm:inline-flex px-3.5 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all duration-300 items-center border border-slate-200 font-bangla whitespace-nowrap shadow-2xs"
+                title={lang === "BN" ? "লিংক কপি করুন" : "Copy Form Link"}
               >
                 {copiedLink ? (
                   <>
-                    <Check className="w-3.5 h-3.5 text-emerald-600" />
-                    <span className="text-emerald-700">{lang === "BN" ? "কপি হয়েছে!" : "Copied!"}</span>
+                    <Check className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <span className="ml-1.5 text-emerald-700">{lang === "BN" ? "কপি হয়েছে!" : "Copied!"}</span>
                   </>
                 ) : (
                   <>
-                    <Copy className="w-3.5 h-3.5 text-slate-600" />
-                    <span>{lang === "BN" ? "লিংক কপি" : "Copy Link"}</span>
+                    <Copy className="w-4 h-4 text-slate-600 shrink-0" />
+                    <span className="max-w-0 overflow-hidden opacity-0 group-hover:max-w-[110px] group-hover:opacity-100 group-hover:ml-2 transition-all duration-300">
+                      {lang === "BN" ? "লিংক কপি" : "Copy Link"}
+                    </span>
                   </>
                 )}
               </button>
@@ -365,10 +402,13 @@ function ApplyFormContent() {
               <button
                 type="button"
                 onClick={handleWhatsAppShare}
-                className="hidden sm:inline-flex px-3 py-2 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold transition-colors items-center gap-1.5 border border-emerald-200"
+                className="group hidden sm:inline-flex px-3.5 py-2.5 rounded-full bg-emerald-50 hover:bg-emerald-600 text-emerald-800 hover:text-white text-xs font-bold transition-all duration-300 items-center border border-emerald-200 hover:border-emerald-600 whitespace-nowrap shadow-2xs"
+                title="Share via WhatsApp"
               >
-                <MessageCircle className="w-3.5 h-3.5 text-emerald-600" />
-                <span>WhatsApp</span>
+                <MessageCircle className="w-4 h-4 shrink-0 text-emerald-600 group-hover:text-white transition-colors" />
+                <span className="max-w-0 overflow-hidden opacity-0 group-hover:max-w-[90px] group-hover:opacity-100 group-hover:ml-1.5 transition-all duration-300">
+                  WhatsApp
+                </span>
               </button>
 
               {/* Mobile Hamburger */}

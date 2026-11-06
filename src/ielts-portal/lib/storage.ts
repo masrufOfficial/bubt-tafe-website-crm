@@ -8,6 +8,72 @@ const CANDIDATES_KEY = 'bubt_ielts_candidates';
 const ATTEMPTS_KEY = 'bubt_ielts_attempts';
 const CURRENT_CANDIDATE_KEY = 'bubt_ielts_current_candidate';
 const MOCK_TESTS_KEY = 'bubt_ielts_mock_tests';
+const STORAGE_SCHEMA_VERSION_KEY = 'bubt_ielts_schema_version';
+const CURRENT_SCHEMA_VERSION = 'v4_utf8_repaired';
+
+const MOJIBAKE_MAP: Array<[string, string]> = [
+  ['\u00E2\u20AC\u201D', '\u2014'], // â€” -> —
+  ['\u00E2\u20AC\u201C', '\u2013'], // â€“ -> –
+  ['\u00C2\u00B7', '\u00B7'],       // Â· -> ·
+  ['\u00E2\u2020\u2019', '\u2192'], // â†’ -> →
+  ['\u00E2\u2020\u2018', '\u2191'], // â†‘ -> ↑
+  ['\u00E2\u20AC\u00A2', '\u2022'], // â€¢ -> •
+  ['\u00E2\u20AC\u2122', '\u2019'], // â€™ -> ’
+  ['\u00E2\u0153\u201C', '\u2713'], // âœ“ -> ✓
+  ['\u00E2\u0153\u00A8', '\u2728'], // âœ¨ -> ✨
+  ['\u00E2\u0161\u00A1', '\u26A1'], // âš¡ -> ⚡
+  ['\u00E2\u008F\u00B3', '\u23F3'], // â ³ -> ⏳
+  ['\u00F0\u0178\u201D\u2019', '\uD83D\uDD12'], // ðŸ”’ -> 🔒
+  ['\u00F0\u0178\u201D\u0160', '\uD83D\uDD0A'], // ðŸ”Š -> 🔊
+  ['\u00F0\u0178\u017D\u00AF', '\uD83C\uDFAF'], // ðŸŽ¯ -> 🎯
+  ['\u00F0\u0178\u201C\u0152', '\uD83D\uDCCC'], // ðŸ“Œ -> 📌
+  ['\u00C2\u00A9', '\u00A9'],       // Â© -> ©
+  ['\u00C2\u00A3', '\u00A3'],       // Â£ -> £
+  ['\u00C3\u00A0', '\u00E0'],       // Ã  -> à
+];
+
+function repairMojibakeString(input: string): string {
+  if (!input) return input;
+  let out = input;
+  for (const [bad, good] of MOJIBAKE_MAP) {
+    if (out.includes(bad)) {
+      out = out.split(bad).join(good);
+    }
+  }
+  return out;
+}
+
+function ensureCleanUtf8Storage(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const ver = localStorage.getItem(STORAGE_SCHEMA_VERSION_KEY);
+    const rawMocks = localStorage.getItem(MOCK_TESTS_KEY) || '';
+    const hasCorruptedText = MOJIBAKE_MAP.some(([bad]) => rawMocks.includes(bad));
+
+    if (ver !== CURRENT_SCHEMA_VERSION || hasCorruptedText) {
+      // Replace cached mock tests with clean INITIAL_MOCK_TESTS while preserving custom tests
+      const initIds = new Set(INITIAL_MOCK_TESTS.map((t) => t.id));
+      let customTests: MockTest[] = [];
+      if (rawMocks) {
+        try {
+          const parsed = JSON.parse(repairMojibakeString(rawMocks));
+          if (Array.isArray(parsed)) {
+            customTests = parsed.filter((t: MockTest) => t && t.id && !initIds.has(t.id));
+          }
+        } catch {}
+      }
+      localStorage.setItem(MOCK_TESTS_KEY, JSON.stringify([...customTests, ...INITIAL_MOCK_TESTS]));
+
+      for (const key of [CANDIDATES_KEY, ATTEMPTS_KEY, CURRENT_CANDIDATE_KEY]) {
+        const val = localStorage.getItem(key);
+        if (val) {
+          localStorage.setItem(key, repairMojibakeString(val));
+        }
+      }
+      localStorage.setItem(STORAGE_SCHEMA_VERSION_KEY, CURRENT_SCHEMA_VERSION);
+    }
+  } catch {}
+}
 
 let lastServerSyncAt = 0;
 
@@ -87,6 +153,7 @@ function postIeltsAction(action: string, payload?: any): void {
 
 export function getCandidates(): Candidate[] {
   if (typeof window === 'undefined') return INITIAL_CANDIDATES;
+  ensureCleanUtf8Storage();
   void syncIeltsFromServer();
   const stored = localStorage.getItem(CANDIDATES_KEY);
   const explicitlyCleared = sessionStorage.getItem('bubt_db_explicitly_cleared');
@@ -150,6 +217,7 @@ export function deleteCandidate(candidateId: string): void {
 
 export function getTestAttempts(): TestAttempt[] {
   if (typeof window === 'undefined') return INITIAL_TEST_ATTEMPTS;
+  ensureCleanUtf8Storage();
   void syncIeltsFromServer();
   const stored = localStorage.getItem(ATTEMPTS_KEY);
   const explicitlyCleared = sessionStorage.getItem('bubt_db_explicitly_cleared');
@@ -209,6 +277,7 @@ export function saveTestAttempt(attempt: TestAttempt): void {
 
 export function getCurrentCandidate(): Candidate | null {
   if (typeof window === 'undefined') return null;
+  ensureCleanUtf8Storage();
   const stored = localStorage.getItem(CURRENT_CANDIDATE_KEY);
   if (!stored) return null;
   try {
@@ -298,6 +367,7 @@ export function updateAttemptEvaluation(
 
 export function getMockTests(): MockTest[] {
   if (typeof window === 'undefined') return INITIAL_MOCK_TESTS;
+  ensureCleanUtf8Storage();
   const stored = localStorage.getItem(MOCK_TESTS_KEY);
   if (!stored) {
     localStorage.setItem(MOCK_TESTS_KEY, JSON.stringify(INITIAL_MOCK_TESTS));
