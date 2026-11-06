@@ -1641,7 +1641,7 @@ class CRMStore {
       users: INITIAL_USERS,
       workLogs: INITIAL_WORK_LOGS,
       currentPortal: "TAFE",
-      currentLanguage: "BN",
+      currentLanguage: "EN",
       landingSettings: INITIAL_LANDING_SETTINGS,
       notices: INITIAL_NOTICES,
       certificates: INITIAL_CERTIFICATES,

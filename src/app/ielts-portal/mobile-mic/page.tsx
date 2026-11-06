@@ -252,7 +252,7 @@ function MobileMicContent() {
 
   return (
     <div className="min-h-screen bg-[#070b1e] text-white font-sans flex flex-col justify-between p-4 sm:p-6 selection:bg-[#D4614B]/30">
-      {/* â”€â”€ Top Bar â”€â”€ */}
+      {/* ── Top Bar ── */}
       <header className="flex items-center justify-between border-b border-white/10 pb-4">
         <div className="flex items-center gap-2.5">
           <div className="w-9 h-9 rounded-xl bg-[#D4614B]/20 border border-[#D4614B]/30 text-[#D4614B] flex items-center justify-center font-bold">
@@ -270,7 +270,7 @@ function MobileMicContent() {
         </div>
       </header>
 
-      {/* â”€â”€ Main Workspace â”€â”€ */}
+      {/* ── Main Workspace ── */}
       <main className="flex-1 flex flex-col justify-center py-6 max-w-md mx-auto w-full space-y-5">
         {/* Session & Section Pairing Card */}
         <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-2.5">
@@ -359,7 +359,7 @@ function MobileMicContent() {
           )}
         </div>
 
-        {/* â”€â”€ Submission Confirmation Card â”€â”€ */}
+        {/* ── Submission Confirmation Card ── */}
         {isSubmitted ? (
           <div className="p-8 rounded-3xl bg-emerald-950/40 border border-emerald-500/40 text-center space-y-3">
             <div className="w-16 h-16 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center mx-auto animate-bounce">
@@ -522,9 +522,9 @@ function MobileMicContent() {
         )}
       </main>
 
-      {/* â”€â”€ Footer â”€â”€ */}
+      {/* ── Footer ── */}
       <footer className="text-center pt-4 border-t border-white/10 text-[11px] text-slate-500 font-mono">
-        Room 307 Faculty Evaluation System Â· IELTS Academy BUBT
+        Room 307 Faculty Evaluation System · IELTS Academy BUBT
       </footer>
     </div>
   );

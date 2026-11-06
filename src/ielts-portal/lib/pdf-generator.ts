@@ -560,7 +560,7 @@ export function generateBatchSummaryPdf(candidates: Candidate[], attempts: TestA
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(16);
   doc.setTextColor(11, 40, 96);
-  doc.text('IELTS ACADEMY BUBT â€” MOCK TEST MASTER RESULT SHEET', 14, 15);
+  doc.text('IELTS ACADEMY BUBT — MOCK TEST MASTER RESULT SHEET', 14, 15);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);

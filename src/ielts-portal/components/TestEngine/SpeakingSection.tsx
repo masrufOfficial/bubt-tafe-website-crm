@@ -127,7 +127,7 @@ export const SpeakingSection: React.FC<SpeakingSectionProps> = ({
           ...prev,
           [activePart]: e.newValue!,
         }));
-        setMobileSyncNotice(`âœ“ Mobile voice recording received for ${activePart.toUpperCase()}!`);
+        setMobileSyncNotice(`✓ Mobile voice recording received for ${activePart.toUpperCase()}!`);
         setIsQrModalOpen(false);
       }
     };
@@ -144,7 +144,7 @@ export const SpeakingSection: React.FC<SpeakingSectionProps> = ({
               ...prev,
               [activePart]: ev.data.audioData,
             }));
-            setMobileSyncNotice(`âœ“ Mobile voice recording received for ${activePart.toUpperCase()}!`);
+            setMobileSyncNotice(`✓ Mobile voice recording received for ${activePart.toUpperCase()}!`);
             setIsQrModalOpen(false);
           }
         };
@@ -164,7 +164,7 @@ export const SpeakingSection: React.FC<SpeakingSectionProps> = ({
             ...prev,
             [activePart]: stored,
           }));
-          setMobileSyncNotice(`âœ“ Mobile voice recording received for ${activePart.toUpperCase()}!`);
+          setMobileSyncNotice(`✓ Mobile voice recording received for ${activePart.toUpperCase()}!`);
           setIsQrModalOpen(false);
           return;
         }
@@ -180,7 +180,7 @@ export const SpeakingSection: React.FC<SpeakingSectionProps> = ({
               ...prev,
               [activePart]: data.audioData,
             }));
-            setMobileSyncNotice(`âœ“ Mobile voice recording received for ${activePart.toUpperCase()}!`);
+            setMobileSyncNotice(`✓ Mobile voice recording received for ${activePart.toUpperCase()}!`);
             setIsQrModalOpen(false);
           }
         }
@@ -271,7 +271,7 @@ export const SpeakingSection: React.FC<SpeakingSectionProps> = ({
             ...prev,
             [part]: base64Data,
           }));
-          setMobileSyncNotice(`âœ“ Spoken response captured for ${part.toUpperCase()}!`);
+          setMobileSyncNotice(`✓ Spoken response captured for ${part.toUpperCase()}!`);
         };
         reader.readAsDataURL(audioBlob);
 
@@ -310,7 +310,7 @@ export const SpeakingSection: React.FC<SpeakingSectionProps> = ({
         ...prev,
         [part]: simulatedDataUri,
       }));
-      setMobileSyncNotice(`âœ“ Simulated audio response recorded for ${part.toUpperCase()}!`);
+      setMobileSyncNotice(`✓ Simulated audio response recorded for ${part.toUpperCase()}!`);
     }
 
     setIsRecording(false);
@@ -340,7 +340,7 @@ export const SpeakingSection: React.FC<SpeakingSectionProps> = ({
         ...prev,
         [activePart]: base64Data,
       }));
-      setMobileSyncNotice(`âœ“ Audio file "${file.name}" uploaded successfully for ${activePart.toUpperCase()}!`);
+      setMobileSyncNotice(`✓ Audio file "${file.name}" uploaded successfully for ${activePart.toUpperCase()}!`);
     };
     reader.readAsDataURL(file);
   };
@@ -383,7 +383,7 @@ export const SpeakingSection: React.FC<SpeakingSectionProps> = ({
           </div>
           <div>
             <span className="text-xs font-bold uppercase tracking-wider text-red-700">
-              IELTS Speaking Module (11 â€“ 14 Minutes)
+              IELTS Speaking Module (11 – 14 Minutes)
             </span>
             <h3 className="text-sm font-bold text-slate-900">
               Audio Recording Station &amp; Room 307 Trainer Evaluation
@@ -656,11 +656,11 @@ export const SpeakingSection: React.FC<SpeakingSectionProps> = ({
               </div>
             )}
 
-            {/* â”€â”€ AUDIO SUBMISSION STATION (3 Practical Options) â”€â”€ */}
+            {/* ── AUDIO SUBMISSION STATION (3 Practical Options) ── */}
             <div className="p-6 rounded-2xl bg-slate-900 text-white space-y-4 text-center">
               <div className="flex items-center justify-center gap-2">
                 <span className="text-xs font-bold text-slate-300 uppercase tracking-wider">
-                  Audio Capture Station Â· {activePart.toUpperCase()}
+                  Audio Capture Station · {activePart.toUpperCase()}
                 </span>
               </div>
 
@@ -691,7 +691,7 @@ export const SpeakingSection: React.FC<SpeakingSectionProps> = ({
                   {isRecording
                     ? 'LIVE AUDIO RECORDING IN PROGRESS'
                     : recordedAudios[activePart]
-                    ? 'ANSWER CAPTURED â€” READY FOR EVALUATION'
+                    ? 'ANSWER CAPTURED — READY FOR EVALUATION'
                     : 'CHOOSE RECORDING OR UPLOAD METHOD BELOW'}
                 </p>
                 <div className="text-2xl font-bold font-mono text-emerald-400 mt-1">
@@ -787,7 +787,7 @@ export const SpeakingSection: React.FC<SpeakingSectionProps> = ({
         </div>
       )}
 
-      {/* â”€â”€ MODAL: Mobile Phone QR Code & Multi-Channel Audio Bridge â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* ── MODAL: Mobile Phone QR Code & Multi-Channel Audio Bridge ──────────── */}
       {isQrModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
           <div className="relative w-full max-w-lg bg-[#0a0f24] text-white rounded-3xl p-6 sm:p-7 border border-white/15 shadow-2xl space-y-5 text-center max-h-[90vh] overflow-y-auto">
@@ -815,7 +815,7 @@ export const SpeakingSection: React.FC<SpeakingSectionProps> = ({
               Use your smartphone as a dedicated microphone. Voice recordings submitted from your phone will automatically sync to your desktop exam session:
             </p>
 
-            {/* â”€â”€ OPTION A: Authentic Scannable QR Code â”€â”€ */}
+            {/* ── OPTION A: Authentic Scannable QR Code ── */}
             <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-3">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-bold text-white flex items-center gap-1.5">
@@ -838,7 +838,7 @@ export const SpeakingSection: React.FC<SpeakingSectionProps> = ({
               </div>
             </div>
 
-            {/* â”€â”€ OPTION B: Short PIN Code â”€â”€ */}
+            {/* ── OPTION B: Short PIN Code ── */}
             <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-2 text-left">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-bold text-white flex items-center gap-1.5">
@@ -858,7 +858,7 @@ export const SpeakingSection: React.FC<SpeakingSectionProps> = ({
               </div>
             </div>
 
-            {/* â”€â”€ OPTION C: Copy Direct Link or Open Tab â”€â”€ */}
+            {/* ── OPTION C: Copy Direct Link or Open Tab ── */}
             <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-2.5 text-left">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-bold text-white flex items-center gap-1.5">

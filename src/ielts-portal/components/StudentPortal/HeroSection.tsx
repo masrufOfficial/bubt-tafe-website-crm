@@ -38,7 +38,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50 border border-blue-200 text-[#0b2860] text-xs font-bold">
               <span className="w-2 h-2 rounded-full bg-red-600 animate-ping" />
               <span>BUBT TAFE Academic Testing Center</span>
-              <span className="text-slate-300">â€¢</span>
+              <span className="text-slate-300">•</span>
               <span className="text-red-600 font-extrabold">Official Cambridge Standard</span>
             </div>
 
@@ -51,7 +51,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
 
             {/* Subtitle */}
             <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-xl">
-              Experience authentic exam conditions for all 4 modulesâ€”<strong>Listening, Reading, Writing, and Speaking</strong>. Your test responses are evaluated under official Cambridge criteria, and your verified physical Test Report Form (TRF) is issued directly from the BUBT TAFE Office.
+              Experience authentic exam conditions for all 4 modules—<strong>Listening, Reading, Writing, and Speaking</strong>. Your test responses are evaluated under official Cambridge criteria, and your verified physical Test Report Form (TRF) is issued directly from the BUBT TAFE Office.
             </p>
 
             {/* CTA buttons */}
@@ -119,7 +119,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                       <h4 className="text-xs font-bold text-slate-900">Listening Module</h4>
                       <span className="text-[11px] text-slate-500 font-mono">30 Mins</span>
                     </div>
-                    <p className="text-[11px] text-slate-500 truncate">4 Recorded Sections â€¢ 40 Questions</p>
+                    <p className="text-[11px] text-slate-500 truncate">4 Recorded Sections • 40 Questions</p>
                   </div>
                 </div>
 
@@ -132,7 +132,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                       <h4 className="text-xs font-bold text-slate-900">Academic Reading</h4>
                       <span className="text-[11px] text-slate-500 font-mono">60 Mins</span>
                     </div>
-                    <p className="text-[11px] text-slate-500 truncate">3 Complex Passages â€¢ 40 Questions</p>
+                    <p className="text-[11px] text-slate-500 truncate">3 Complex Passages • 40 Questions</p>
                   </div>
                 </div>
 

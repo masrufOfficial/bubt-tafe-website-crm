@@ -38,7 +38,7 @@ export const MockTestBuilder: React.FC<MockTestBuilderProps> = ({ onTestPublishe
   const [activeTab, setActiveTab] = useState<'overview' | 'listening' | 'reading' | 'writing' | 'speaking' | 'manage'>('overview');
   
   // General Info
-  const [testTitle, setTestTitle] = useState('BUBT TAFE Academic Mock 02 â€” Special Intake');
+  const [testTitle, setTestTitle] = useState('BUBT TAFE Academic Mock 02 — Special Intake');
   const [testType, setTestType] = useState<'academic' | 'general'>('academic');
   const [badge, setBadge] = useState('Official Cambridge 2026');
   const [duration, setDuration] = useState('2h 45m');
@@ -78,7 +78,7 @@ export const MockTestBuilder: React.FC<MockTestBuilderProps> = ({ onTestPublishe
   };
 
   const handleLoadPreset = () => {
-    setTestTitle(`BUBT TAFE Academic Mock 0${allTests.length + 1} â€” Full Battery`);
+    setTestTitle(`BUBT TAFE Academic Mock 0${allTests.length + 1} — Full Battery`);
     setBadge('Cambridge Authentic 2026');
     setListeningQuestions(LISTENING_QUESTIONS);
     setListeningAudioScripts(LISTENING_AUDIO_SCRIPTS);
@@ -412,7 +412,7 @@ export const MockTestBuilder: React.FC<MockTestBuilderProps> = ({ onTestPublishe
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#0b2860] hover:bg-blue-900 text-white rounded-xl text-xs font-bold transition-all shadow-xs w-fit"
                   >
                     <Volume2 className="w-3.5 h-3.5 text-amber-300" />
-                    <span>ðŸ”Š Test Voice Narration</span>
+                    <span>🔊 Test Voice Narration</span>
                   </button>
                 </div>
 

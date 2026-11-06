@@ -1,5 +1,5 @@
 /**
- * IELTS Academy BUBT â€” Automated Writing Assessment Engine
+ * IELTS Academy BUBT — Automated Writing Assessment Engine
  * 
  * Provides automated evaluation of IELTS Task 1 (Academic Report / GT Letter)
  * and Task 2 (Discursive Essay) based on official Cambridge IELTS criteria:
@@ -140,7 +140,7 @@ function analyzeText(text: string, isTask1: boolean): WritingCriteriaScores {
 
   const minWords = isTask1 ? 150 : 250;
 
-  // â”€â”€ 2. TASK ACHIEVEMENT / TASK RESPONSE (TR) â”€â”€
+  // ── 2. TASK ACHIEVEMENT / TASK RESPONSE (TR) ──
   let tr = 6.0;
 
   if (wordCount >= minWords) {
@@ -176,7 +176,7 @@ function analyzeText(text: string, isTask1: boolean): WritingCriteriaScores {
     tr = Math.min(9.0, tr + 0.5);
   }
 
-  // â”€â”€ 3. COHERENCE & COHESION (CC) â”€â”€
+  // ── 3. COHERENCE & COHESION (CC) ──
   let cc = 5.5;
   let cohesiveCount = 0;
   COHESIVE_MARKERS.forEach((marker) => {
@@ -204,7 +204,7 @@ function analyzeText(text: string, isTask1: boolean): WritingCriteriaScores {
     }
   }
 
-  // â”€â”€ 4. LEXICAL RESOURCE (LR) â”€â”€
+  // ── 4. LEXICAL RESOURCE (LR) ──
   let lr = 6.0;
   const uniqueWords = new Set(words.map((w) => w.toLowerCase().replace(/[^a-z]/g, ''))).size;
   const ttr = uniqueWords / wordCount; // Type-Token Ratio
@@ -231,7 +231,7 @@ function analyzeText(text: string, isTask1: boolean): WritingCriteriaScores {
     lr = 5.5;
   }
 
-  // â”€â”€ 5. GRAMMATICAL RANGE & ACCURACY (GRA) â”€â”€
+  // ── 5. GRAMMATICAL RANGE & ACCURACY (GRA) ──
   let gra = 6.0;
   const sentences = clean.split(/[.!?]+/).filter((s) => s.trim().length > 0);
   const sentenceCount = sentences.length || 1;
@@ -324,7 +324,7 @@ export function evaluateWritingSubmission(
   const summaryFeedback =
     `Automated Academic Writing Evaluation (${testType.toUpperCase()}): Task 1 scored Band ${t1Eval.band.toFixed(1)} (${t1Eval.wordCount} words); ` +
     `Task 2 scored Band ${t2Eval.band.toFixed(1)} (${t2Eval.wordCount} words). Overall Writing Band: ${overall.toFixed(1)}. ` +
-    `Detailed breakdown â€” Task 1: TR ${t1Eval.tr.toFixed(1)}, CC ${t1Eval.cc.toFixed(1)}, LR ${t1Eval.lr.toFixed(1)}, GRA ${t1Eval.gra.toFixed(1)}. ` +
+    `Detailed breakdown — Task 1: TR ${t1Eval.tr.toFixed(1)}, CC ${t1Eval.cc.toFixed(1)}, LR ${t1Eval.lr.toFixed(1)}, GRA ${t1Eval.gra.toFixed(1)}. ` +
     `Task 2: TR ${t2Eval.tr.toFixed(1)}, CC ${t2Eval.cc.toFixed(1)}, LR ${t2Eval.lr.toFixed(1)}, GRA ${t2Eval.gra.toFixed(1)}.`;
 
   return {

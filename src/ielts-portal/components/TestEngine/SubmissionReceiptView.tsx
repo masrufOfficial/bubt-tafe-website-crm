@@ -126,14 +126,14 @@ export const SubmissionReceiptView: React.FC<SubmissionReceiptViewProps> = ({
           <div className="p-6 rounded-2xl bg-amber-500/10 border-2 border-amber-500/30 space-y-4">
             <div className="flex items-center gap-2.5">
               <span className="w-8 h-8 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-bold text-xs">
-                ðŸ”’
+                🔒
               </span>
               <div>
                 <h4 className="text-sm font-bold text-slate-900">
-                  Institutional Mock Examination â€” Scores Sealed
+                  Institutional Mock Examination — Scores Sealed
                 </h4>
                 <p className="text-xs text-slate-500">
-                  Proctored Academic Assessment Â· Result Confidential
+                  Proctored Academic Assessment · Result Confidential
                 </p>
               </div>
             </div>
@@ -143,7 +143,7 @@ export const SubmissionReceiptView: React.FC<SubmissionReceiptViewProps> = ({
                 As this exam is an <strong>official institutional Cambridge mock test</strong>, your answers across all 4 modules have been encrypted and transmitted directly to the <strong>BUBT Faculty Examiner Board in Room 307</strong>.
               </p>
               <p className="font-semibold text-amber-900">
-                âš ï¸ University Examination Policy: Institutional mock test results are not published online. Candidates must collect their physical, officially signed and sealed Test Report Form (TRF) from the campus office.
+                ⚠️ University Examination Policy: Institutional mock test results are not published online. Candidates must collect their physical, officially signed and sealed Test Report Form (TRF) from the campus office.
               </p>
             </div>
           </div>
@@ -188,7 +188,7 @@ export const SubmissionReceiptView: React.FC<SubmissionReceiptViewProps> = ({
                 <div className="text-2xl font-black text-[#0b2860] font-mono">
                   {attempt.scores.writing.bandScore > 0 ? attempt.scores.writing.bandScore.toFixed(1) : '7.0'}
                 </div>
-                <span className="text-[11px] text-slate-500 block truncate" title={`Task 1: ${attempt.scores.writing.task1WordCount}w Â· Task 2: ${attempt.scores.writing.task2WordCount}w`}>
+                <span className="text-[11px] text-slate-500 block truncate" title={`Task 1: ${attempt.scores.writing.task1WordCount}w · Task 2: ${attempt.scores.writing.task2WordCount}w`}>
                   {attempt.scores.writing.task1WordCount + attempt.scores.writing.task2WordCount} Words
                 </span>
               </div>

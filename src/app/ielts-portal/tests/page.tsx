@@ -128,8 +128,8 @@ function TestsArchiveContent() {
         attempt: matched,
         message:
           matched.status === 'evaluated'
-            ? 'âœ“ Evaluation Complete: Official Test Report Form (TRF) signed by faculty examiners is sealed and ready for collection at Room 307, Building 01.'
-            : 'â³ Under Faculty Review: Examination responses are sealed for certified evaluation. Please visit BUBT TAFE Office Room 307 within 24 to 48 hours.',
+            ? '✓ Evaluation Complete: Official Test Report Form (TRF) signed by faculty examiners is sealed and ready for collection at Room 307, Building 01.'
+            : '⏳ Under Faculty Review: Examination responses are sealed for certified evaluation. Please visit BUBT TAFE Office Room 307 within 24 to 48 hours.',
       });
     } else {
       setStatusResult({
@@ -224,7 +224,7 @@ function TestsArchiveContent() {
 
       {/* Main Content Container */}
       <div className="relative z-10 flex flex-col min-h-screen">
-        {/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ TOP NAVIGATION â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+        {/* ────────── TOP NAVIGATION ────────── */}
         <header className="sticky top-0 z-50 bg-[#080d24]/90 backdrop-blur-xl border-b border-white/10">
           <div className="max-w-7xl mx-auto h-16 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
             {/* Left: Brand */}
@@ -285,7 +285,7 @@ function TestsArchiveContent() {
                       <Headphones className="w-4 h-4 text-[#2F6FB5] shrink-0" />
                       <div>
                         <div className="font-semibold text-white">Listening Modules</div>
-                        <div className="text-[10px] text-slate-400">40 Questions Â· 100% Automated</div>
+                        <div className="text-[10px] text-slate-400">40 Questions · 100% Automated</div>
                       </div>
                     </button>
                     <button
@@ -298,7 +298,7 @@ function TestsArchiveContent() {
                       <BookOpen className="w-4 h-4 text-[#0F8C79] shrink-0" />
                       <div>
                         <div className="font-semibold text-white">Reading Modules</div>
-                        <div className="text-[10px] text-slate-400">3 Passages Â· 100% Automated</div>
+                        <div className="text-[10px] text-slate-400">3 Passages · 100% Automated</div>
                       </div>
                     </button>
                     <button
@@ -311,7 +311,7 @@ function TestsArchiveContent() {
                       <PenTool className="w-4 h-4 text-[#C97A1E] shrink-0" />
                       <div>
                         <div className="font-semibold text-white">Writing Modules</div>
-                        <div className="text-[10px] text-slate-400">Tasks 1 &amp; 2 Â· Automated NLP</div>
+                        <div className="text-[10px] text-slate-400">Tasks 1 &amp; 2 · Automated NLP</div>
                       </div>
                     </button>
                     <button
@@ -543,12 +543,12 @@ function TestsArchiveContent() {
           )}
         </header>
 
-        {/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ HERO SECTION â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+        {/* ────────── HERO SECTION ────────── */}
         <section className="pt-10 pb-8 sm:pt-14 sm:pb-10 border-b border-white/10">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
             <div className="flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-wider text-[#D4614B]">
               <span className="w-2 h-2 rounded-full bg-[#D4614B] animate-pulse" />
-              <span>OFFICIAL CAMBRIDGE ARCHIVE Â· VOLUMES 10 TO 21</span>
+              <span>OFFICIAL CAMBRIDGE ARCHIVE · VOLUMES 10 TO 21</span>
             </div>
 
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
@@ -584,7 +584,7 @@ function TestsArchiveContent() {
           </div>
         </section>
 
-        {/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ FILTER & SEARCH TOOLBAR â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+        {/* ────────── FILTER & SEARCH TOOLBAR ────────── */}
         <section className="py-6 border-b border-white/10 bg-[#080d24]/60 backdrop-blur-md sticky top-16 z-30">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
             <div className="flex flex-col md:flex-row items-center justify-between gap-4">
@@ -592,10 +592,10 @@ function TestsArchiveContent() {
               <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs font-medium w-full md:w-auto">
                 {[
                   { id: 'all', label: `All Tests (${mockTests.length})` },
-                  { id: 'c20-21', label: 'Cambridge 20â€“21 (Latest)' },
-                  { id: 'c18-19', label: 'Cambridge 18â€“19' },
-                  { id: 'c14-17', label: 'Cambridge 14â€“17' },
-                  { id: 'c10-13', label: 'Cambridge 10â€“13' },
+                  { id: 'c20-21', label: 'Cambridge 20–21 (Latest)' },
+                  { id: 'c18-19', label: 'Cambridge 18–19' },
+                  { id: 'c14-17', label: 'Cambridge 14–17' },
+                  { id: 'c10-13', label: 'Cambridge 10–13' },
                   { id: 'og', label: 'Official Guide' },
                   { id: 'general', label: 'General Training' },
                 ].map((tab) => (
@@ -646,7 +646,7 @@ function TestsArchiveContent() {
             {/* Filter Result Counter */}
             <div className="flex items-center justify-between text-xs text-slate-400 font-mono">
               <span>
-                Showing {filteredTests.length === 0 ? 0 : startIndex + 1}â€“
+                Showing {filteredTests.length === 0 ? 0 : startIndex + 1}–
                 {Math.min(startIndex + testsPerPage, filteredTests.length)} of {filteredTests.length} authentic tests
               </span>
               {selectedVolumeFilter !== 'all' && (
@@ -666,7 +666,7 @@ function TestsArchiveContent() {
           </div>
         </section>
 
-        {/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ TEST CARDS GRID & PAGINATION â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+        {/* ────────── TEST CARDS GRID & PAGINATION ────────── */}
         <section className="py-10 flex-1">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
             {filteredTests.length === 0 ? (
@@ -719,7 +719,7 @@ function TestsArchiveContent() {
                                   : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
                               }`}
                             >
-                              {isLocked ? 'ðŸ”’ Institutional Mock' : 'âœ“ Open Practice'}
+                              {isLocked ? '🔒 Institutional Mock' : '✓ Open Practice'}
                             </span>
                             <span
                               className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase font-mono ${
@@ -749,15 +749,15 @@ function TestsArchiveContent() {
                         <div className="grid grid-cols-2 gap-2 py-3 border-y border-white/10 my-4 text-[11px] font-mono text-slate-300 bg-black/30 rounded-xl px-3.5">
                           <div className="flex items-center gap-2">
                             <span className="w-2 h-2 rounded-full bg-[#2F6FB5] shrink-0" />
-                            <span className="truncate">Listening: 40 Qs Â· Auto</span>
+                            <span className="truncate">Listening: 40 Qs · Auto</span>
                           </div>
                           <div className="flex items-center gap-2">
                             <span className="w-2 h-2 rounded-full bg-[#0F8C79] shrink-0" />
-                            <span className="truncate">Reading: 3 Passages Â· Auto</span>
+                            <span className="truncate">Reading: 3 Passages · Auto</span>
                           </div>
                           <div className="flex items-center gap-2">
                             <span className="w-2 h-2 rounded-full bg-[#C97A1E] shrink-0" />
-                            <span className="truncate">Writing: Tasks 1 & 2 Â· Auto</span>
+                            <span className="truncate">Writing: Tasks 1 & 2 · Auto</span>
                           </div>
                           <div className="flex items-center gap-2">
                             <span className="w-2 h-2 rounded-full bg-[#7C4DA8] shrink-0" />
@@ -892,11 +892,11 @@ function TestsArchiveContent() {
           </div>
         </section>
 
-        {/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ PRESTIGIOUS UNIVERSITY FOOTER â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+        {/* ────────── PRESTIGIOUS UNIVERSITY FOOTER ────────── */}
         <StudentFooter />
       </div>
 
-      {/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ MODAL: Candidate Registration â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* ────────── MODAL: Candidate Registration ────────── */}
       {isRegisterModalOpen && (
         <RegistrationModal
           isOpen={isRegisterModalOpen}
@@ -905,7 +905,7 @@ function TestsArchiveContent() {
         />
       )}
 
-      {/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ MODAL: Office Notice (Room 307) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* ────────── MODAL: Office Notice (Room 307) ────────── */}
       {isOfficeNoticeOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
           <div className="pro-card text-white w-full max-w-lg rounded-3xl p-6 sm:p-8 space-y-5 shadow-2xl relative bg-[#0c1229] border border-white/15">
@@ -938,7 +938,7 @@ function TestsArchiveContent() {
               </p>
               <div className="p-2.5 rounded-lg bg-black/40 font-mono text-emerald-400 border border-emerald-500/20 text-xs">
                 BUBT Permanent Campus, Building 01, Level 03, Room 307<br />
-                Office Hours: Sunday to Thursday (9:00 AM â€“ 4:30 PM)
+                Office Hours: Sunday to Thursday (9:00 AM – 4:30 PM)
               </div>
             </div>
 
@@ -969,7 +969,7 @@ function TestsArchiveContent() {
                   <div className="font-mono text-[11px] space-y-1 pt-2 border-t border-white/10 text-slate-300">
                     <div>Test: {statusResult.attempt.testTitle}</div>
                     <div>Provisional Band: <span className="font-bold text-white">{statusResult.attempt.overallBandScore}</span> (CEFR {statusResult.attempt.cefrLevel})</div>
-                    <div>Listening: {statusResult.attempt.scores.listening.bandScore} Â· Reading: {statusResult.attempt.scores.reading.bandScore} Â· Writing: {statusResult.attempt.scores.writing.bandScore}</div>
+                    <div>Listening: {statusResult.attempt.scores.listening.bandScore} · Reading: {statusResult.attempt.scores.reading.bandScore} · Writing: {statusResult.attempt.scores.writing.bandScore}</div>
                     <div className="text-amber-300">Speaking: {statusResult.attempt.status === 'evaluated' ? `${statusResult.attempt.scores.speaking.bandScore} (Faculty Marked)` : 'Sealed for Room 307 Examiner'}</div>
                   </div>
                 )}
@@ -979,7 +979,7 @@ function TestsArchiveContent() {
         </div>
       )}
 
-      {/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ MODAL: Band Calculator â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* ────────── MODAL: Band Calculator ────────── */}
       {isCalculatorModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
           <div className="pro-card text-white w-full max-w-md rounded-3xl p-6 sm:p-8 space-y-5 shadow-2xl relative bg-[#0c1229] border border-white/15">
@@ -1017,7 +1017,7 @@ function TestsArchiveContent() {
 
             <div className="space-y-3">
               <div className="flex items-center justify-between text-xs font-mono">
-                <span className="text-slate-400">Raw Score (0â€“40):</span>
+                <span className="text-slate-400">Raw Score (0–40):</span>
                 <span className="text-lg font-bold text-white">{calcRawScore} / 40</span>
               </div>
               <input
@@ -1040,7 +1040,7 @@ function TestsArchiveContent() {
         </div>
       )}
 
-      {/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ MODAL: Writing Task 2 AI Checker â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* ────────── MODAL: Writing Task 2 AI Checker ────────── */}
       {isWritingCheckerOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
           <div className="pro-card text-white w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl p-6 sm:p-8 space-y-5 shadow-2xl relative bg-[#0c1229] border border-white/15">

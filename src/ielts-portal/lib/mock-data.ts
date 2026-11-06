@@ -1,321 +1,321 @@
 import { Candidate, MockTest, TestAttempt } from '@/ielts-portal/types';
 
 export const INITIAL_MOCK_TESTS: MockTest[] = [
-  // â”€â”€ CAMBRIDGE 21 (LATEST 2026 EDITION) â”€â”€
+  // ── CAMBRIDGE 21 (LATEST 2026 EDITION) ──
   {
     id: 'cambridge-21-t1',
-    title: 'Cambridge 21 â€” Academic Test 1',
-    badge: 'CAMBRIDGE 21 Â· LATEST 2026',
+    title: 'Cambridge 21 — Academic Test 1',
+    badge: 'CAMBRIDGE 21 · LATEST 2026',
     duration: '2h 45m',
     sectionsCount: 4,
     type: 'academic',
-    description: 'Authentic Cambridge 21 paper. Listening: Student Accommodation Services Â· Reading: Urban Heat Island Mitigation & Architecture Â· Writing: Automation & Labor Market Shifts Â· Speaking: Modern AI & Societal Changes.',
+    description: 'Authentic Cambridge 21 paper. Listening: Student Accommodation Services · Reading: Urban Heat Island Mitigation & Architecture · Writing: Automation & Labor Market Shifts · Speaking: Modern AI & Societal Changes.',
   },
   {
     id: 'cambridge-21-t2',
-    title: 'Cambridge 21 â€” Academic Test 2',
-    badge: 'CAMBRIDGE 21 Â· LATEST 2026',
+    title: 'Cambridge 21 — Academic Test 2',
+    badge: 'CAMBRIDGE 21 · LATEST 2026',
     duration: '2h 45m',
     sectionsCount: 4,
     type: 'academic',
-    description: 'Authentic Cambridge 21 paper. Listening: Coastal Marine Conservation Â· Reading: Cognitive Linguistics & Child Language Acquisition Â· Writing: International Trade Logistics Â· Speaking: Environmental Responsibility.',
+    description: 'Authentic Cambridge 21 paper. Listening: Coastal Marine Conservation · Reading: Cognitive Linguistics & Child Language Acquisition · Writing: International Trade Logistics · Speaking: Environmental Responsibility.',
   },
   {
     id: 'cambridge-21-t3',
-    title: 'Cambridge 21 â€” Academic Test 3',
-    badge: 'CAMBRIDGE 21 Â· LATEST 2026',
+    title: 'Cambridge 21 — Academic Test 3',
+    badge: 'CAMBRIDGE 21 · LATEST 2026',
     duration: '2h 45m',
     sectionsCount: 4,
     type: 'academic',
-    description: 'Authentic Cambridge 21 paper. Listening: City Rail Transit Expansion Â· Reading: The Archaeology of Ancient Irrigation Â· Writing: Public Transport Subsidies Â· Speaking: Travel & Urban Commutes.',
+    description: 'Authentic Cambridge 21 paper. Listening: City Rail Transit Expansion · Reading: The Archaeology of Ancient Irrigation · Writing: Public Transport Subsidies · Speaking: Travel & Urban Commutes.',
   },
   {
     id: 'cambridge-21-t4',
-    title: 'Cambridge 21 â€” Academic Test 4',
-    badge: 'CAMBRIDGE 21 Â· INSTITUTIONAL MOCK',
+    title: 'Cambridge 21 — Academic Test 4',
+    badge: 'CAMBRIDGE 21 · INSTITUTIONAL MOCK',
     duration: '2h 45m',
     sectionsCount: 4,
     type: 'academic',
     isLocked: true,
     tier: 'locked',
-    description: 'Official BUBT Institutional Mock Examination. Listening: Solar Energy Storage Research Â· Reading: Evolutionary Biology of Cetaceans Â· Writing: Higher Education Tuition Funding Â· Speaking: Scientific Innovation. Hardcopy TRF collection only at Room 307.',
+    description: 'Official BUBT Institutional Mock Examination. Listening: Solar Energy Storage Research · Reading: Evolutionary Biology of Cetaceans · Writing: Higher Education Tuition Funding · Speaking: Scientific Innovation. Hardcopy TRF collection only at Room 307.',
   },
   {
     id: 'cambridge-21-gt1',
-    title: 'Cambridge 21 â€” General Training Test 1',
-    badge: 'CAMBRIDGE 21 Â· GT',
+    title: 'Cambridge 21 — General Training Test 1',
+    badge: 'CAMBRIDGE 21 · GT',
     duration: '2h 45m',
     sectionsCount: 4,
     type: 'general',
     description: 'Authentic Cambridge 21 General Training mock. Workplace health & safety protocols, tenancy lease agreements, and formal employment correspondence.',
   },
 
-  // â”€â”€ CAMBRIDGE 20 â”€â”€
+  // ── CAMBRIDGE 20 ──
   {
     id: 'cambridge-20-t1',
-    title: 'Cambridge 20 â€” Academic Test 1',
+    title: 'Cambridge 20 — Academic Test 1',
     badge: 'CAMBRIDGE 20',
     duration: '2h 45m',
     sectionsCount: 4,
     type: 'academic',
-    description: 'Authentic Cambridge 20 paper. Listening: Community Library Services Â· Reading: Deep-Sea Geothermal Vents Â· Writing: Renewable vs Fossil Energy Production Â· Speaking: Lifelong Learning.',
+    description: 'Authentic Cambridge 20 paper. Listening: Community Library Services · Reading: Deep-Sea Geothermal Vents · Writing: Renewable vs Fossil Energy Production · Speaking: Lifelong Learning.',
   },
   {
     id: 'cambridge-20-t2',
-    title: 'Cambridge 20 â€” Academic Test 2',
+    title: 'Cambridge 20 — Academic Test 2',
     badge: 'CAMBRIDGE 20',
     duration: '2h 45m',
     sectionsCount: 4,
     type: 'academic',
-    description: 'Authentic Cambridge 20 paper. Listening: University Fieldwork Orientation Â· Reading: Agricultural Robotics & Soil Sensors Â· Writing: Remote Work & Productivity Â· Speaking: Architecture & Home Design.',
+    description: 'Authentic Cambridge 20 paper. Listening: University Fieldwork Orientation · Reading: Agricultural Robotics & Soil Sensors · Writing: Remote Work & Productivity · Speaking: Architecture & Home Design.',
   },
   {
     id: 'cambridge-20-t3',
-    title: 'Cambridge 20 â€” Academic Test 3',
+    title: 'Cambridge 20 — Academic Test 3',
     badge: 'CAMBRIDGE 20',
     duration: '2h 45m',
     sectionsCount: 4,
     type: 'academic',
-    description: 'Authentic Cambridge 20 paper. Listening: Wildlife Sanctuary Volunteer Project Â· Reading: History of Early Cartography Â· Writing: Tourism Impact on Heritage Sites Â· Speaking: Personal Goals & Career.',
+    description: 'Authentic Cambridge 20 paper. Listening: Wildlife Sanctuary Volunteer Project · Reading: History of Early Cartography · Writing: Tourism Impact on Heritage Sites · Speaking: Personal Goals & Career.',
   },
   {
     id: 'cambridge-20-t4',
-    title: 'Cambridge 20 â€” Academic Test 4',
-    badge: 'CAMBRIDGE 20 Â· INSTITUTIONAL MOCK',
+    title: 'Cambridge 20 — Academic Test 4',
+    badge: 'CAMBRIDGE 20 · INSTITUTIONAL MOCK',
     duration: '2h 45m',
     sectionsCount: 4,
     type: 'academic',
     isLocked: true,
     tier: 'locked',
-    description: 'Official BUBT Institutional Mock Examination. Listening: Museum Audio Guide Evaluation Â· Reading: Neuroscience of Musical Perception Â· Writing: Space Exploration Investment Â· Speaking: Arts & Music. Hardcopy TRF collection only at Room 307.',
+    description: 'Official BUBT Institutional Mock Examination. Listening: Museum Audio Guide Evaluation · Reading: Neuroscience of Musical Perception · Writing: Space Exploration Investment · Speaking: Arts & Music. Hardcopy TRF collection only at Room 307.',
   },
   {
     id: 'cambridge-20-gt1',
-    title: 'Cambridge 20 â€” General Training Test 1',
-    badge: 'CAMBRIDGE 20 Â· GT',
+    title: 'Cambridge 20 — General Training Test 1',
+    badge: 'CAMBRIDGE 20 · GT',
     duration: '2h 45m',
     sectionsCount: 4,
     type: 'general',
     description: 'Authentic Cambridge 20 General Training battery. Public transit timetables, workplace complaints procedure, and formal letter to a municipal council.',
   },
 
-  // â”€â”€ CAMBRIDGE 19 â”€â”€
+  // ── CAMBRIDGE 19 ──
   {
     id: 'cambridge-19-t1',
-    title: 'Cambridge 19 â€” Academic Test 1',
+    title: 'Cambridge 19 — Academic Test 1',
     badge: 'CAMBRIDGE 19',
     duration: '2h 45m',
     sectionsCount: 4,
     type: 'academic',
-    description: 'Authentic Cambridge 19 paper. Listening: Sustainable Campus Housing Â· Reading: Microplastics in Freshwater Ecosystems Â· Writing: Global Youth Employment Trends Â· Speaking: Sports & Physical Wellbeing.',
+    description: 'Authentic Cambridge 19 paper. Listening: Sustainable Campus Housing · Reading: Microplastics in Freshwater Ecosystems · Writing: Global Youth Employment Trends · Speaking: Sports & Physical Wellbeing.',
   },
   {
     id: 'cambridge-19-t2',
-    title: 'Cambridge 19 â€” Academic Test 2',
+    title: 'Cambridge 19 — Academic Test 2',
     badge: 'CAMBRIDGE 19',
     duration: '2h 45m',
     sectionsCount: 4,
     type: 'academic',
-    description: 'Authentic Cambridge 19 paper. Listening: Historical Society Archive Tour Â· Reading: Behavioral Economics & Consumer Nudges Â· Writing: Healthcare Allocation Â· Speaking: Memory & Habits.',
+    description: 'Authentic Cambridge 19 paper. Listening: Historical Society Archive Tour · Reading: Behavioral Economics & Consumer Nudges · Writing: Healthcare Allocation · Speaking: Memory & Habits.',
   },
   {
     id: 'cambridge-19-t3',
-    title: 'Cambridge 19 â€” Academic Test 3',
+    title: 'Cambridge 19 — Academic Test 3',
     badge: 'CAMBRIDGE 19',
     duration: '2h 45m',
     sectionsCount: 4,
     type: 'academic',
-    description: 'Authentic Cambridge 19 paper. Listening: Botanical Expedition Logistics Â· Reading: Aerodynamics of Bird Migration Â· Writing: Technological Convergence Â· Speaking: Reading Habits.',
+    description: 'Authentic Cambridge 19 paper. Listening: Botanical Expedition Logistics · Reading: Aerodynamics of Bird Migration · Writing: Technological Convergence · Speaking: Reading Habits.',
   },
   {
     id: 'cambridge-19-t4',
-    title: 'Cambridge 19 â€” Academic Test 4',
-    badge: 'CAMBRIDGE 19 Â· INSTITUTIONAL MOCK',
+    title: 'Cambridge 19 — Academic Test 4',
+    badge: 'CAMBRIDGE 19 · INSTITUTIONAL MOCK',
     duration: '2h 45m',
     sectionsCount: 4,
     type: 'academic',
     isLocked: true,
     tier: 'locked',
-    description: 'Official BUBT Institutional Mock Examination. Listening: Public Health Survey Debrief Â· Reading: The Decipherment of Linear B Â· Writing: Digital Privacy & Surveillance Â· Speaking: Decision Making. Hardcopy TRF collection only at Room 307.',
+    description: 'Official BUBT Institutional Mock Examination. Listening: Public Health Survey Debrief · Reading: The Decipherment of Linear B · Writing: Digital Privacy & Surveillance · Speaking: Decision Making. Hardcopy TRF collection only at Room 307.',
   },
   {
     id: 'cambridge-19-gt1',
-    title: 'Cambridge 19 â€” General Training Test 1',
-    badge: 'CAMBRIDGE 19 Â· GT',
+    title: 'Cambridge 19 — General Training Test 1',
+    badge: 'CAMBRIDGE 19 · GT',
     duration: '2h 45m',
     sectionsCount: 4,
     type: 'general',
     description: 'Authentic Cambridge 19 General Training mock. Vocational course selection, workplace safety protocols, and formal complaint to a utility provider.',
   },
 
-  // â”€â”€ CAMBRIDGE 18 â”€â”€
+  // ── CAMBRIDGE 18 ──
   {
     id: 'cambridge-18-t1',
-    title: 'Cambridge 18 â€” Academic Test 1',
+    title: 'Cambridge 18 — Academic Test 1',
     badge: 'CAMBRIDGE 18',
     duration: '2h 45m',
     sectionsCount: 4,
     type: 'academic',
-    description: 'Authentic Cambridge 18 paper. Listening: Urban Gardening Initiative Â· Reading: Forest Ecosystem Restoration Â· Writing: Secondary Education Curricula Â· Speaking: Childhood Memories.',
+    description: 'Authentic Cambridge 18 paper. Listening: Urban Gardening Initiative · Reading: Forest Ecosystem Restoration · Writing: Secondary Education Curricula · Speaking: Childhood Memories.',
   },
   {
     id: 'cambridge-18-t2',
-    title: 'Cambridge 18 â€” Academic Test 2',
+    title: 'Cambridge 18 — Academic Test 2',
     badge: 'CAMBRIDGE 18',
     duration: '2h 45m',
     sectionsCount: 4,
     type: 'academic',
-    description: 'Authentic Cambridge 18 paper. Listening: Geological Field Trip Protocol Â· Reading: History of Stone Tool Development Â· Writing: Fast Fashion Environmental Cost Â· Speaking: Hobbies & Crafts.',
+    description: 'Authentic Cambridge 18 paper. Listening: Geological Field Trip Protocol · Reading: History of Stone Tool Development · Writing: Fast Fashion Environmental Cost · Speaking: Hobbies & Crafts.',
   },
   {
     id: 'cambridge-18-t3',
-    title: 'Cambridge 18 â€” Academic Test 3',
+    title: 'Cambridge 18 — Academic Test 3',
     badge: 'CAMBRIDGE 18',
     duration: '2h 45m',
     sectionsCount: 4,
     type: 'academic',
-    description: 'Authentic Cambridge 18 paper. Listening: Renewable Energy Workshop Â· Reading: The Psychology of Laughter Â· Writing: Government Arts Funding Â· Speaking: Family Traditions.',
+    description: 'Authentic Cambridge 18 paper. Listening: Renewable Energy Workshop · Reading: The Psychology of Laughter · Writing: Government Arts Funding · Speaking: Family Traditions.',
   },
   {
     id: 'cambridge-18-t4',
-    title: 'Cambridge 18 â€” Academic Test 4',
-    badge: 'CAMBRIDGE 18 Â· INSTITUTIONAL MOCK',
+    title: 'Cambridge 18 — Academic Test 4',
+    badge: 'CAMBRIDGE 18 · INSTITUTIONAL MOCK',
     duration: '2h 45m',
     sectionsCount: 4,
     type: 'academic',
     isLocked: true,
     tier: 'locked',
-    description: 'Official BUBT Institutional Mock Examination. Listening: Conference Registration & Accommodations Â· Reading: Bio-mimicry in Civil Engineering Â· Writing: Urban Green Spaces Â· Speaking: Daily Routines. Hardcopy TRF collection only at Room 307.',
+    description: 'Official BUBT Institutional Mock Examination. Listening: Conference Registration & Accommodations · Reading: Bio-mimicry in Civil Engineering · Writing: Urban Green Spaces · Speaking: Daily Routines. Hardcopy TRF collection only at Room 307.',
   },
 
-  // â”€â”€ CAMBRIDGE 17 â”€â”€
+  // ── CAMBRIDGE 17 ──
   {
     id: 'cambridge-17-t1',
-    title: 'Cambridge 17 â€” Academic Test 1',
+    title: 'Cambridge 17 — Academic Test 1',
     badge: 'CAMBRIDGE 17',
     duration: '2h 45m',
     sectionsCount: 4,
     type: 'academic',
-    description: 'Authentic Cambridge 17 paper. Listening: Community Sports Center Â· Reading: The Secret Life of Subterranean Fungi Â· Writing: Electric Vehicle Adoption Trends Â· Speaking: Weather & Seasons.',
+    description: 'Authentic Cambridge 17 paper. Listening: Community Sports Center · Reading: The Secret Life of Subterranean Fungi · Writing: Electric Vehicle Adoption Trends · Speaking: Weather & Seasons.',
   },
   {
     id: 'cambridge-17-t2',
-    title: 'Cambridge 17 â€” Academic Test 2',
+    title: 'Cambridge 17 — Academic Test 2',
     badge: 'CAMBRIDGE 17',
     duration: '2h 45m',
     sectionsCount: 4,
     type: 'academic',
-    description: 'Authentic Cambridge 17 paper. Listening: Student Internship Briefing Â· Reading: Ancient Shipbuilding Innovations Â· Writing: International Aid & Infrastructure Â· Speaking: Friends & Social Life.',
+    description: 'Authentic Cambridge 17 paper. Listening: Student Internship Briefing · Reading: Ancient Shipbuilding Innovations · Writing: International Aid & Infrastructure · Speaking: Friends & Social Life.',
   },
 
-  // â”€â”€ CAMBRIDGE 16 â”€â”€
+  // ── CAMBRIDGE 16 ──
   {
     id: 'cambridge-16-t1',
-    title: 'Cambridge 16 â€” Academic Test 1',
+    title: 'Cambridge 16 — Academic Test 1',
     badge: 'CAMBRIDGE 16',
     duration: '2h 45m',
     sectionsCount: 4,
     type: 'academic',
-    description: 'Authentic Cambridge 16 paper. Listening: Holiday Apartment Booking Â· Reading: Why We Need to Protect Polar Bears Â· Writing: Agricultural Water Consumption Â· Speaking: Public Holidays.',
+    description: 'Authentic Cambridge 16 paper. Listening: Holiday Apartment Booking · Reading: Why We Need to Protect Polar Bears · Writing: Agricultural Water Consumption · Speaking: Public Holidays.',
   },
   {
     id: 'cambridge-16-t2',
-    title: 'Cambridge 16 â€” Academic Test 2',
+    title: 'Cambridge 16 — Academic Test 2',
     badge: 'CAMBRIDGE 16',
     duration: '2h 45m',
     sectionsCount: 4,
     type: 'academic',
-    description: 'Authentic Cambridge 16 paper. Listening: Renewable Grid Conference Â· Reading: The Step Pyramid of Djoser Â· Writing: Global Airline Passenger Volumes Â· Speaking: Food & Cooking.',
+    description: 'Authentic Cambridge 16 paper. Listening: Renewable Grid Conference · Reading: The Step Pyramid of Djoser · Writing: Global Airline Passenger Volumes · Speaking: Food & Cooking.',
   },
 
-  // â”€â”€ CAMBRIDGE 15 â”€â”€
+  // ── CAMBRIDGE 15 ──
   {
     id: 'cambridge-15-t1',
-    title: 'Cambridge 15 â€” Academic Test 1',
+    title: 'Cambridge 15 — Academic Test 1',
     badge: 'CAMBRIDGE 15',
     duration: '2h 45m',
     sectionsCount: 4,
     type: 'academic',
-    description: 'Authentic Cambridge 15 paper. Listening: Bank Account Application Â· Reading: Could Better Design Cure Our Cities? Â· Writing: Renewable Electricity Generation Â· Speaking: Languages & Culture.',
+    description: 'Authentic Cambridge 15 paper. Listening: Bank Account Application · Reading: Could Better Design Cure Our Cities? · Writing: Renewable Electricity Generation · Speaking: Languages & Culture.',
   },
   {
     id: 'cambridge-15-t2',
-    title: 'Cambridge 15 â€” Academic Test 2',
+    title: 'Cambridge 15 — Academic Test 2',
     badge: 'CAMBRIDGE 15',
     duration: '2h 45m',
     sectionsCount: 4,
     type: 'academic',
-    description: 'Authentic Cambridge 15 paper. Listening: Local Festival Volunteering Â· Reading: Could the World Ever Run Purely on Solar Power? Â· Writing: Urbanization & Housing Density Â· Speaking: Hometown & Changes.',
+    description: 'Authentic Cambridge 15 paper. Listening: Local Festival Volunteering · Reading: Could the World Ever Run Purely on Solar Power? · Writing: Urbanization & Housing Density · Speaking: Hometown & Changes.',
   },
 
-  // â”€â”€ CAMBRIDGE 14 â”€â”€
+  // ── CAMBRIDGE 14 ──
   {
     id: 'cambridge-14-t1',
-    title: 'Cambridge 14 â€” Academic Test 1',
+    title: 'Cambridge 14 — Academic Test 1',
     badge: 'CAMBRIDGE 14',
     duration: '2h 45m',
     sectionsCount: 4,
     type: 'academic',
-    description: 'Authentic Cambridge 14 paper. Listening: Crime Report Form Â· Reading: The Importance of Childrenâ€™s Play Â· Writing: Coffee and Tea Consumption Shifts Â· Speaking: Travel Destinations.',
+    description: 'Authentic Cambridge 14 paper. Listening: Crime Report Form · Reading: The Importance of Children’s Play · Writing: Coffee and Tea Consumption Shifts · Speaking: Travel Destinations.',
   },
   {
     id: 'cambridge-14-t2',
-    title: 'Cambridge 14 â€” Academic Test 2',
+    title: 'Cambridge 14 — Academic Test 2',
     badge: 'CAMBRIDGE 14',
     duration: '2h 45m',
     sectionsCount: 4,
     type: 'academic',
-    description: 'Authentic Cambridge 14 paper. Listening: Community Garden Project Â· Reading: Alexander Henderson Photographer Â· Writing: Household Expenditure Across Decades Â· Speaking: Childhood Toys.',
+    description: 'Authentic Cambridge 14 paper. Listening: Community Garden Project · Reading: Alexander Henderson Photographer · Writing: Household Expenditure Across Decades · Speaking: Childhood Toys.',
   },
 
-  // â”€â”€ CAMBRIDGE 13 â”€â”€
+  // ── CAMBRIDGE 13 ──
   {
     id: 'cambridge-13-t1',
-    title: 'Cambridge 13 â€” Academic Test 1',
+    title: 'Cambridge 13 — Academic Test 1',
     badge: 'CAMBRIDGE 13',
     duration: '2h 45m',
     sectionsCount: 4,
     type: 'academic',
-    description: 'Authentic Cambridge 13 paper. Listening: Cooking Class Registration Â· Reading: The Case for Case Study Research Â· Writing: Demographic Aging Distributions Â· Speaking: Leisure Activities.',
+    description: 'Authentic Cambridge 13 paper. Listening: Cooking Class Registration · Reading: The Case for Case Study Research · Writing: Demographic Aging Distributions · Speaking: Leisure Activities.',
   },
 
-  // â”€â”€ CAMBRIDGE 12 â”€â”€
+  // ── CAMBRIDGE 12 ──
   {
     id: 'cambridge-12-t1',
-    title: 'Cambridge 12 â€” Academic Test 1',
+    title: 'Cambridge 12 — Academic Test 1',
     badge: 'CAMBRIDGE 12',
     duration: '2h 45m',
     sectionsCount: 4,
     type: 'academic',
-    description: 'Authentic Cambridge 12 paper. Listening: Family Excursion Package Â· Reading: The Risk of Over-Prescribing Antibiotics Â· Writing: High-Speed Rail Ridership Â· Speaking: Books & Reading.',
+    description: 'Authentic Cambridge 12 paper. Listening: Family Excursion Package · Reading: The Risk of Over-Prescribing Antibiotics · Writing: High-Speed Rail Ridership · Speaking: Books & Reading.',
   },
 
-  // â”€â”€ CAMBRIDGE 11 â”€â”€
+  // ── CAMBRIDGE 11 ──
   {
     id: 'cambridge-11-t1',
-    title: 'Cambridge 11 â€” Academic Test 1',
+    title: 'Cambridge 11 — Academic Test 1',
     badge: 'CAMBRIDGE 11',
     duration: '2h 45m',
     sectionsCount: 4,
     type: 'academic',
-    description: 'Authentic Cambridge 11 paper. Listening: Rental Property Inquiry Â· Reading: Crop-Growing Skyscrapers Â· Writing: Government Water Spending Â· Speaking: Science & School.',
+    description: 'Authentic Cambridge 11 paper. Listening: Rental Property Inquiry · Reading: Crop-Growing Skyscrapers · Writing: Government Water Spending · Speaking: Science & School.',
   },
 
-  // â”€â”€ CAMBRIDGE 10 â”€â”€
+  // ── CAMBRIDGE 10 ──
   {
     id: 'cambridge-10-t1',
-    title: 'Cambridge 10 â€” Academic Test 1',
+    title: 'Cambridge 10 — Academic Test 1',
     badge: 'CAMBRIDGE 10',
     duration: '2h 45m',
     sectionsCount: 4,
     type: 'academic',
-    description: 'Authentic Cambridge 10 paper. Listening: Self-Drive Motorhome Hire Â· Reading: Stepwells of Western India Â· Writing: University Course Enrollment Trends Â· Speaking: Evening Routines.',
+    description: 'Authentic Cambridge 10 paper. Listening: Self-Drive Motorhome Hire · Reading: Stepwells of Western India · Writing: University Course Enrollment Trends · Speaking: Evening Routines.',
   },
 
-  // â”€â”€ OFFICIAL CAMBRIDGE GUIDE TO IELTS â”€â”€
+  // ── OFFICIAL CAMBRIDGE GUIDE TO IELTS ──
   {
     id: 'cambridge-og-t1',
-    title: 'The Official Cambridge Guide â€” Test 1',
+    title: 'The Official Cambridge Guide — Test 1',
     badge: 'OFFICIAL GUIDE',
     duration: '2h 45m',
     sectionsCount: 4,
@@ -324,7 +324,7 @@ export const INITIAL_MOCK_TESTS: MockTest[] = [
   },
   {
     id: 'cambridge-og-t2',
-    title: 'The Official Cambridge Guide â€” Test 2',
+    title: 'The Official Cambridge Guide — Test 2',
     badge: 'OFFICIAL GUIDE',
     duration: '2h 45m',
     sectionsCount: 4,
@@ -344,7 +344,7 @@ export const LISTENING_QUESTIONS = [
   { id: 'l7', questionNumber: 7, type: 'text_input', prompt: 'Payment Method: Visa ________ card', correctAnswer: 'credit' },
   { id: 'l8', questionNumber: 8, type: 'text_input', prompt: 'Special request: Needs quiet room on the ________ floor', correctAnswer: 'third' },
   { id: 'l9', questionNumber: 9, type: 'text_input', prompt: 'Airport shuttle pickup required at: ________ AM', correctAnswer: '08:30' },
-  { id: 'l10', questionNumber: 10, type: 'text_input', prompt: 'Total deposit paid: Â£________', correctAnswer: '150' },
+  { id: 'l10', questionNumber: 10, type: 'text_input', prompt: 'Total deposit paid: £________', correctAnswer: '150' },
 
   // Section 2: City Botanical Gardens Orientation (Questions 11-20)
   { id: 'l11', questionNumber: 11, type: 'multiple_choice', prompt: 'When was the North Wing greenhouse originally established?', options: ['1842', '1888', '1912', '1935'], correctAnswer: '1888' },
@@ -359,7 +359,7 @@ export const LISTENING_QUESTIONS = [
   { id: 'l20', questionNumber: 20, type: 'text_input', prompt: 'Visitor inquiries should contact extension: ________', correctAnswer: '304' },
 
   // Section 3: University Academic Tutorial (Questions 21-30)
-  { id: 'l21', questionNumber: 21, type: 'multiple_choice', prompt: 'What was the studentsâ€™ main criticism of the literature review sample?', options: ['Lacked empirical statistical data', 'Overlooked recent European studies', 'Relied excessively on qualitative case studies', 'Used obsolete terminology'], correctAnswer: 'Overlooked recent European studies' },
+  { id: 'l21', questionNumber: 21, type: 'multiple_choice', prompt: 'What was the students’ main criticism of the literature review sample?', options: ['Lacked empirical statistical data', 'Overlooked recent European studies', 'Relied excessively on qualitative case studies', 'Used obsolete terminology'], correctAnswer: 'Overlooked recent European studies' },
   { id: 'l22', questionNumber: 22, type: 'multiple_choice', prompt: 'Which research methodology did Professor Howard recommend for their dissertation?', options: ['Longitudinal cohort tracking', 'Triangulated mixed methods', 'Double-blind laboratory experiments', 'Archival historical analysis'], correctAnswer: 'Triangulated mixed methods' },
   { id: 'l23', questionNumber: 23, type: 'text_input', prompt: 'The target sample size must include at least ________ participants.', correctAnswer: '250' },
   { id: 'l24', questionNumber: 24, type: 'text_input', prompt: 'Ethics committee approval application deadline is Friday, ________ 14th.', correctAnswer: 'November' },
@@ -389,17 +389,17 @@ export const READING_PASSAGES = [
     title: 'The Evolution of High-Speed Rail & Sustainable Urban Mobility',
     content: `High-speed rail (HSR) represents one of the most transformative engineering feats in modern terrestrial transport. Initiated systematically in Japan with the 1964 debut of the Tokaido Shinkansen between Tokyo and Osaka, bullet trains demonstrated that electrified passenger rail could outpace both conventional automobiles and regional aviation over medium distances (300 to 800 kilometers).
 
-Over subsequent decades, Franceâ€™s TGV (Train Ã  Grande Vitesse), Germanyâ€™s ICE, and more recently, the colossal high-speed rail network of Chinaâ€”which accounts for more than two-thirds of the world's total high-speed trackageâ€”have redesigned national economic geographies. By linking secondary cities to megalopolis economic hubs, travel times plummeted by up to 70%, catalyzing labor mobility and regional revitalization.
+Over subsequent decades, France’s TGV (Train à Grande Vitesse), Germany’s ICE, and more recently, the colossal high-speed rail network of China—which accounts for more than two-thirds of the world's total high-speed trackage—have redesigned national economic geographies. By linking secondary cities to megalopolis economic hubs, travel times plummeted by up to 70%, catalyzing labor mobility and regional revitalization.
 
 From an environmental standpoint, high-speed rail is among the most energy-efficient modes of mass transport. Emitting between 80% to 90% fewer greenhouse gases per passenger-kilometer compared to short-haul aviation, electrified rail operates as a central pillar in worldwide decarbonization strategies. Aerodynamic train designs, regenerative braking systems that recapture up to 15% of kinetic energy back into the electrical grid, and ballastless track infrastructure have mitigated both acoustic disturbance and lifecycle maintenance costs.
 
 Nevertheless, the capital expenditure required to construct dedicated high-speed corridors remains astronomical. Land acquisition, tunnel excavation through challenging geological strata, and bridge viaducts across wetlands demand billions in state subsidies. Financial viability invariably depends upon passenger density: routes connecting populous metropolitan corridors achieve operational profitability, whereas peripheral lines frequently operate at substantial fiscal deficits.`,
     questions: [
       { id: 'r1', questionNumber: 1, type: 'true_false_ng', prompt: 'The Japanese Tokaido Shinkansen was the first commercial high-speed railway in operation.', correctAnswer: 'TRUE' },
-      { id: 'r2', questionNumber: 2, type: 'true_false_ng', prompt: 'China possesses less than half of the planetâ€™s operational high-speed rail lines.', correctAnswer: 'FALSE' },
+      { id: 'r2', questionNumber: 2, type: 'true_false_ng', prompt: 'China possesses less than half of the planet’s operational high-speed rail lines.', correctAnswer: 'FALSE' },
       { id: 'r3', questionNumber: 3, type: 'true_false_ng', prompt: 'Regenerative braking systems can return a portion of kinetic energy directly to the grid.', correctAnswer: 'TRUE' },
       { id: 'r4', questionNumber: 4, type: 'true_false_ng', prompt: 'Peripheral rural lines generate more profit than metropolitan city-to-city lines.', correctAnswer: 'FALSE' },
-      { id: 'r5', questionNumber: 5, type: 'true_false_ng', prompt: 'Private insurance companies funded the majority of Franceâ€™s initial TGV network.', correctAnswer: 'NOT GIVEN' },
+      { id: 'r5', questionNumber: 5, type: 'true_false_ng', prompt: 'Private insurance companies funded the majority of France’s initial TGV network.', correctAnswer: 'NOT GIVEN' },
       { id: 'r6', questionNumber: 6, type: 'text_input', prompt: 'Medium travel distances ideal for high-speed rail range from 300 to ________ kilometers.', correctAnswer: '800' },
       { id: 'r7', questionNumber: 7, type: 'text_input', prompt: 'Compared to regional air travel, high-speed rail reduces greenhouse emissions by up to ________ percent.', correctAnswer: '90' },
       { id: 'r8', questionNumber: 8, type: 'text_input', prompt: 'Electrified trains can recapture up to ________ percent of kinetic energy through regenerative brakes.', correctAnswer: '15' },
@@ -415,9 +415,9 @@ Nevertheless, the capital expenditure required to construct dedicated high-speed
     title: 'The Neurobiology of Bilingualism and Cognitive Reserve',
     content: `For much of the twentieth century, pedagogical dogma suggested that raising children in a bilingual environment would confuse language acquisition and impair cognitive development. Contemporary neuroscience and developmental psychology have thoroughly debunked this misconception. Empirical neuroimaging studies demonstrate that active multilingualism profoundly alters both structural and functional brain architecture.
 
-At the core of the bilingual advantage is executive functionâ€”the suite of cognitive mechanisms governed by the prefrontal cortex, including working memory, cognitive flexibility, attentional inhibition, and task switching. Because both languages remain active simultaneously in the mind of a bilingual individual, the brain must continually resolve linguistic competition. Selecting words in Language A while suppressing intrusive interference from Language B demands relentless inhibitory control. Over years of practice, this mental gymnastics strengthens the brain's dorsal anterior cingulate cortex and basal ganglia.
+At the core of the bilingual advantage is executive function—the suite of cognitive mechanisms governed by the prefrontal cortex, including working memory, cognitive flexibility, attentional inhibition, and task switching. Because both languages remain active simultaneously in the mind of a bilingual individual, the brain must continually resolve linguistic competition. Selecting words in Language A while suppressing intrusive interference from Language B demands relentless inhibitory control. Over years of practice, this mental gymnastics strengthens the brain's dorsal anterior cingulate cortex and basal ganglia.
 
-Crucially, the benefits of bilingualism extend far into senescence. In groundbreaking clinical trials led by cognitive psychologists, lifelong bilingual patients diagnosed with neurodegenerative disorders such as Alzheimer's disease manifested clinical symptoms of dementia four to five years later than monolingual peers with identical levels of physical brain pathology. Multilingualism constructs what neuroscientists term "cognitive reserve"â€”an enriched neural network that permits the brain to compensate for anatomical degeneration by recruiting alternate neural pathways.`,
+Crucially, the benefits of bilingualism extend far into senescence. In groundbreaking clinical trials led by cognitive psychologists, lifelong bilingual patients diagnosed with neurodegenerative disorders such as Alzheimer's disease manifested clinical symptoms of dementia four to five years later than monolingual peers with identical levels of physical brain pathology. Multilingualism constructs what neuroscientists term "cognitive reserve"—an enriched neural network that permits the brain to compensate for anatomical degeneration by recruiting alternate neural pathways.`,
     questions: [
       { id: 'r14', questionNumber: 14, type: 'multiple_choice', prompt: 'What outdated 20th-century view regarding bilingual childhood was disproven?', options: ['That dual languages impair cognitive development and cause confusion', 'That children acquire accents faster than adults', 'That reading speed is superior in polyglots', 'That memory capacity decreases with age'], correctAnswer: 'That dual languages impair cognitive development and cause confusion' },
       { id: 'r15', questionNumber: 15, type: 'multiple_choice', prompt: 'Which anatomical region governs executive functions such as attentional control?', options: ['The prefrontal cortex', 'The occipital lobe', 'The cerebellum', 'The auditory cortex'], correctAnswer: 'The prefrontal cortex' },
@@ -437,7 +437,7 @@ Crucially, the benefits of bilingualism extend far into senescence. In groundbre
   {
     passageNumber: 3,
     title: 'Artificial Intelligence and Supercomputing in Planetary Climate Forecasting',
-    content: `Numerical climate forecasting has historically relied upon deterministic physical equations governing thermodynamics, hydrodynamics, and radiation transfer across discretized atmospheric grids. Global Circulation Models (GCMs) divide the planet into three-dimensional grid cells, commonly spanning 50 to 100 square kilometers. However, localized atmospheric phenomenaâ€”such as cumulonimbus cloud convection, aerosol nucleation, and microclimatic precipitationâ€”operate at spatial scales far smaller than conventional grid resolutions, forcing climatologists to approximate these variables through parameterizations.
+    content: `Numerical climate forecasting has historically relied upon deterministic physical equations governing thermodynamics, hydrodynamics, and radiation transfer across discretized atmospheric grids. Global Circulation Models (GCMs) divide the planet into three-dimensional grid cells, commonly spanning 50 to 100 square kilometers. However, localized atmospheric phenomena—such as cumulonimbus cloud convection, aerosol nucleation, and microclimatic precipitation—operate at spatial scales far smaller than conventional grid resolutions, forcing climatologists to approximate these variables through parameterizations.
 
 Enter machine learning and deep neural networks. By training on petabytes of satellite telemetry, ocean sensor buoys, and century-long reanalysis datasets, modern artificial intelligence models (such as Fourier Neural Operators and diffusion forecasting models) can simulate atmospheric trajectories at speedups exceeding 1,000 to 10,000 times that of traditional supercomputer solvers. Where standard ensemble simulations once required days of high-performance computing clusters, neural models produce 15-day extreme weather outlooks in mere seconds.
 
@@ -878,7 +878,7 @@ export const INITIAL_TEST_ATTEMPTS: TestAttempt[] = [
         bandScore: 0,
         task1Band: 0,
         task2Band: 0,
-        feedback: 'Submission received â€” awaiting Room 307 Faculty Examiner scoring.',
+        feedback: 'Submission received — awaiting Room 307 Faculty Examiner scoring.',
         completedAt: '2026-10-18T09:47:00Z',
       },
       speaking: {
@@ -950,7 +950,7 @@ export const INITIAL_TEST_ATTEMPTS: TestAttempt[] = [
     id: 'ATT-2026-005',
     candidateId: 'BUBT-2026-1047',
     testId: 'bubt-mock-02',
-    testTitle: 'Academic Mock 02 â€” AI & Future Technologies',
+    testTitle: 'Academic Mock 02 — AI & Future Technologies',
     testType: 'academic',
     startedAt: '2026-10-18T08:30:00Z',
     completedAt: '2026-10-18T11:15:00Z',
@@ -1000,7 +1000,7 @@ export const INITIAL_TEST_ATTEMPTS: TestAttempt[] = [
     id: 'ATT-2026-006',
     candidateId: 'BUBT-2026-1048',
     testId: 'cambridge-02-t1',
-    testTitle: 'Cambridge 02 â€” Environmental Science & Global Climate',
+    testTitle: 'Cambridge 02 — Environmental Science & Global Climate',
     testType: 'academic',
     startedAt: '2026-10-18T11:30:00Z',
     completedAt: '2026-10-18T14:15:00Z',

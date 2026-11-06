@@ -96,11 +96,11 @@ export function bandToCEFR(band: number): string {
 }
 
 export function getBandDescription(band: number): string {
-  if (band >= 9.0) return 'Expert User â€” Fully operational command of the language: appropriate, accurate and fluent.';
-  if (band >= 8.0) return 'Very Good User â€” Fully operational command with only occasional unsystematic inaccuracies.';
-  if (band >= 7.0) return 'Good User â€” Operational command, though with occasional inaccuracies, inappropriate usage and misunderstandings in some situations.';
-  if (band >= 6.0) return 'Competent User â€” Generally effective command of the language despite some inaccuracies, inappropriate usage and misunderstandings.';
-  if (band >= 5.0) return 'Modest User â€” Partial command of the language, coping with overall meaning in most situations.';
-  if (band >= 4.0) return 'Limited User â€” Basic competence is limited to familiar situations.';
-  return 'Intermittent User â€” Convey and understand only general meaning in very familiar situations.';
+  if (band >= 9.0) return 'Expert User — Fully operational command of the language: appropriate, accurate and fluent.';
+  if (band >= 8.0) return 'Very Good User — Fully operational command with only occasional unsystematic inaccuracies.';
+  if (band >= 7.0) return 'Good User — Operational command, though with occasional inaccuracies, inappropriate usage and misunderstandings in some situations.';
+  if (band >= 6.0) return 'Competent User — Generally effective command of the language despite some inaccuracies, inappropriate usage and misunderstandings.';
+  if (band >= 5.0) return 'Modest User — Partial command of the language, coping with overall meaning in most situations.';
+  if (band >= 4.0) return 'Limited User — Basic competence is limited to familiar situations.';
+  return 'Intermittent User — Convey and understand only general meaning in very familiar situations.';
 }

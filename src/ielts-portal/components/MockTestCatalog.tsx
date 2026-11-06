@@ -220,7 +220,7 @@ export const MockTestCatalog: React.FC<MockTestCatalogProps> = ({
                         <Clock className="w-3.5 h-3.5 text-slate-400" />
                         {test.duration}
                       </span>
-                      <span className="text-slate-300">â€¢</span>
+                      <span className="text-slate-300">•</span>
                       <span className="flex items-center gap-1">
                         <Layers className="w-3.5 h-3.5 text-slate-400" />
                         {test.sectionsCount} sections

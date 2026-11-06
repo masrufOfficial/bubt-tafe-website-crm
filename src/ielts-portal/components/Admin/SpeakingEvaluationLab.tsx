@@ -231,10 +231,10 @@ export const SpeakingEvaluationLab: React.FC<SpeakingEvaluationLabProps> = ({
   });
 
   const quickSnippets = [
-    'âœ¨ Fluent discourse with minimal hesitation; idiomatic precision across Part 2 & 3.',
-    'âš¡ Good conversational tempo; occasional grammatical slip under complex sentence formation.',
-    'ðŸŽ¯ Excellent pronunciation clarity and intonation; robust vocabulary in academic discourse.',
-    'ðŸ“Œ Minor repetition in Part 1; recovered well in Cue Card with cohesive connectors.',
+    '✨ Fluent discourse with minimal hesitation; idiomatic precision across Part 2 & 3.',
+    '⚡ Good conversational tempo; occasional grammatical slip under complex sentence formation.',
+    '🎯 Excellent pronunciation clarity and intonation; robust vocabulary in academic discourse.',
+    '📌 Minor repetition in Part 1; recovered well in Cue Card with cohesive connectors.',
   ];
 
   return (

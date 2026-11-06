@@ -230,7 +230,7 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
                 )}
               </div>
               <h2 className="text-base sm:text-lg font-black text-white mt-1">
-                BUBT TAFE Cambridge Listening Stream â€” Section {currentPart}
+                BUBT TAFE Cambridge Listening Stream — Section {currentPart}
               </h2>
             </div>
           </div>
@@ -248,7 +248,7 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
               title="Test speaker or headphone output"
             >
               <BellRing className="w-3.5 h-3.5 text-amber-300" />
-              <span>{soundChecked ? 'Sound Verified âœ“' : 'ðŸ”Š Test Speaker'}</span>
+              <span>{soundChecked ? 'Sound Verified ✓' : '🔊 Test Speaker'}</span>
             </button>
 
             <button
@@ -420,7 +420,7 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
         <div className="pb-4 border-b border-slate-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div>
             <h3 className="font-black text-slate-900 text-lg">
-              Section {currentPart} â€” Questions {currentPart * 10 - 9} to {currentPart * 10}
+              Section {currentPart} — Questions {currentPart * 10 - 9} to {currentPart * 10}
             </h3>
             <p className="text-xs text-slate-500 mt-1 font-medium">
               Listen to the audio track above and write <strong>NO MORE THAN TWO WORDS AND/OR A NUMBER</strong> for each answer.

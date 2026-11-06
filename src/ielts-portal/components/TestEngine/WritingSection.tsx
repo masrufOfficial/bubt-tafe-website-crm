@@ -135,7 +135,7 @@ export const WritingSection: React.FC<WritingSectionProps> = ({
               {activeTask === 'task1' ? 'TASK 1 (REPORT)' : 'TASK 2 (ESSAY)'}
             </span>
             <span className="text-xs text-slate-500 font-semibold">
-              {activeTask === 'task1' ? '20 Minutes â€¢ Min 150 Words' : '40 Minutes â€¢ Min 250 Words'}
+              {activeTask === 'task1' ? '20 Minutes • Min 150 Words' : '40 Minutes • Min 250 Words'}
             </span>
           </div>
 

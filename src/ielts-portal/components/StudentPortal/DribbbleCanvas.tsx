@@ -408,7 +408,7 @@ export const DribbbleCanvas: React.FC<DribbbleCanvasProps> = ({
           
           {/* HERO BANNER (Matches State Library Dribbble Reference: Dark Library Image + Big Bold All-Caps Heading + Search Bar) */}
           <section id="hero-section" className="relative rounded-2xl sm:rounded-3xl overflow-hidden min-h-[350px] sm:min-h-[460px] flex flex-col justify-between p-4 sm:p-10 shadow-2xl bg-slate-950">
-            {/* Background Image with Dark Contrast Overlay â€” z-0 guarantees visibility */}
+            {/* Background Image with Dark Contrast Overlay — z-0 guarantees visibility */}
             <div className="absolute inset-0 z-0">
               <img
                 src="/hero-library.jpg"
@@ -418,7 +418,7 @@ export const DribbbleCanvas: React.FC<DribbbleCanvasProps> = ({
               <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/50 to-black/35" />
             </div>
 
-            {/* Top Micro Tag â€” relative z-10 */}
+            {/* Top Micro Tag — relative z-10 */}
             <div className="relative z-10 flex items-center justify-between flex-wrap gap-2">
               <span className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1 sm:py-1.5 rounded-full bg-white/15 backdrop-blur-md text-white text-[10px] sm:text-[11px] font-bold tracking-wider uppercase border border-white/20">
                 <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-[#df5647] animate-ping" />
@@ -470,9 +470,9 @@ export const DribbbleCanvas: React.FC<DribbbleCanvasProps> = ({
               <div className="flex items-center justify-center gap-1.5 sm:gap-2 mt-2.5 sm:mt-3 flex-wrap text-[10px] sm:text-[11px] text-white/80 font-medium">
                 <span className="text-white/50">Quick:</span>
                 <button type="button" onClick={() => setSearchQuery('Academic')} className="hover:text-white underline decoration-white/30">#Academic Mock 1</button>
-                <span>â€¢</span>
+                <span>•</span>
                 <button type="button" onClick={() => setSearchQuery('Reading')} className="hover:text-white underline decoration-white/30">#Reading Passages</button>
-                <span>â€¢</span>
+                <span>•</span>
                 <button type="button" onClick={() => scrollTo('notice-section', 'notice')} className="hover:text-white underline decoration-white/30 text-red-200">#Room 307 Collection</button>
               </div>
             </div>
@@ -704,7 +704,7 @@ export const DribbbleCanvas: React.FC<DribbbleCanvasProps> = ({
                 Product of BUBT TAFE & Developed by Masruf Rahman (<a href="https://www.masrufrahman.info" target="_blank" rel="noreferrer" className="text-[#df5647] hover:underline">www.masrufrahman.info</a>)
               </p>
               <p className="text-[11px] text-slate-400 mt-0.5">
-                Â© 2026 BUBT TAFE IELTS Academy. Room 307, Building 01, Mirpur-2, Dhaka.
+                © 2026 BUBT TAFE IELTS Academy. Room 307, Building 01, Mirpur-2, Dhaka.
               </p>
             </div>
 
@@ -713,7 +713,7 @@ export const DribbbleCanvas: React.FC<DribbbleCanvasProps> = ({
                 onClick={() => scrollTo('hero-section', 'home')}
                 className="hover:text-slate-900 transition-colors font-medium"
               >
-                Back to Top â†‘
+                Back to Top ↑
               </button>
               <span className="text-slate-300">|</span>
               <Link href="/ielts-portal/admin" className="text-slate-400 hover:text-slate-700">

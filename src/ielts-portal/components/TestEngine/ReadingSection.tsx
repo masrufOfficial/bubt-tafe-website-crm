@@ -138,7 +138,7 @@ export const ReadingSection: React.FC<ReadingSectionProps> = ({
         <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm h-[680px] overflow-y-auto space-y-4">
           <div className="mb-2 pb-3 border-b border-slate-100">
             <h3 className="font-bold text-slate-900 text-sm">
-              Questions {currentPassage.questions[0].questionNumber} â€“ {currentPassage.questions[currentPassage.questions.length - 1].questionNumber}
+              Questions {currentPassage.questions[0].questionNumber} – {currentPassage.questions[currentPassage.questions.length - 1].questionNumber}
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
               Read the passage carefully and choose the correct answer or type the requested word.

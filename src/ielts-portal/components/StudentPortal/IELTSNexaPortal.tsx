@@ -138,8 +138,8 @@ export const IELTSNexaPortal: React.FC<IELTSNexaPortalProps> = ({
         attempt: matched,
         message:
           matched.status === 'evaluated'
-            ? 'âœ“ Evaluation Complete: Official Test Report Form (TRF) signed by faculty examiners is sealed and ready for collection at Room 307, Building 01.'
-            : 'â³ Under Faculty Review: Examination responses are sealed for certified evaluation. Please visit BUBT TAFE Office Room 307 within 24 to 48 hours.',
+            ? '✓ Evaluation Complete: Official Test Report Form (TRF) signed by faculty examiners is sealed and ready for collection at Room 307, Building 01.'
+            : '⏳ Under Faculty Review: Examination responses are sealed for certified evaluation. Please visit BUBT TAFE Office Room 307 within 24 to 48 hours.',
       });
     } else {
       setStatusResult({
@@ -237,7 +237,7 @@ export const IELTSNexaPortal: React.FC<IELTSNexaPortalProps> = ({
                     : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
                 }`}
               >
-                {isLocked ? 'ðŸ”’ Institutional Mock' : 'âœ“ Open Practice'}
+                {isLocked ? '🔒 Institutional Mock' : '✓ Open Practice'}
               </span>
               <span
                 className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase font-mono ${
@@ -267,15 +267,15 @@ export const IELTSNexaPortal: React.FC<IELTSNexaPortalProps> = ({
           <div className="grid grid-cols-2 gap-2 py-3 border-y border-white/10 my-4 text-[11px] font-mono text-slate-300 bg-black/30 rounded-xl px-3.5">
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-[#2F6FB5] shrink-0" />
-              <span className="truncate">Listening: 40 Qs Â· Auto</span>
+              <span className="truncate">Listening: 40 Qs · Auto</span>
             </div>
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-[#0F8C79] shrink-0" />
-              <span className="truncate">Reading: 3 Passages Â· Auto</span>
+              <span className="truncate">Reading: 3 Passages · Auto</span>
             </div>
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-[#C97A1E] shrink-0" />
-              <span className="truncate">Writing: Tasks 1 & 2 Â· Auto</span>
+              <span className="truncate">Writing: Tasks 1 & 2 · Auto</span>
             </div>
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-[#7C4DA8] shrink-0" />
@@ -386,12 +386,12 @@ export const IELTSNexaPortal: React.FC<IELTSNexaPortalProps> = ({
 
   return (
     <div className="relative min-h-screen text-[#f1f3f9] font-sans selection:bg-[#D4614B]/30 selection:text-white">
-      {/* â”€â”€ Living WebGL2 Soffit Gradient Background â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* ── Living WebGL2 Soffit Gradient Background ─────────────────── */}
       <SoffitCanvas className="fixed inset-0 w-full h-full pointer-events-none z-0" />
 
-      {/* â”€â”€ Content Container (Floats above WebGL2) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* ── Content Container (Floats above WebGL2) ──────────────────── */}
       <div className="relative z-10 flex flex-col min-h-screen">
-        {/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ 1 Â· TOP NAVIGATION (Authoritative, Clean, Responsive) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+        {/* ────────── 1 · TOP NAVIGATION (Authoritative, Clean, Responsive) ────────── */}
         <header className="sticky top-0 z-50 bg-[#080d24]/90 backdrop-blur-xl border-b border-white/10">
           <div className="max-w-7xl mx-auto h-16 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
             {/* Left: Brand Logo: "IELTS Academy BUBT" + Back to Main Website */}
@@ -449,7 +449,7 @@ export const IELTSNexaPortal: React.FC<IELTSNexaPortalProps> = ({
                       <Headphones className="w-4 h-4 text-[#2F6FB5] shrink-0" />
                       <div className="text-left">
                         <div className="font-semibold text-white">Listening Battery</div>
-                        <div className="text-[10px] text-slate-400">40 Questions Â· 100% Automated</div>
+                        <div className="text-[10px] text-slate-400">40 Questions · 100% Automated</div>
                       </div>
                     </Link>
                     <Link
@@ -460,7 +460,7 @@ export const IELTSNexaPortal: React.FC<IELTSNexaPortalProps> = ({
                       <BookOpen className="w-4 h-4 text-[#0F8C79] shrink-0" />
                       <div className="text-left">
                         <div className="font-semibold text-white">Reading Battery</div>
-                        <div className="text-[10px] text-slate-400">3 Passages Â· 100% Automated</div>
+                        <div className="text-[10px] text-slate-400">3 Passages · 100% Automated</div>
                       </div>
                     </Link>
                     <Link
@@ -471,7 +471,7 @@ export const IELTSNexaPortal: React.FC<IELTSNexaPortalProps> = ({
                       <PenTool className="w-4 h-4 text-[#C97A1E] shrink-0" />
                       <div className="text-left">
                         <div className="font-semibold text-white">Writing Battery</div>
-                        <div className="text-[10px] text-slate-400">Tasks 1 &amp; 2 Â· Automated NLP</div>
+                        <div className="text-[10px] text-slate-400">Tasks 1 &amp; 2 · Automated NLP</div>
                       </div>
                     </Link>
                     <Link
@@ -726,7 +726,7 @@ export const IELTSNexaPortal: React.FC<IELTSNexaPortalProps> = ({
           )}
         </header>
 
-        {/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ 2 Â· GREETING & HICK'S LAW HERO CARD (Editorial Cambridge Style) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+        {/* ────────── 2 · GREETING & HICK'S LAW HERO CARD (Editorial Cambridge Style) ────────── */}
         <section className="pt-8 pb-8 sm:pt-10 sm:pb-10">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             {/* Header Greeting */}
@@ -736,7 +736,7 @@ export const IELTSNexaPortal: React.FC<IELTSNexaPortalProps> = ({
                 <span className="text-[#D4614B]">{candidateFirstName}</span>.
               </h1>
               <p className="text-xs sm:text-sm text-slate-400 mt-1">
-                BUBT TAFE Computer-Delivered IELTS Testing Center Â· Cambridge 4â€“21 Official Archive
+                BUBT TAFE Computer-Delivered IELTS Testing Center · Cambridge 4–21 Official Archive
               </p>
             </div>
 
@@ -746,15 +746,15 @@ export const IELTSNexaPortal: React.FC<IELTSNexaPortalProps> = ({
                 <div className="space-y-4">
                   <div className="flex items-center gap-2 text-[11px] font-mono font-bold uppercase tracking-wider text-[#D4614B]">
                     <span className="w-2 h-2 rounded-full bg-[#D4614B] animate-pulse" />
-                    <span>TODAY&apos;S PRACTICE Â· CAMBRIDGE CD-IELTS SIMULATION</span>
+                    <span>TODAY&apos;S PRACTICE · CAMBRIDGE CD-IELTS SIMULATION</span>
                   </div>
 
                   <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-white tracking-tight leading-snug font-editorial">
-                    Take a complete mock test today â€” or practice section by section.
+                    Take a complete mock test today — or practice section by section.
                   </h2>
 
                   <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-2xl font-sans">
-                    Complete authentic Cambridge 4â€“21 practice tests in split-screen CD-IELTS mode. When submitted, your test papers are sealed for faculty evaluation, and your Test Report Form (TRF) is prepared for physical handover at BUBT TAFE Office Room 307.
+                    Complete authentic Cambridge 4–21 practice tests in split-screen CD-IELTS mode. When submitted, your test papers are sealed for faculty evaluation, and your Test Report Form (TRF) is prepared for physical handover at BUBT TAFE Office Room 307.
                   </p>
 
                   {/* 4 Skill Indicator Badges with Official Cambridge Accent Dots */}
@@ -801,7 +801,7 @@ export const IELTSNexaPortal: React.FC<IELTSNexaPortalProps> = ({
                     onClick={() => setIsOfficeNoticeOpen(true)}
                     className="text-xs font-semibold text-slate-300 hover:text-[#D4614B] underline underline-offset-4 decoration-white/20 hover:decoration-[#D4614B] transition-colors text-center cursor-pointer"
                   >
-                    Verify Office TRF Collection Status â†’
+                    Verify Office TRF Collection Status →
                   </button>
                 </div>
               </div>
@@ -809,7 +809,7 @@ export const IELTSNexaPortal: React.FC<IELTSNexaPortalProps> = ({
           </div>
         </section>
 
-        {/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ 3 Â· PREPARATION TRACK (Editorial Structured Row) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+        {/* ────────── 3 · PREPARATION TRACK (Editorial Structured Row) ────────── */}
         <section className="pb-8 sm:pb-10">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex items-center gap-3 text-xs font-mono font-bold uppercase tracking-wider text-slate-400 mb-3">
@@ -829,10 +829,10 @@ export const IELTSNexaPortal: React.FC<IELTSNexaPortalProps> = ({
 
                 <div>
                   <h3 className="font-bold text-base text-white">
-                    Structured Pathway to Band 8.0+ â€” Step by Step
+                    Structured Pathway to Band 8.0+ — Step by Step
                   </h3>
                   <p className="text-xs text-slate-400 mt-0.5">
-                    Cambridge 4â€“21 syllabus analysis Â· Scoring rubrics, band criteria, and targeted feedback.
+                    Cambridge 4–21 syllabus analysis · Scoring rubrics, band criteria, and targeted feedback.
                   </p>
                 </div>
               </div>
@@ -841,13 +841,13 @@ export const IELTSNexaPortal: React.FC<IELTSNexaPortalProps> = ({
                 onClick={scrollToCatalog}
                 className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-slate-200 hover:text-white font-bold text-xs transition-all whitespace-nowrap text-center cursor-pointer"
               >
-                Explore Full Archive â†’
+                Explore Full Archive →
               </button>
             </div>
           </div>
         </section>
 
-        {/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ 4 Â· 4 PRACTICE MODULES (Authentic Catalog Tiles) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+        {/* ────────── 4 · 4 PRACTICE MODULES (Authentic Catalog Tiles) ────────── */}
         <section className="pb-10 sm:pb-12">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex items-center gap-3 text-xs font-mono font-bold uppercase tracking-wider text-slate-400 mb-4">
@@ -873,7 +873,7 @@ export const IELTSNexaPortal: React.FC<IELTSNexaPortalProps> = ({
                   </div>
 
                   <div className="mt-4 flex items-baseline justify-between text-xs text-slate-400">
-                    <span>80 Tests Â· C4â€“C21</span>
+                    <span>80 Tests · C4–C21</span>
                     <span className="text-xl font-extrabold text-white font-mono">
                       {userAttempt ? userAttempt.scores.listening.bandScore.toFixed(1) : '8.0'}
                     </span>
@@ -902,7 +902,7 @@ export const IELTSNexaPortal: React.FC<IELTSNexaPortalProps> = ({
                   </div>
 
                   <div className="mt-4 flex items-baseline justify-between text-xs text-slate-400">
-                    <span>80 Tests Â· C4â€“C21</span>
+                    <span>80 Tests · C4–C21</span>
                     <span className="text-xl font-extrabold text-white font-mono">
                       {userAttempt ? userAttempt.scores.reading.bandScore.toFixed(1) : '7.5'}
                     </span>
@@ -931,7 +931,7 @@ export const IELTSNexaPortal: React.FC<IELTSNexaPortalProps> = ({
                   </div>
 
                   <div className="mt-4 flex items-baseline justify-between text-xs text-slate-400">
-                    <span>99 Tests Â· Task 1 &amp; 2</span>
+                    <span>99 Tests · Task 1 &amp; 2</span>
                     <span className="text-xs font-bold text-amber-300 font-mono bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20">
                       Faculty Review
                     </span>
@@ -960,7 +960,7 @@ export const IELTSNexaPortal: React.FC<IELTSNexaPortalProps> = ({
                   </div>
 
                   <div className="mt-4 flex items-baseline justify-between text-xs text-slate-400">
-                    <span>77 Tests Â· Parts 1â€“3</span>
+                    <span>77 Tests · Parts 1–3</span>
                     <span className="text-xs font-bold text-purple-300 font-mono bg-purple-500/10 px-2 py-0.5 rounded-full border border-purple-500/20">
                       Room 307
                     </span>
@@ -975,7 +975,7 @@ export const IELTSNexaPortal: React.FC<IELTSNexaPortalProps> = ({
           </div>
         </section>
 
-        {/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ 5 Â· FEATURED CAMBRIDGE TESTS & SEE MORE ARCHIVE â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+        {/* ────────── 5 · FEATURED CAMBRIDGE TESTS & SEE MORE ARCHIVE ────────── */}
         <section id="cambridge-tests" className="pb-14 sm:pb-16 scroll-mt-20">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
             {/* Section Header */}
@@ -983,7 +983,7 @@ export const IELTSNexaPortal: React.FC<IELTSNexaPortalProps> = ({
               <div className="space-y-1">
                 <div className="flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-wider text-[#D4614B]">
                   <span className="w-2 h-2 rounded-full bg-[#D4614B] animate-pulse" />
-                  <span>PREMIER CAMBRIDGE 20 &amp; 21 SITTINGS Â· 2025â€“2026</span>
+                  <span>PREMIER CAMBRIDGE 20 &amp; 21 SITTINGS · 2025–2026</span>
                 </div>
                 <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight font-editorial">
                   Featured Official Cambridge Tests
@@ -1013,18 +1013,18 @@ export const IELTSNexaPortal: React.FC<IELTSNexaPortalProps> = ({
               <div className="space-y-2 max-w-2xl">
                 <div className="flex items-center justify-center lg:justify-start gap-2 text-xs font-mono font-bold uppercase text-[#D4614B] tracking-wider">
                   <BookOpen className="w-4 h-4" />
-                  <span>COMPLETE CAMBRIDGE ARCHIVE Â· VOLUMES 10 TO 21</span>
+                  <span>COMPLETE CAMBRIDGE ARCHIVE · VOLUMES 10 TO 21</span>
                 </div>
                 <h3 className="text-xl sm:text-2xl font-extrabold text-white font-editorial">
-                  Looking for Cambridge 14â€“19, General Training, or Official Guides?
+                  Looking for Cambridge 14–19, General Training, or Official Guides?
                 </h3>
                 <p className="text-xs sm:text-sm text-slate-300 leading-relaxed font-sans">
                   We have cataloged all {mockTests.length} authentic test batteries covering recent Cambridge exam sittings. Access modular practice, instant automated band scoring, and physical TRF certification.
                 </p>
                 <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2 pt-2 text-[11px] font-mono text-slate-300">
-                  <Link href="/ielts-portal/tests?volume=c20-21" className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 transition-colors">Cambridge 20â€“21 (Latest)</Link>
-                  <Link href="/ielts-portal/tests?volume=c18-19" className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 transition-colors">Cambridge 18â€“19</Link>
-                  <Link href="/ielts-portal/tests?volume=c14-17" className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 transition-colors">Cambridge 14â€“17</Link>
+                  <Link href="/ielts-portal/tests?volume=c20-21" className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 transition-colors">Cambridge 20–21 (Latest)</Link>
+                  <Link href="/ielts-portal/tests?volume=c18-19" className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 transition-colors">Cambridge 18–19</Link>
+                  <Link href="/ielts-portal/tests?volume=c14-17" className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 transition-colors">Cambridge 14–17</Link>
                   <Link href="/ielts-portal/tests?volume=general" className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 transition-colors">General Training</Link>
                   <Link href="/ielts-portal/tests?volume=og" className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 transition-colors">Official Guide</Link>
                 </div>
@@ -1049,7 +1049,7 @@ export const IELTSNexaPortal: React.FC<IELTSNexaPortalProps> = ({
           </div>
         </section>
 
-        {/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ 6 Â· RESULTS & ROOM 307 COLLECTION NOTICE â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+        {/* ────────── 6 · RESULTS & ROOM 307 COLLECTION NOTICE ────────── */}
         <section className="pb-12 sm:pb-14">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex items-center gap-3 text-xs font-mono font-bold uppercase tracking-wider text-slate-400 mb-4">
@@ -1084,7 +1084,7 @@ export const IELTSNexaPortal: React.FC<IELTSNexaPortalProps> = ({
                 </div>
 
                 <div className="flex items-center justify-between text-xs text-slate-400 pt-1">
-                  <span>Accuracy: <strong className="text-white">72% â†’ 88%</strong></span>
+                  <span>Accuracy: <strong className="text-white">72% → 88%</strong></span>
                   <button
                     onClick={() => {
                       setIsCatalogModalOpen(true);
@@ -1092,7 +1092,7 @@ export const IELTSNexaPortal: React.FC<IELTSNexaPortalProps> = ({
                     }}
                     className="text-[#D4614B] font-bold hover:underline"
                   >
-                    Take New Test â†’
+                    Take New Test →
                   </button>
                 </div>
               </div>
@@ -1163,11 +1163,11 @@ export const IELTSNexaPortal: React.FC<IELTSNexaPortalProps> = ({
           </div>
         </section>
 
-        {/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ 6 Â· PRESTIGIOUS UNIVERSITY FOOTER â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+        {/* ────────── 6 · PRESTIGIOUS UNIVERSITY FOOTER ────────── */}
         <StudentFooter />
       </div>
 
-      {/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ MODAL 1: Cambridge Test Catalog â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* ────────── MODAL 1: Cambridge Test Catalog ────────── */}
       {isCatalogModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-2xl animate-in fade-in duration-200">
           <div className="pro-card text-white w-full max-w-6xl max-h-[90vh] rounded-3xl p-5 sm:p-8 flex flex-col gap-5 shadow-2xl relative bg-[#0a0e28]/95 border border-white/15">
@@ -1175,7 +1175,7 @@ export const IELTSNexaPortal: React.FC<IELTSNexaPortalProps> = ({
             <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-white/10 gap-3">
               <div>
                 <span className="text-xs font-mono uppercase tracking-widest text-[#D4614B] block mb-1">
-                  Cambridge Official Archive Â· {mockTests.length} Authentic Tests
+                  Cambridge Official Archive · {mockTests.length} Authentic Tests
                 </span>
                 <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-white font-editorial">
                   Cambridge Practice Tests &amp; Full Mocks
@@ -1195,10 +1195,10 @@ export const IELTSNexaPortal: React.FC<IELTSNexaPortalProps> = ({
               <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs font-medium">
                 {[
                   { id: 'all', label: `All (${mockTests.length})` },
-                  { id: 'c20-21', label: 'C20â€“21 (Latest)' },
-                  { id: 'c18-19', label: 'C18â€“19' },
-                  { id: 'c14-17', label: 'C14â€“17' },
-                  { id: 'c10-13', label: 'C10â€“13' },
+                  { id: 'c20-21', label: 'C20–21 (Latest)' },
+                  { id: 'c18-19', label: 'C18–19' },
+                  { id: 'c14-17', label: 'C14–17' },
+                  { id: 'c10-13', label: 'C10–13' },
                   { id: 'og', label: 'Official Guide' },
                   { id: 'general', label: 'GT' },
                 ].map((tab) => (
@@ -1272,14 +1272,14 @@ export const IELTSNexaPortal: React.FC<IELTSNexaPortalProps> = ({
                 }}
                 className="text-[#D4614B] hover:underline font-semibold"
               >
-                Office TRF Collection Policy â†’
+                Office TRF Collection Policy →
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ MODAL 2: Band Score Calculator â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* ────────── MODAL 2: Band Score Calculator ────────── */}
       {isCalculatorModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-xl animate-in fade-in duration-200">
           <div className="pro-card text-white w-full max-w-lg rounded-3xl p-5 sm:p-8 flex flex-col gap-5 shadow-2xl relative">
@@ -1352,7 +1352,7 @@ export const IELTSNexaPortal: React.FC<IELTSNexaPortalProps> = ({
         </div>
       )}
 
-      {/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ MODAL 3: Free Instant Writing Checker â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* ────────── MODAL 3: Free Instant Writing Checker ────────── */}
       {isWritingCheckerOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-xl animate-in fade-in duration-200">
           <div className="pro-card text-white w-full max-w-2xl max-h-[88vh] rounded-3xl p-5 sm:p-8 flex flex-col gap-4 shadow-2xl relative overflow-y-auto">
@@ -1417,7 +1417,7 @@ export const IELTSNexaPortal: React.FC<IELTSNexaPortalProps> = ({
                     <span>Evaluating across official IELTS criteria...</span>
                   </>
                 ) : (
-                  <span>Evaluate Essay Now â†’</span>
+                  <span>Evaluate Essay Now →</span>
                 )}
               </button>
             </form>
@@ -1455,7 +1455,7 @@ export const IELTSNexaPortal: React.FC<IELTSNexaPortalProps> = ({
         </div>
       )}
 
-      {/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ MODAL 4: Office Result Collection Policy â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* ────────── MODAL 4: Office Result Collection Policy ────────── */}
       {isOfficeNoticeOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-xl animate-in fade-in duration-200">
           <div className="pro-card text-white w-full max-w-xl rounded-3xl p-5 sm:p-8 flex flex-col gap-4 shadow-2xl relative">

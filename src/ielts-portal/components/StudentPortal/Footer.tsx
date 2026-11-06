@@ -31,7 +31,7 @@ export const StudentFooter: React.FC = () => {
       <div className="h-1 w-full bg-gradient-to-r from-transparent via-[#D4614B]/70 to-transparent" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
-        {/* â”€â”€ Top Header: Brand Crest, Accreditation & Engine Status â”€â”€ */}
+        {/* ── Top Header: Brand Crest, Accreditation & Engine Status ── */}
         <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between pb-8 border-b border-white/10 gap-6">
           <div className="space-y-2">
             <div className="flex items-center gap-3">
@@ -49,7 +49,7 @@ export const StudentFooter: React.FC = () => {
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-400 font-medium">
-                  Bangladesh University of Business and Technology Â· Computer-Delivered Examination Portal
+                  Bangladesh University of Business and Technology · Computer-Delivered Examination Portal
                 </p>
               </div>
             </div>
@@ -64,7 +64,7 @@ export const StudentFooter: React.FC = () => {
           </div>
         </div>
 
-        {/* â”€â”€ 4 Architectural Columns â”€â”€ */}
+        {/* ── 4 Architectural Columns ── */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
           {/* Col 1: Cambridge Archive */}
           <div className="space-y-3">
@@ -91,7 +91,7 @@ export const StudentFooter: React.FC = () => {
               </li>
               <li>
                 <Link href="/ielts-portal/tests?volume=c14-17" className="hover:text-white transition-colors">
-                  Cambridge 14 â€“ 17 Volume Archive
+                  Cambridge 14 – 17 Volume Archive
                 </Link>
               </li>
               <li>
@@ -126,7 +126,7 @@ export const StudentFooter: React.FC = () => {
                 <span>Speaking: Certified Room 307 Human Review</span>
               </li>
               <li className="text-[11px] text-slate-400 pt-1 font-mono">
-                Official CEFR Mapping: B1 Â· B2 Â· C1 Â· C2
+                Official CEFR Mapping: B1 · B2 · C1 · C2
               </li>
             </ul>
           </div>
@@ -145,7 +145,7 @@ export const StudentFooter: React.FC = () => {
                 </div>
               </div>
               <div className="text-[11px] text-slate-400 leading-relaxed">
-                Physical TRF collection desk open Sunday to Thursday (9:00 AM â€“ 5:00 PM).
+                Physical TRF collection desk open Sunday to Thursday (9:00 AM – 5:00 PM).
               </div>
               <div className="pt-1">
                 <Link
@@ -153,7 +153,7 @@ export const StudentFooter: React.FC = () => {
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D4614B] hover:text-white transition-colors"
                 >
                   <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>Authorized Faculty Evaluator Portal â†’</span>
+                  <span>Authorized Faculty Evaluator Portal →</span>
                 </Link>
               </div>
             </div>
@@ -188,9 +188,9 @@ export const StudentFooter: React.FC = () => {
           </div>
         </div>
 
-        {/* â”€â”€ Bottom Legal Bar â”€â”€ */}
+        {/* ── Bottom Legal Bar ── */}
         <div className="pt-8 border-t border-white/10 flex flex-col md:flex-row items-center justify-between gap-4 text-slate-400 text-[11px]">
-          <p>Â© 2026 IELTS Academy BUBT. Administered by BUBT TAFE Language Assessment Division.</p>
+          <p>© 2026 IELTS Academy BUBT. Administered by BUBT TAFE Language Assessment Division.</p>
           <p className="font-mono text-slate-400 text-center md:text-right">
             Cambridge English &amp; British Council registered trademarks acknowledged.
           </p>

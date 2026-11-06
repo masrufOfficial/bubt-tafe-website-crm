@@ -74,7 +74,7 @@ export const Footer: React.FC = () => {
 
         {/* Bottom bar */}
         <div className="pt-6 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
-          <p>Â© 2026 BUBT TAFE IELTS Academy. All rights reserved.</p>
+          <p>© 2026 BUBT TAFE IELTS Academy. All rights reserved.</p>
           <div className="flex items-center gap-1 text-slate-600">
             <span>Crafted with precision by</span>
             <a

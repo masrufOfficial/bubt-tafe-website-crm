@@ -195,7 +195,7 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
                   }}
                   className="text-[11px] font-bold text-slate-500 hover:text-[#df5647] bg-slate-100 hover:bg-slate-200/80 px-2.5 py-1 rounded-lg transition-colors"
                 >
-                  âš¡ Quick Demo Fill
+                  ⚡ Quick Demo Fill
                 </button>
                 <span className="text-xs font-bold text-[#0b2860] bg-blue-50 border border-blue-200 px-3 py-1 rounded-full w-fit">
                   Step 1 of 2: Registration

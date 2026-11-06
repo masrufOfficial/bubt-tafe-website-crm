@@ -24,7 +24,8 @@
 }
 
 .font-editorial {
-  font-family: "Literata", "Playfair Display", Georgia, Cambria, serif;
+  font-family: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  letter-spacing: -0.025em;
 }
 
 .pro-card {

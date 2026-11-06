@@ -49,7 +49,7 @@ export const ShowcasePortal: React.FC<ShowcasePortalProps> = ({
     setMockTests(getMockTests());
   }, []);
 
-  // â•â• The Entry Spring Cascade â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+  // ══ The Entry Spring Cascade ═══════════════════════════════════════════════
   useEffect(() => {
     const STEP_MS = 45;
     const FROM_Y = 14;
@@ -165,12 +165,12 @@ export const ShowcasePortal: React.FC<ShowcasePortalProps> = ({
 
   return (
     <div className="lk-stage">
-      {/* â”€â”€ WebGL2 Animated Gradient Canvas Background â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* ── WebGL2 Animated Gradient Canvas Background ─────────────────── */}
       <div className="lk-bg" id="lkBg">
         <SoffitCanvas />
       </div>
 
-      {/* â”€â”€ Showcase UI Composition Floating on Top â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* ── Showcase UI Composition Floating on Top ────────────────────── */}
       <div className="sc">
         {/* Nav Bar */}
         <header className="sc-nav" data-rise="0">
@@ -241,7 +241,7 @@ export const ShowcasePortal: React.FC<ShowcasePortalProps> = ({
         <div className="sc-bottom">
           <div className="sc-lead">
             <p className="sc-para" data-rise="2">
-              Official computer-delivered IELTS simulation covering Cambridge 4â€“21. Take your complete exam under authentic exam conditions. In accordance with university protocol, results are sealed for faculty evaluation and collected in person at the BUBT TAFE Office.
+              Official computer-delivered IELTS simulation covering Cambridge 4–21. Take your complete exam under authentic exam conditions. In accordance with university protocol, results are sealed for faculty evaluation and collected in person at the BUBT TAFE Office.
             </p>
             <div className="sc-cta" data-rise="3">
               <button
@@ -284,14 +284,14 @@ export const ShowcasePortal: React.FC<ShowcasePortalProps> = ({
                 style={{ cursor: 'pointer', background: '#303030' }}
                 onClick={() => setIsStatusCheckOpen(true)}
               >
-                Check Result Status â†’
+                Check Result Status →
               </span>
             </div>
           </div>
         </div>
       </div>
 
-      {/* â”€â”€ Mock Test Catalog Modal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* ── Mock Test Catalog Modal ────────────────────────────────────── */}
       {isCatalogModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
           <div className="bg-[#171717] border border-[#2a2a2a] text-[#f2f2f2] w-full max-w-4xl max-h-[85vh] rounded-3xl p-6 sm:p-8 flex flex-col gap-6 shadow-2xl relative overflow-hidden">
@@ -368,14 +368,14 @@ export const ShowcasePortal: React.FC<ShowcasePortalProps> = ({
                 }}
                 className="text-blue-400 hover:underline"
               >
-                View Office Result Protocol â†’
+                View Office Result Protocol →
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* â”€â”€ Official Office Result Notice Modal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* ── Official Office Result Notice Modal ──────────────────────────── */}
       {isOfficeNoticeOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
           <div className="bg-[#171717] border border-[#2a2a2a] text-[#f2f2f2] w-full max-w-2xl rounded-3xl p-6 sm:p-8 flex flex-col gap-6 shadow-2xl relative">
@@ -440,7 +440,7 @@ export const ShowcasePortal: React.FC<ShowcasePortalProps> = ({
                 }}
                 className="text-xs text-blue-400 hover:underline"
               >
-                Track Candidate Status â†’
+                Track Candidate Status →
               </button>
               <button
                 onClick={() => setIsOfficeNoticeOpen(false)}
@@ -453,7 +453,7 @@ export const ShowcasePortal: React.FC<ShowcasePortalProps> = ({
         </div>
       )}
 
-      {/* â”€â”€ Status Inquiry Modal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* ── Status Inquiry Modal ────────────────────────────────────────── */}
       {isStatusCheckOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
           <div className="bg-[#171717] border border-[#2a2a2a] text-[#f2f2f2] w-full max-w-lg rounded-3xl p-6 sm:p-8 flex flex-col gap-5 shadow-2xl relative">

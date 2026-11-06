@@ -1,4 +1,4 @@
-/* â•â• Showcase Dark Theme CSS â€” 1:1 Implementation â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+/* ══ Showcase Dark Theme CSS — 1:1 Implementation ══════════════════════════════════ */
 :root {
   --font-general: "Google Sans", "Google Sans Text", system-ui, -apple-system, sans-serif;
 
@@ -338,7 +338,7 @@ html.lk-js [data-rise] {
   max-width: 100%;
 }
 
-/* â•â• RESPONSIVE SPECIFICATION â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+/* ══ RESPONSIVE SPECIFICATION ═════════════════════════════════════════ */
 @media (max-width: 1680px) {
   :root {
     --sc-pad: 26px;

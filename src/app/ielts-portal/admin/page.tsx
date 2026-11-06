@@ -334,7 +334,7 @@ export default function AdminPage() {
   // --- 2. Authenticated Admin Dashboard (Unified Enterprise Architecture) ---
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 font-sans">
-      {/* â”€â”€ 1. Top Enterprise Header Bar â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* ── 1. Top Enterprise Header Bar ────────────────────────────────────────── */}
       <header className="sticky top-0 z-40 bg-white border-b border-slate-200/80 shadow-xs">
         <div className="max-w-7xl lg:max-w-none mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           {/* Left: Mobile Toggle & Brand */}
@@ -496,7 +496,7 @@ export default function AdminPage() {
         )}
       </header>
 
-      {/* â”€â”€ 2. Unified Enterprise Workspace â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* ── 2. Unified Enterprise Workspace ────────────────────────────────────── */}
       <div className="flex flex-1 min-w-0">
         {/* Unified Left Sidebar (lg:flex, 270px) */}
         <aside className="hidden lg:flex w-64 lg:w-72 bg-white border-r border-slate-200/80 flex-col justify-between p-4 shrink-0 space-y-6">
@@ -679,9 +679,9 @@ export default function AdminPage() {
 
         {/* Main Work Area (`flex-1 min-w-0`) */}
         <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 space-y-6 overflow-x-hidden">
-          {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+          {/* ══════════════════════════════════════════════════════════════════════════
               TAB 0: EXECUTIVE DASHBOARD
-             â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
+             ══════════════════════════════════════════════════════════════════════════ */}
           {adminSection === 'dashboard' && (
             <div className="space-y-6">
               {/* Page Title & Actions */}
@@ -867,7 +867,7 @@ export default function AdminPage() {
                       <div>
                         <h3 className="font-bold text-slate-900 text-sm">Room 307 TRF Dispatch Desk</h3>
                         <p className="text-[11px] text-slate-500">
-                          Building 01, Level 03 Â· Desk Hours: Sunâ€“Thu, 9 AM â€“ 5 PM
+                          Building 01, Level 03 · Desk Hours: Sun–Thu, 9 AM – 5 PM
                         </p>
                       </div>
                     </div>
@@ -965,7 +965,7 @@ export default function AdminPage() {
                                 <td className="py-3 px-3 text-center">
                                   {attempt.isLockedMock ? (
                                     <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
-                                      ðŸ”’ Institutional
+                                      🔒 Institutional
                                     </span>
                                   ) : (
                                     <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
@@ -990,7 +990,7 @@ export default function AdminPage() {
                                   )}
                                 </td>
                                 <td className="py-3 px-3 text-center font-mono font-black text-[#0b2860]">
-                                  {attempt.overallBandScore > 0 ? attempt.overallBandScore.toFixed(1) : 'â€”'}
+                                  {attempt.overallBandScore > 0 ? attempt.overallBandScore.toFixed(1) : '—'}
                                 </td>
                                 <td className="py-3 px-4 text-center">
                                   {isSpeakingPending ? (
@@ -1060,7 +1060,7 @@ export default function AdminPage() {
                               <div className="text-right shrink-0">
                                 {attempt.isLockedMock ? (
                                   <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
-                                    ðŸ”’ Institutional
+                                    🔒 Institutional
                                   </span>
                                 ) : (
                                   <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
@@ -1103,7 +1103,7 @@ export default function AdminPage() {
                               <div className="bg-blue-50 rounded-lg border border-blue-100">
                                 <span className="text-[9px] font-black text-[#df5647] block uppercase">Band</span>
                                 <strong className="text-xs font-black text-[#0b2860] font-mono">
-                                  {attempt.overallBandScore > 0 ? attempt.overallBandScore.toFixed(1) : 'â€”'}
+                                  {attempt.overallBandScore > 0 ? attempt.overallBandScore.toFixed(1) : '—'}
                                 </strong>
                               </div>
                             </div>
@@ -1158,9 +1158,9 @@ export default function AdminPage() {
             </div>
           )}
 
-          {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+          {/* ══════════════════════════════════════════════════════════════════════════
               TAB 1: CAMBRIDGE ARCHIVE & ACCESS CONTROL
-             â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
+             ══════════════════════════════════════════════════════════════════════════ */}
           {adminSection === 'archive' && (
             <div className="space-y-6">
               {/* Page Title & Add New Test */}
@@ -1170,7 +1170,7 @@ export default function AdminPage() {
                     Cambridge Official Test Archive
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-                    Catalog of 33 Authentic Cambridge Tests (Vols 18â€“21). 1-Click toggle between Open Practice and Locked Institutional Mock.
+                    Catalog of 33 Authentic Cambridge Tests (Vols 18–21). 1-Click toggle between Open Practice and Locked Institutional Mock.
                   </p>
                 </div>
                 <button
@@ -1388,9 +1388,9 @@ export default function AdminPage() {
             </div>
           )}
 
-          {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+          {/* ══════════════════════════════════════════════════════════════════════════
               TAB 2: CANDIDATE DOSSIERS (Master Table & TRFs)
-             â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
+             ══════════════════════════════════════════════════════════════════════════ */}
           {adminSection === 'candidates' && (
             <div className="space-y-6">
               {/* Page Title */}
@@ -1592,7 +1592,7 @@ export default function AdminPage() {
                                     {attempt.overallBandScore.toFixed(1)}
                                   </span>
                                 ) : (
-                                  <span className="text-slate-400 font-mono">â€”</span>
+                                  <span className="text-slate-400 font-mono">—</span>
                                 )}
                               </td>
 
@@ -1700,7 +1700,7 @@ export default function AdminPage() {
                           <div className="bg-slate-50 rounded-lg border border-slate-200 shadow-2xs">
                             <span className="text-[9px] font-black text-[#df5647] block uppercase">Band</span>
                             <strong className="text-xs font-black text-[#0b2860] font-mono">
-                              {hasScore ? attempt.overallBandScore.toFixed(1) : 'â€”'}
+                              {hasScore ? attempt.overallBandScore.toFixed(1) : '—'}
                             </strong>
                           </div>
                         </div>
@@ -1756,9 +1756,9 @@ export default function AdminPage() {
             </div>
           )}
 
-          {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+          {/* ══════════════════════════════════════════════════════════════════════════
               TAB 3: SPEAKING EVALUATION LAB
-             â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
+             ══════════════════════════════════════════════════════════════════════════ */}
           {adminSection === 'speaking' && (
             <SpeakingEvaluationLab
               candidates={candidates}
@@ -1767,16 +1767,16 @@ export default function AdminPage() {
             />
           )}
 
-          {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+          {/* ══════════════════════════════════════════════════════════════════════════
               TAB 4: MOCK TEST QUESTION BUILDER
-             â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
+             ══════════════════════════════════════════════════════════════════════════ */}
           {adminSection === 'builder' && (
             <MockTestBuilder onTestPublished={loadData} />
           )}
 
-          {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+          {/* ══════════════════════════════════════════════════════════════════════════
               TAB 5: SETTINGS & DATABASE MAINTENANCE
-             â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
+             ══════════════════════════════════════════════════════════════════════════ */}
           {adminSection === 'settings' && (
             <div className="space-y-6">
               {/* Page Title */}
@@ -1989,7 +1989,7 @@ export default function AdminPage() {
         </main>
       </div>
 
-      {/* â”€â”€ 3. Evaluation & Grading Modal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* ── 3. Evaluation & Grading Modal ────────────────────────────────────── */}
       {selectedAttempt && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
           <div className="relative w-full max-w-2xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden max-h-[90vh] flex flex-col">
@@ -2153,7 +2153,7 @@ export default function AdminPage() {
 
       {/* Footer */}
       <footer className="py-4 border-t border-slate-200 bg-white text-center text-xs text-slate-500">
-        <p>IELTS Academy BUBT Staff Portal â€¢ Product of BUBT TAFE &amp; Developed by Masruf Rahman (masrufrahman.info)</p>
+        <p>IELTS Academy BUBT Staff Portal • Product of BUBT TAFE &amp; Developed by Masruf Rahman (masrufrahman.info)</p>
       </footer>
     </div>
   );
