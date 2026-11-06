@@ -49,7 +49,7 @@ export const StudentFooter: React.FC = () => {
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-400 font-medium">
-                  Bangladesh University of Business and Technology · Computer-Delivered Examination Portal
+                  Bangladesh University of Business and Technology | Computer-Delivered Examination Portal
                 </p>
               </div>
             </div>
@@ -91,7 +91,7 @@ export const StudentFooter: React.FC = () => {
               </li>
               <li>
                 <Link href="/ielts-portal/tests?volume=c14-17" className="hover:text-white transition-colors">
-                  Cambridge 14 – 17 Volume Archive
+                  Cambridge 14 - 17 Volume Archive
                 </Link>
               </li>
               <li>
@@ -126,7 +126,7 @@ export const StudentFooter: React.FC = () => {
                 <span>Speaking: Certified Room 307 Human Review</span>
               </li>
               <li className="text-[11px] text-slate-400 pt-1 font-mono">
-                Official CEFR Mapping: B1 · B2 · C1 · C2
+                Official CEFR Mapping: B1 | B2 | C1 | C2
               </li>
             </ul>
           </div>
@@ -145,7 +145,7 @@ export const StudentFooter: React.FC = () => {
                 </div>
               </div>
               <div className="text-[11px] text-slate-400 leading-relaxed">
-                Physical TRF collection desk open Sunday to Thursday (9:00 AM – 5:00 PM).
+                Physical TRF collection desk open Sunday to Thursday (9:00 AM - 5:00 PM).
               </div>
               <div className="pt-1">
                 <Link
@@ -153,7 +153,7 @@ export const StudentFooter: React.FC = () => {
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D4614B] hover:text-white transition-colors"
                 >
                   <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>Authorized Faculty Evaluator Portal →</span>
+                  <span>Authorized Faculty Evaluator Portal -&gt;</span>
                 </Link>
               </div>
             </div>

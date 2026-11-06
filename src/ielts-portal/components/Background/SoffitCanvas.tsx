@@ -60,7 +60,7 @@ out vec4 fragColor;
 uniform vec2  iResolution;
 uniform float iTime;
 uniform vec2  iMouse;          // aspect-corrected units, same space as uv
-uniform float uScale;          // zoom of the whole picture — uv and the pointer together
+uniform float uScale;          // zoom of the whole picture  -  uv and the pointer together
 
 uniform vec3  uBg, uColorA, uColorB, uColorC, uColorD;
 uniform float uSpeed, uTilt, uRock, uHorizon, uBreathe, uSpread, uCurve, uDirect;

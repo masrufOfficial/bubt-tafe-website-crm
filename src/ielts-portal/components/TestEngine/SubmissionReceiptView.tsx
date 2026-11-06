@@ -130,10 +130,10 @@ export const SubmissionReceiptView: React.FC<SubmissionReceiptViewProps> = ({
               </span>
               <div>
                 <h4 className="text-sm font-bold text-slate-900">
-                  Institutional Mock Examination — Scores Sealed
+                  Institutional Mock Examination  -  Scores Sealed
                 </h4>
                 <p className="text-xs text-slate-500">
-                  Proctored Academic Assessment · Result Confidential
+                  Proctored Academic Assessment | Result Confidential
                 </p>
               </div>
             </div>
@@ -188,7 +188,7 @@ export const SubmissionReceiptView: React.FC<SubmissionReceiptViewProps> = ({
                 <div className="text-2xl font-black text-[#0b2860] font-mono">
                   {attempt.scores.writing.bandScore > 0 ? attempt.scores.writing.bandScore.toFixed(1) : '7.0'}
                 </div>
-                <span className="text-[11px] text-slate-500 block truncate" title={`Task 1: ${attempt.scores.writing.task1WordCount}w · Task 2: ${attempt.scores.writing.task2WordCount}w`}>
+                <span className="text-[11px] text-slate-500 block truncate" title={`Task 1: ${attempt.scores.writing.task1WordCount}w | Task 2: ${attempt.scores.writing.task2WordCount}w`}>
                   {attempt.scores.writing.task1WordCount + attempt.scores.writing.task2WordCount} Words
                 </span>
               </div>

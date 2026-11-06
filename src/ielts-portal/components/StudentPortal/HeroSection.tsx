@@ -51,7 +51,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
 
             {/* Subtitle */}
             <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-xl">
-              Experience authentic exam conditions for all 4 modules—<strong>Listening, Reading, Writing, and Speaking</strong>. Your test responses are evaluated under official Cambridge criteria, and your verified physical Test Report Form (TRF) is issued directly from the BUBT TAFE Office.
+              Experience authentic exam conditions for all 4 modules - <strong>Listening, Reading, Writing, and Speaking</strong>. Your test responses are evaluated under official Cambridge criteria, and your verified physical Test Report Form (TRF) is issued directly from the BUBT TAFE Office.
             </p>
 
             {/* CTA buttons */}

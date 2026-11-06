@@ -241,7 +241,7 @@ export const ShowcasePortal: React.FC<ShowcasePortalProps> = ({
         <div className="sc-bottom">
           <div className="sc-lead">
             <p className="sc-para" data-rise="2">
-              Official computer-delivered IELTS simulation covering Cambridge 4–21. Take your complete exam under authentic exam conditions. In accordance with university protocol, results are sealed for faculty evaluation and collected in person at the BUBT TAFE Office.
+              Official computer-delivered IELTS simulation covering Cambridge 4-21. Take your complete exam under authentic exam conditions. In accordance with university protocol, results are sealed for faculty evaluation and collected in person at the BUBT TAFE Office.
             </p>
             <div className="sc-cta" data-rise="3">
               <button
@@ -284,7 +284,7 @@ export const ShowcasePortal: React.FC<ShowcasePortalProps> = ({
                 style={{ cursor: 'pointer', background: '#303030' }}
                 onClick={() => setIsStatusCheckOpen(true)}
               >
-                Check Result Status →
+                Check Result Status -&gt;
               </span>
             </div>
           </div>
@@ -368,7 +368,7 @@ export const ShowcasePortal: React.FC<ShowcasePortalProps> = ({
                 }}
                 className="text-blue-400 hover:underline"
               >
-                View Office Result Protocol →
+                View Office Result Protocol -&gt;
               </button>
             </div>
           </div>
@@ -440,7 +440,7 @@ export const ShowcasePortal: React.FC<ShowcasePortalProps> = ({
                 }}
                 className="text-xs text-blue-400 hover:underline"
               >
-                Track Candidate Status →
+                Track Candidate Status -&gt;
               </button>
               <button
                 onClick={() => setIsOfficeNoticeOpen(false)}

@@ -34,6 +34,7 @@ import {
   X,
   ChevronRight,
   Home,
+  ExternalLink,
 } from "lucide-react";
 
 function ApplyFormContent() {
@@ -1014,6 +1015,49 @@ function ApplyFormContent() {
                       </div>
                       <ArrowRight className="w-4 h-4 text-emerald-600 group-hover:translate-x-0.5 transition-transform" />
                     </Link>
+                  </div>
+
+                  {/* BUBT Main University Degree Admission Ad Card */}
+                  <div className="pt-3 border-t border-slate-100">
+                    <div className="p-3.5 rounded-2xl bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-200/90 space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2 text-bubt-navy font-bold text-xs">
+                          <GraduationCap className="w-4 h-4 text-blue-600" />
+                          <span>
+                            {lang === "BN"
+                              ? "BUBT বিশ্ববিদ্যালয় ডিগ্রি ভর্তি"
+                              : "BUBT Degree Admissions (B.Sc / BBA / MBA / Law)"}
+                          </span>
+                        </div>
+                        <span className="px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black uppercase">
+                          {lang === "BN" ? "ভর্তি চলছে" : "ADMISSION OPEN"}
+                        </span>
+                      </div>
+
+                      <div className="overflow-hidden rounded-xl border border-amber-200 bg-white">
+                        <img
+                          src="/bubt-ranking-accreditation.jpg"
+                          alt="BUBT QS Asia Ranked 2026, Scimago #1 Engineering Private University"
+                          className="w-full h-auto object-contain"
+                        />
+                      </div>
+
+                      <p className="text-[11px] text-slate-600 leading-snug">
+                        {lang === "BN"
+                          ? "মেধাবৃত্তি: সর্বোচ্চ ১০০% পর্যন্ত ছাড়। BUBT শিক্ষার্থীদের জন্য ১০% স্পেশাল ওয়েভার।"
+                          : "Up to 100% Tuition Fee Waiver on GPA. Direct online admission open for Undergraduate & Graduate programs."}
+                      </p>
+
+                      <a
+                        href="https://admission.bubt.edu.bd"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="w-full py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-all shadow-2xs"
+                      >
+                        <span>{lang === "BN" ? "BUBT মূল ডিগ্রিতে আবেদন করুন" : "Apply for BUBT Degree Programs"}</span>
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                    </div>
                   </div>
                 </div>
               </div>

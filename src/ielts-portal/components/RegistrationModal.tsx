@@ -170,7 +170,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
                 Student Account Access
               </h3>
               <p className="text-xs text-slate-400">
-                IELTS Academy BUBT · Official Examination Portal
+                IELTS Academy BUBT | Official Examination Portal
               </p>
             </div>
           </div>

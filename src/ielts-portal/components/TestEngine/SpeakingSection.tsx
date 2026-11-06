@@ -383,7 +383,7 @@ export const SpeakingSection: React.FC<SpeakingSectionProps> = ({
           </div>
           <div>
             <span className="text-xs font-bold uppercase tracking-wider text-red-700">
-              IELTS Speaking Module (11 – 14 Minutes)
+              IELTS Speaking Module (11 - 14 Minutes)
             </span>
             <h3 className="text-sm font-bold text-slate-900">
               Audio Recording Station &amp; Room 307 Trainer Evaluation
@@ -660,7 +660,7 @@ export const SpeakingSection: React.FC<SpeakingSectionProps> = ({
             <div className="p-6 rounded-2xl bg-slate-900 text-white space-y-4 text-center">
               <div className="flex items-center justify-center gap-2">
                 <span className="text-xs font-bold text-slate-300 uppercase tracking-wider">
-                  Audio Capture Station · {activePart.toUpperCase()}
+                  Audio Capture Station | {activePart.toUpperCase()}
                 </span>
               </div>
 
@@ -691,7 +691,7 @@ export const SpeakingSection: React.FC<SpeakingSectionProps> = ({
                   {isRecording
                     ? 'LIVE AUDIO RECORDING IN PROGRESS'
                     : recordedAudios[activePart]
-                    ? 'ANSWER CAPTURED — READY FOR EVALUATION'
+                    ? 'ANSWER CAPTURED  -  READY FOR EVALUATION'
                     : 'CHOOSE RECORDING OR UPLOAD METHOD BELOW'}
                 </p>
                 <div className="text-2xl font-bold font-mono text-emerald-400 mt-1">

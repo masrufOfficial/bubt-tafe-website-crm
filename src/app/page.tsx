@@ -9,6 +9,10 @@ import { syncService } from "../lib/syncService";
 import StudentCounselorWidget from "../components/StudentCounselorWidget";
 import { translations } from "../lib/translations";
 import {
+  BubtUniversityAdmissionSection,
+  BubtUniversityAdmissionTopBanner,
+} from "../components/BubtUniversityAdmissionAd";
+import {
   GraduationCap,
   BookOpen,
   CheckCircle2,
@@ -218,6 +222,17 @@ export default function PublicLandingPage() {
               </a>
 
               <a
+                href="#bubt-admission"
+                className="group flex items-center px-3 py-2 rounded-xl text-indigo-600 hover:bg-indigo-600 hover:text-white hover:shadow-xs transition-all duration-300"
+                title={lang === "BN" ? "BUBT ডিগ্রি ভর্তি" : "BUBT Degree Admission"}
+              >
+                <GraduationCap className="w-4 h-4 shrink-0 transition-transform group-hover:scale-110" />
+                <span className="max-w-0 overflow-hidden opacity-0 group-hover:max-w-[170px] group-hover:opacity-100 group-hover:ml-2 transition-all duration-300 text-xs font-bold whitespace-nowrap">
+                  {lang === "BN" ? "BUBT ডিগ্রি ভর্তি" : "BUBT Degree Admission"}
+                </span>
+              </a>
+
+              <a
                 href="#about"
                 className="group flex items-center px-3 py-2 rounded-xl text-slate-600 hover:text-blue-600 hover:bg-white hover:shadow-xs transition-all duration-300"
                 title={lang === "BN" ? "ট্রেনিং সেন্টার পরিচিতি" : "About Center"}
@@ -328,6 +343,17 @@ export default function PublicLandingPage() {
                   <span>{lang === "BN" ? "কোর্স ও ব্যাচসমূহ" : "Courses & Batches"}</span>
                 </span>
                 <ChevronRight className="w-4 h-4 text-slate-400" />
+              </a>
+              <a
+                href="#bubt-admission"
+                onClick={() => setMobileMenuOpen(false)}
+                className="p-2.5 rounded-xl hover:bg-indigo-50 text-indigo-700 flex items-center justify-between font-bold"
+              >
+                <span className="flex items-center gap-2.5">
+                  <GraduationCap className="w-4 h-4 text-indigo-600" />
+                  <span>{lang === "BN" ? "BUBT ডিগ্রি ভর্তি (Undergrad/Grad)" : "BUBT Degree Admission"}</span>
+                </span>
+                <ChevronRight className="w-4 h-4 text-indigo-400" />
               </a>
               <a
                 href="#about"
@@ -451,6 +477,9 @@ export default function PublicLandingPage() {
           </div>
         </div>
       )}
+
+      {/* 2.7 BUBT MAIN UNIVERSITY DEGREE ADMISSION TOP BANNER */}
+      <BubtUniversityAdmissionTopBanner lang={lang} />
 
       {/* 3. HERO SECTION (Enlango Reference Design — Desktop & Mobile Optimized) */}
       <section className="w-full bg-white py-10 sm:py-16 lg:py-24 border-b border-slate-100">
@@ -796,6 +825,11 @@ export default function PublicLandingPage() {
           })()}
         </div>
       </section>
+
+      {/* 4.5 BUBT MAIN UNIVERSITY DEGREE ADMISSION & RANKINGS ACCREDITATION SHOWCASE */}
+      <div id="bubt-admission">
+        <BubtUniversityAdmissionSection lang={lang} />
+      </div>
 
       {/* 5. ABOUT TRAINING CENTER SECTION */}
       <section id="about" className="w-full py-16 sm:py-24 bg-white border-b border-slate-200">

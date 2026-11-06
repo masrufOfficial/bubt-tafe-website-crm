@@ -408,7 +408,7 @@ export const DribbbleCanvas: React.FC<DribbbleCanvasProps> = ({
           
           {/* HERO BANNER (Matches State Library Dribbble Reference: Dark Library Image + Big Bold All-Caps Heading + Search Bar) */}
           <section id="hero-section" className="relative rounded-2xl sm:rounded-3xl overflow-hidden min-h-[350px] sm:min-h-[460px] flex flex-col justify-between p-4 sm:p-10 shadow-2xl bg-slate-950">
-            {/* Background Image with Dark Contrast Overlay — z-0 guarantees visibility */}
+            {/* Background Image with Dark Contrast Overlay  -  z-0 guarantees visibility */}
             <div className="absolute inset-0 z-0">
               <img
                 src="/hero-library.jpg"
@@ -418,7 +418,7 @@ export const DribbbleCanvas: React.FC<DribbbleCanvasProps> = ({
               <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/50 to-black/35" />
             </div>
 
-            {/* Top Micro Tag — relative z-10 */}
+            {/* Top Micro Tag  -  relative z-10 */}
             <div className="relative z-10 flex items-center justify-between flex-wrap gap-2">
               <span className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1 sm:py-1.5 rounded-full bg-white/15 backdrop-blur-md text-white text-[10px] sm:text-[11px] font-bold tracking-wider uppercase border border-white/20">
                 <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-[#df5647] animate-ping" />

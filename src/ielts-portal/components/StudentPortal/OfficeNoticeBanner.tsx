@@ -60,7 +60,7 @@ export const OfficeNoticeBanner: React.FC = () => {
             </div>
             <h4 className="font-bold text-sm text-slate-900">Faculty Evaluation</h4>
             <p className="text-xs text-slate-500 font-medium leading-relaxed">
-              Certified examiners grade your essays and speaking audio within 24–48 hours and stamp your official TRF.
+              Certified examiners grade your essays and speaking audio within 24-48 hours and stamp your official TRF.
             </p>
           </div>
 

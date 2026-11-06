@@ -1,5 +1,5 @@
 /**
- * IELTS Academy BUBT — Automated Writing Assessment Engine
+ * IELTS Academy BUBT  -  Automated Writing Assessment Engine
  * 
  * Provides automated evaluation of IELTS Task 1 (Academic Report / GT Letter)
  * and Task 2 (Discursive Essay) based on official Cambridge IELTS criteria:
@@ -324,7 +324,7 @@ export function evaluateWritingSubmission(
   const summaryFeedback =
     `Automated Academic Writing Evaluation (${testType.toUpperCase()}): Task 1 scored Band ${t1Eval.band.toFixed(1)} (${t1Eval.wordCount} words); ` +
     `Task 2 scored Band ${t2Eval.band.toFixed(1)} (${t2Eval.wordCount} words). Overall Writing Band: ${overall.toFixed(1)}. ` +
-    `Detailed breakdown — Task 1: TR ${t1Eval.tr.toFixed(1)}, CC ${t1Eval.cc.toFixed(1)}, LR ${t1Eval.lr.toFixed(1)}, GRA ${t1Eval.gra.toFixed(1)}. ` +
+    `Detailed breakdown  -  Task 1: TR ${t1Eval.tr.toFixed(1)}, CC ${t1Eval.cc.toFixed(1)}, LR ${t1Eval.lr.toFixed(1)}, GRA ${t1Eval.gra.toFixed(1)}. ` +
     `Task 2: TR ${t2Eval.tr.toFixed(1)}, CC ${t2Eval.cc.toFixed(1)}, LR ${t2Eval.lr.toFixed(1)}, GRA ${t2Eval.gra.toFixed(1)}.`;
 
   return {
