@@ -10,7 +10,6 @@ import StudentCounselorWidget from "../components/StudentCounselorWidget";
 import { translations } from "../lib/translations";
 import {
   BubtUniversityAdmissionSection,
-  BubtUniversityAdmissionTopBanner,
 } from "../components/BubtUniversityAdmissionAd";
 import {
   GraduationCap,
@@ -39,6 +38,16 @@ import {
   Compass,
   Laptop,
   Info,
+  Users,
+  ChevronLeft,
+  Play,
+  Pause,
+  Maximize2,
+  ExternalLink,
+  Image as ImageIcon,
+  Search,
+  UserCheck,
+  Briefcase,
 } from "lucide-react";
 
 export default function PublicLandingPage() {
@@ -50,6 +59,15 @@ export default function PublicLandingPage() {
   const [notices, setNotices] = useState<NoticeItem[]>(crmStore.notices);
   const [selectedNoticeModal, setSelectedNoticeModal] = useState<NoticeItem | null>(null);
   const [isNoticeListModalOpen, setIsNoticeListModalOpen] = useState(false);
+
+  // Showcase state
+  const [activeSlideIdx, setActiveSlideIdx] = useState(0);
+  const [isAutoPlaying, setIsAutoPlaying] = useState(true);
+  const [lightboxImage, setLightboxImage] = useState<{ src: string; title: string; category?: string; desc?: string } | null>(null);
+
+  // Team state
+  const [teamCategory, setTeamCategory] = useState<"ALL" | "OFFICIAL" | "INTERN" | "TRAINER">("ALL");
+  const [teamSearchQuery, setTeamSearchQuery] = useState("");
 
   useEffect(() => {
     const loadLandingData = () => {
@@ -74,6 +92,53 @@ export default function PublicLandingPage() {
   const activeNotices = notices.filter((n) => n.isActive);
 
   const dict = translations[lang] || translations.EN;
+
+  // Team & Showcase configurations with fallbacks
+  const teamConfig = landingSettings.team || {
+    badge: "আমাদের দক্ষ নেতৃত্ব, ইন্টার্ন ও ট্রেইনার টিম",
+    badge_en: "Meet Our Officials, Interns & Certified Trainers",
+    title: "দক্ষ মানবসম্পদ ও পেশাদার প্রশিক্ষক দল",
+    title_en: "Empowering Careers with Expert Leadership & Mentorship",
+    subtitle: "BUBT TAFE Leadership, Operations & Mentorship Wing",
+    subtitle_en: "Dedicated leadership, dynamic interns, and industry-certified trainers committed to practical career excellence.",
+    members: [],
+  };
+
+  const showcaseConfig = landingSettings.showcase || {
+    badge: "আমাদের আধুনিক ক্যাম্পাস ও হ্যান্ডস-অন ল্যাব শোকেস",
+    badge_en: "State-of-the-Art Labs & Dynamic Campus Showcase",
+    title: "বাস্তবমুখী প্রশিক্ষণ ল্যাব ও প্রাণবন্ত ক্যাম্পাস লাইফ",
+    title_en: "Experience Our World-Class Labs, Campus & Highlights",
+    subtitle: "High-Tech Facilities & Practical Student Training Highlights",
+    subtitle_en: "Explore our dedicated computer facilities, authorized British Council exam rooms, and vibrant vocational bootcamp moments.",
+    slides: [],
+  };
+
+  const rawSlides = showcaseConfig.slides || [];
+  const filteredSlides = rawSlides;
+
+  const safeSlideIdx = filteredSlides.length > 0 ? activeSlideIdx % filteredSlides.length : 0;
+  const currentSlide = filteredSlides[safeSlideIdx];
+
+  // Auto-play timer for showcase slides
+  useEffect(() => {
+    if (!isAutoPlaying || filteredSlides.length <= 1) return;
+    const timer = setInterval(() => {
+      setActiveSlideIdx((prev) => (prev + 1) % filteredSlides.length);
+    }, 4500);
+    return () => clearInterval(timer);
+  }, [isAutoPlaying, filteredSlides.length]);
+
+  const rawMembers = teamConfig.members || [];
+  const filteredMembers = rawMembers.filter((m) => {
+    const matchesCategory = teamCategory === "ALL" || m.category === teamCategory;
+    const query = teamSearchQuery.toLowerCase().trim();
+    if (!query) return matchesCategory;
+    const nameMatch = m.name?.toLowerCase().includes(query) || m.name_bn?.toLowerCase().includes(query);
+    const roleMatch = m.role?.toLowerCase().includes(query) || m.role_bn?.toLowerCase().includes(query);
+    const deptMatch = m.department?.toLowerCase().includes(query) || m.department_bn?.toLowerCase().includes(query);
+    return matchesCategory && (nameMatch || roleMatch || deptMatch);
+  });
 
   const t = {
     officialBadge: dict.nav.officialBadge,
@@ -140,7 +205,7 @@ export default function PublicLandingPage() {
   };
 
   return (
-    <div className="w-full min-h-screen bg-white font-sans selection:bg-blue-100 selection:text-bubt-navy">
+    <div className="w-full min-h-screen bg-white font-sans selection:bg-blue-100 selection:text-bubt-navy overflow-x-hidden">
       {/* 1. TOP ANNOUNCEMENT BAR */}
       <div className="w-full bg-bubt-navy text-white py-1.5 sm:py-2 px-3 sm:px-4 text-xs font-medium border-b border-blue-950/40">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
@@ -240,6 +305,28 @@ export default function PublicLandingPage() {
                 <Building2 className="w-4 h-4 shrink-0 transition-transform group-hover:scale-110" />
                 <span className="max-w-0 overflow-hidden opacity-0 group-hover:max-w-[160px] group-hover:opacity-100 group-hover:ml-2 transition-all duration-300 text-xs font-bold whitespace-nowrap">
                   {lang === "BN" ? "ট্রেনিং সেন্টার পরিচিতি" : "About Center"}
+                </span>
+              </a>
+
+              <a
+                href="#showcase"
+                className="group flex items-center px-3 py-2 rounded-xl text-slate-600 hover:text-blue-600 hover:bg-white hover:shadow-xs transition-all duration-300"
+                title={lang === "BN" ? "ল্যাব ও ক্যাম্পাস শোকেস" : "Labs & Campus Showcase"}
+              >
+                <ImageIcon className="w-4 h-4 shrink-0 transition-transform group-hover:scale-110" />
+                <span className="max-w-0 overflow-hidden opacity-0 group-hover:max-w-[160px] group-hover:opacity-100 group-hover:ml-2 transition-all duration-300 text-xs font-bold whitespace-nowrap">
+                  {lang === "BN" ? "ল্যাব ও ক্যাম্পাস" : "Labs & Campus"}
+                </span>
+              </a>
+
+              <a
+                href="#team"
+                className="group flex items-center px-3 py-2 rounded-xl text-slate-600 hover:text-blue-600 hover:bg-white hover:shadow-xs transition-all duration-300"
+                title={lang === "BN" ? "আমাদের টিম" : "Our Team"}
+              >
+                <Users className="w-4 h-4 shrink-0 transition-transform group-hover:scale-110" />
+                <span className="max-w-0 overflow-hidden opacity-0 group-hover:max-w-[160px] group-hover:opacity-100 group-hover:ml-2 transition-all duration-300 text-xs font-bold whitespace-nowrap">
+                  {lang === "BN" ? "আমাদের টিম" : "Our Team"}
                 </span>
               </a>
 
@@ -367,6 +454,28 @@ export default function PublicLandingPage() {
                 <ChevronRight className="w-4 h-4 text-slate-400" />
               </a>
               <a
+                href="#showcase"
+                onClick={() => setMobileMenuOpen(false)}
+                className="p-2.5 rounded-xl hover:bg-slate-50 flex items-center justify-between"
+              >
+                <span className="flex items-center gap-2.5">
+                  <ImageIcon className="w-4 h-4 text-blue-600" />
+                  <span>{lang === "BN" ? "ল্যাব ও ক্যাম্পাস শোকেস" : "Labs & Campus Showcase"}</span>
+                </span>
+                <ChevronRight className="w-4 h-4 text-slate-400" />
+              </a>
+              <a
+                href="#team"
+                onClick={() => setMobileMenuOpen(false)}
+                className="p-2.5 rounded-xl hover:bg-slate-50 flex items-center justify-between"
+              >
+                <span className="flex items-center gap-2.5">
+                  <Users className="w-4 h-4 text-indigo-600" />
+                  <span>{lang === "BN" ? "আমাদের টিম (কর্মকর্তা, ইন্টার্ন, ট্রেইনার)" : "Our Team (Officials, Interns, Trainers)"}</span>
+                </span>
+                <ChevronRight className="w-4 h-4 text-slate-400" />
+              </a>
+              <a
                 href="#british-council"
                 onClick={() => setMobileMenuOpen(false)}
                 className="p-2.5 rounded-xl hover:bg-slate-50 flex items-center justify-between"
@@ -438,48 +547,6 @@ export default function PublicLandingPage() {
           </div>
         )}
       </header>
-
-      {/* 2.5 NOTICE TICKER BAR (Controlled by CMS) */}
-      {landingSettings.noticeTickerEnabled && activeNotices.length > 0 && (
-        <div className="w-full bg-gradient-to-r from-amber-400 via-amber-300 to-amber-400 text-slate-950 py-2 px-3 sm:px-4 text-xs font-bold border-b border-amber-500/40 shadow-2xs">
-          <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0 flex-1 overflow-hidden">
-              <span className="inline-flex items-center gap-1 bg-slate-950 text-amber-300 px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-black uppercase tracking-wider shrink-0">
-                <Bell className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-amber-300 shrink-0" />
-                <span className="hidden xs:inline">{lang === "BN" ? "নোটিশ" : "Notice"}</span>
-              </span>
-              <div
-                className="truncate min-w-0 flex-1 font-bangla text-xs cursor-pointer hover:underline"
-                onClick={() => setSelectedNoticeModal(activeNotices[0])}
-              >
-                <span className="font-black text-bubt-navy mr-1.5">
-                  [{activeNotices[0].category}]
-                </span>
-                <span className="text-slate-950 font-bold">{activeNotices[0].title}</span>
-                <span className="text-slate-800 text-[11px] hidden md:inline font-normal ml-1.5">
-                  — {activeNotices[0].content}
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-center shrink-0">
-              <button
-                type="button"
-                onClick={() => setIsNoticeListModalOpen(true)}
-                className="px-2 sm:px-2.5 py-1 rounded-lg bg-slate-950/10 hover:bg-slate-950/20 text-slate-950 font-black text-[10px] sm:text-[11px] transition-colors flex items-center gap-1 whitespace-nowrap"
-              >
-                <span>{lang === "BN" ? "সব দেখুন" : "View All"}</span>
-                <span className="w-4 h-4 rounded-full bg-slate-950 text-amber-300 text-[10px] flex items-center justify-center font-mono">
-                  {activeNotices.length}
-                </span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 2.7 BUBT MAIN UNIVERSITY DEGREE ADMISSION TOP BANNER */}
-      <BubtUniversityAdmissionTopBanner lang={lang} />
 
       {/* 3. HERO SECTION (Enlango Reference Design — Desktop & Mobile Optimized) */}
       <section className="w-full bg-white py-10 sm:py-16 lg:py-24 border-b border-slate-100">
@@ -955,7 +1022,342 @@ export default function PublicLandingPage() {
         </div>
       </section>
 
-      {/* 6. BRITISH COUNCIL IELTS PARTNERSHIP & OFFICIAL IELTS MOCK TEST PORTAL */}
+      {/* 6. CAMPUS, LABS & TRAINING HIGHLIGHTS SHOWCASE SLIDES */}
+      <section id="showcase" className="w-full py-16 sm:py-24 bg-slate-900 text-white relative overflow-hidden">
+        {/* Background ambient glows */}
+        <div className="absolute top-0 left-1/4 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
+
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10 relative z-10">
+          {/* Section Header */}
+          <div className="text-center max-w-3xl mx-auto space-y-4">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-500/15 border border-blue-400/30 text-blue-300 text-xs font-extrabold uppercase tracking-wider">
+              <ImageIcon className="w-3.5 h-3.5 text-blue-400" />
+              <span>
+                {lang === "BN" ? showcaseConfig.badge : (showcaseConfig.badge_en || showcaseConfig.badge)}
+              </span>
+            </div>
+            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-white tracking-tight leading-tight">
+              {lang === "BN" ? showcaseConfig.title : (showcaseConfig.title_en || showcaseConfig.title)}
+            </h2>
+            <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
+              {lang === "BN" ? showcaseConfig.subtitle : (showcaseConfig.subtitle_en || showcaseConfig.subtitle)}
+            </p>
+          </div>
+
+          {/* Interactive Slideshow Carousel */}
+          {filteredSlides.length > 0 ? (
+            <div className="space-y-4">
+              <div className="relative rounded-2xl sm:rounded-3xl overflow-hidden bg-slate-950 border border-slate-800 shadow-2xl group">
+                {/* Main Slide Image */}
+                <div className="relative aspect-[16/10] sm:aspect-[21/9] w-full overflow-hidden bg-slate-950">
+                  <img
+                    src={currentSlide.image}
+                    alt={currentSlide.title}
+                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  />
+                  {/* Dark subtle gradient overlay */}
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-r from-slate-950/70 via-transparent to-transparent hidden sm:block" />
+
+                  {/* Top Bar Controls Inside Slide */}
+                  <div className="absolute top-3 sm:top-4 left-3 sm:left-4 right-3 sm:right-4 flex items-center justify-between z-10 gap-2">
+                    <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+                      {(currentSlide.badge || currentSlide.badge_en) && (
+                        <span className="px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full bg-slate-900/80 text-amber-300 border border-amber-400/30 text-[10px] sm:text-[11px] font-bold backdrop-blur-md truncate max-w-[200px] sm:max-w-none">
+                          {lang === "BN" ? (currentSlide.badge || currentSlide.badge_en) : (currentSlide.badge_en || currentSlide.badge)}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                      {/* Play/Pause Toggle */}
+                      <button
+                        onClick={() => setIsAutoPlaying((prev) => !prev)}
+                        className="p-1.5 sm:p-2 rounded-xl bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700/80 backdrop-blur-md transition-all"
+                        title={isAutoPlaying ? "Pause slideshow" : "Play slideshow"}
+                      >
+                        {isAutoPlaying ? <Pause className="w-3 sm:w-3.5 h-3 sm:h-3.5" /> : <Play className="w-3 sm:w-3.5 h-3 sm:h-3.5" />}
+                      </button>
+
+                      {/* Zoom Lightbox */}
+                      <button
+                        onClick={() =>
+                          setLightboxImage({
+                            src: currentSlide.image,
+                            title: lang === "BN" ? currentSlide.title : (currentSlide.title_en || currentSlide.title),
+                            category: currentSlide.category,
+                            desc: lang === "BN" ? currentSlide.description : (currentSlide.description_en || currentSlide.description),
+                          })
+                        }
+                        className="p-1.5 sm:p-2 rounded-xl bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700/80 backdrop-blur-md transition-all flex items-center gap-1.5 text-xs font-semibold"
+                        title="View Fullscreen"
+                      >
+                        <Maximize2 className="w-3 sm:w-3.5 h-3 sm:h-3.5" />
+                        <span className="hidden sm:inline text-[11px]">{lang === "BN" ? "বড় করে দেখুন" : "Fullscreen"}</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Left & Right Navigation Arrows */}
+                  {filteredSlides.length > 1 && (
+                    <>
+                      <button
+                        onClick={() => setActiveSlideIdx((prev) => (prev - 1 + filteredSlides.length) % filteredSlides.length)}
+                        className="absolute left-2 sm:left-3 top-1/2 -translate-y-1/2 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-slate-900/80 hover:bg-blue-600 text-white flex items-center justify-center backdrop-blur-md border border-slate-700/80 shadow-lg transition-all opacity-80 sm:opacity-90 group-hover:opacity-100 z-10"
+                        aria-label="Previous slide"
+                      >
+                        <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5" />
+                      </button>
+                      <button
+                        onClick={() => setActiveSlideIdx((prev) => (prev + 1) % filteredSlides.length)}
+                        className="absolute right-2 sm:right-3 top-1/2 -translate-y-1/2 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-slate-900/80 hover:bg-blue-600 text-white flex items-center justify-center backdrop-blur-md border border-slate-700/80 shadow-lg transition-all opacity-80 sm:opacity-90 group-hover:opacity-100 z-10"
+                        aria-label="Next slide"
+                      >
+                        <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />
+                      </button>
+                    </>
+                  )}
+
+                  {/* Bottom Content Banner Inside Slide */}
+                  <div className="absolute bottom-0 left-0 right-0 p-3.5 sm:p-8 z-10 space-y-1 sm:space-y-2 max-w-3xl">
+                    <h3 className="text-base sm:text-2xl lg:text-3xl font-extrabold text-white tracking-tight line-clamp-1 sm:line-clamp-none">
+                      {lang === "BN" ? currentSlide.title : (currentSlide.title_en || currentSlide.title)}
+                    </h3>
+                    <p className="text-[11px] sm:text-sm text-slate-300 leading-snug sm:leading-relaxed line-clamp-2 sm:line-clamp-none font-bangla">
+                      {lang === "BN" ? currentSlide.description : (currentSlide.description_en || currentSlide.description)}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Progress bar across bottom of main slide */}
+                {isAutoPlaying && filteredSlides.length > 1 && (
+                  <div className="w-full bg-slate-800 h-1 overflow-hidden">
+                    <div
+                      key={safeSlideIdx}
+                      className="bg-blue-500 h-full w-full animate-[progress_4.5s_linear]"
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* Thumbnail Strip / Slide Selectors */}
+              {filteredSlides.length > 1 && (
+                <div className="flex items-center justify-center gap-2 overflow-x-auto py-2 px-1">
+                  {filteredSlides.map((s, idx) => (
+                    <button
+                      key={s.id || idx}
+                      onClick={() => setActiveSlideIdx(idx)}
+                      className={`relative rounded-xl overflow-hidden shrink-0 transition-all border-2 ${
+                        idx === safeSlideIdx
+                          ? "border-blue-500 scale-105 shadow-md shadow-blue-500/20"
+                          : "border-transparent opacity-60 hover:opacity-100"
+                      }`}
+                      style={{ width: "80px", height: "48px" }}
+                      title={s.title}
+                    >
+                      <img src={s.image} alt={s.title} className="w-full h-full object-cover" />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="text-center py-12 text-slate-400 text-sm">
+              {lang === "BN" ? "এই ক্যাটাগরিতে কোন স্লাইড যুক্ত করা হয়নি।" : "No slides found for this category."}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* 7. OUR TEAM (OFFICIALS, INTERNS, TRAINERS) */}
+      <section id="team" className="w-full py-16 sm:py-24 bg-white border-b border-slate-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+          {/* Section Header */}
+          <div className="text-center max-w-3xl mx-auto space-y-4 font-bangla">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-extrabold uppercase tracking-wider">
+              <Users className="w-3.5 h-3.5 text-indigo-600" />
+              <span>
+                {lang === "BN" ? teamConfig.badge : (teamConfig.badge_en || teamConfig.badge)}
+              </span>
+            </div>
+            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">
+              {lang === "BN" ? teamConfig.title : (teamConfig.title_en || teamConfig.title)}
+            </h2>
+            <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+              {lang === "BN" ? teamConfig.subtitle : (teamConfig.subtitle_en || teamConfig.subtitle)}
+            </p>
+
+            {/* Category Selector Tabs & Search */}
+            <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4 w-full">
+              <div className="w-full sm:w-auto flex flex-wrap items-center justify-center p-1 sm:p-1.5 rounded-2xl bg-slate-100 border border-slate-200 gap-1 sm:gap-1.5">
+                {[
+                  { key: "ALL", label_bn: "সকল সদস্য", label_en: "All Members" },
+                  { key: "OFFICIAL", label_bn: "অফিসিয়াল টিম", label_en: "Officials" },
+                  { key: "INTERN", label_bn: "ইন্টার্ন স্কোয়াড", label_en: "Interns" },
+                  { key: "TRAINER", label_bn: "প্রফেশনাল ট্রেইনার", label_en: "Trainers" },
+                ].map((cat) => {
+                  const count = cat.key === "ALL" ? rawMembers.length : rawMembers.filter((m) => m.category === cat.key).length;
+                  const active = teamCategory === cat.key;
+                  return (
+                    <button
+                      key={cat.key}
+                      onClick={() => setTeamCategory(cat.key as any)}
+                      className={`px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl text-[11px] sm:text-xs font-bold transition-all flex items-center gap-1.5 ${
+                        active
+                          ? "bg-white text-blue-700 shadow-xs font-extrabold ring-1 ring-slate-200"
+                          : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/60"
+                      }`}
+                    >
+                      <span>{lang === "BN" ? cat.label_bn : cat.label_en}</span>
+                      <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono font-bold ${active ? "bg-blue-100 text-blue-700" : "bg-slate-200 text-slate-600"}`}>
+                        {count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Search input */}
+              <div className="relative w-full sm:w-64">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={teamSearchQuery}
+                  onChange={(e) => setTeamSearchQuery(e.target.value)}
+                  placeholder={lang === "BN" ? "নাম বা পদবি দিয়ে খুঁজুন..." : "Search by name or role..."}
+                  className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none bg-slate-50 focus:bg-white transition-all text-slate-900"
+                />
+                {teamSearchQuery && (
+                  <button
+                    onClick={() => setTeamSearchQuery("")}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Members Cards Grid */}
+          {filteredMembers.length > 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+              {filteredMembers.map((member) => {
+                const badgeColor =
+                  member.category === "OFFICIAL"
+                    ? "bg-blue-50 text-blue-700 border-blue-200"
+                    : member.category === "INTERN"
+                    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                    : "bg-amber-50 text-amber-800 border-amber-200";
+
+                const categoryLabel =
+                  member.category === "OFFICIAL"
+                    ? (lang === "BN" ? "অফিসিয়াল" : "Official")
+                    : member.category === "INTERN"
+                    ? (lang === "BN" ? "ইন্টার্ন" : "Intern")
+                    : (lang === "BN" ? "ট্রেইনার" : "Trainer");
+
+                const displayName = lang === "BN" ? (member.name_bn || member.name) : (member.name || member.name_bn);
+                const displayRole = lang === "BN" ? (member.role_bn || member.role) : (member.role || member.role_bn);
+                const displayDept = lang === "BN" ? (member.department_bn || member.department) : (member.department || member.department_bn);
+                const displayBio = lang === "BN" ? (member.bio_bn || member.bio) : (member.bio || member.bio_bn);
+
+                return (
+                  <div
+                    key={member.id}
+                    className="bg-white rounded-2xl border border-slate-200/90 hover:border-blue-300 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col overflow-hidden group hover:-translate-y-1"
+                  >
+                    {/* Top Image Banner */}
+                    <div className="relative aspect-[4/3] w-full bg-slate-100 overflow-hidden">
+                      <img
+                        src={member.image || "/logo.png"}
+                        alt={displayName}
+                        className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
+                        onError={(e) => {
+                          (e.currentTarget as HTMLImageElement).src = "/logo.png";
+                        }}
+                      />
+                      <div className="absolute top-3 left-3">
+                        <span className={`px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider border shadow-xs backdrop-blur-md ${badgeColor}`}>
+                          {categoryLabel}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Card Body */}
+                    <div className="p-5 flex-1 flex flex-col justify-between space-y-4 font-bangla">
+                      <div className="space-y-1.5">
+                        <h3 className="font-extrabold text-base text-slate-900 group-hover:text-blue-600 transition-colors line-clamp-1">
+                          {displayName}
+                        </h3>
+                        <p className="text-xs font-semibold text-blue-600 line-clamp-2">
+                          {displayRole}
+                        </p>
+                        {displayDept && (
+                          <p className="text-[11px] text-slate-500 font-medium line-clamp-1">
+                            {displayDept}
+                          </p>
+                        )}
+                        {displayBio && (
+                          <p className="text-xs text-slate-600 leading-relaxed pt-1 line-clamp-3">
+                            {displayBio}
+                          </p>
+                        )}
+                      </div>
+
+                      {/* Card Footer Actions */}
+                      <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 min-w-0">
+                        {member.email ? (
+                          <a
+                            href={`mailto:${member.email}`}
+                            className="inline-flex items-center gap-1.5 text-xs text-slate-600 hover:text-blue-600 transition-colors min-w-0 flex-1"
+                            title={member.email}
+                          >
+                            <Mail className="w-3.5 h-3.5 text-blue-500 shrink-0" />
+                            <span className="truncate text-[11px] font-mono">{member.email}</span>
+                          </a>
+                        ) : (
+                          <span className="text-[11px] text-slate-400 italic">BUBT TAFE Team</span>
+                        )}
+
+                        {member.profileUrl && (
+                          <a
+                            href={member.profileUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="p-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-600 hover:text-blue-600 transition-all shrink-0"
+                            title={member.category === "OFFICIAL" ? "View BUBT Profile" : "View Announcement"}
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="text-center py-16 bg-slate-50 rounded-2xl border border-slate-200 text-slate-500 space-y-2">
+              <Users className="w-8 h-8 mx-auto text-slate-400" />
+              <p className="text-sm font-semibold">
+                {lang === "BN" ? "কোন টিম সদস্য খুঁজে পাওয়া যায়নি।" : "No team members found matching your search."}
+              </p>
+              {teamSearchQuery && (
+                <button
+                  onClick={() => setTeamSearchQuery("")}
+                  className="text-xs text-blue-600 hover:underline font-bold"
+                >
+                  {lang === "BN" ? "অনুসন্ধান ফিল্টার মুছুন" : "Clear search filter"}
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* 8. BRITISH COUNCIL IELTS PARTNERSHIP & OFFICIAL IELTS MOCK TEST PORTAL */}
       <section id="british-council" className="w-full py-16 sm:py-24 bg-slate-50 border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
           {/* Dedicated IELTS Mock Test Portal Showcase Card */}
@@ -1147,6 +1549,18 @@ export default function PublicLandingPage() {
                   <a href="#about" className="hover:text-white transition-colors inline-flex items-center gap-2">
                     <ChevronRight className="w-3.5 h-3.5 text-slate-600" />
                     <span>{lang === "BN" ? "ট্রেনিং সেন্টার পরিচিতি" : "About Training Center"}</span>
+                  </a>
+                </li>
+                <li>
+                  <a href="#showcase" className="hover:text-white transition-colors inline-flex items-center gap-2">
+                    <ChevronRight className="w-3.5 h-3.5 text-slate-600" />
+                    <span>{lang === "BN" ? "ল্যাব ও ক্যাম্পাস শোকেস" : "Labs & Campus Showcase"}</span>
+                  </a>
+                </li>
+                <li>
+                  <a href="#team" className="hover:text-white transition-colors inline-flex items-center gap-2">
+                    <ChevronRight className="w-3.5 h-3.5 text-slate-600" />
+                    <span>{lang === "BN" ? "আমাদের টিম (অফিসিয়াল, ইন্টার্ন ও ট্রেইনার)" : "Our Team (Officials, Interns, Trainers)"}</span>
                   </a>
                 </li>
                 <li>
@@ -1366,6 +1780,48 @@ export default function PublicLandingPage() {
                 {lang === "BN" ? "বন্ধ করুন" : "Close"}
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* LIGHTBOX ZOOM MODAL FOR SHOWCASE */}
+      {lightboxImage && (
+        <div
+          className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 animate-in fade-in"
+          onClick={() => setLightboxImage(null)}
+        >
+          <div
+            className="relative max-w-5xl w-full bg-slate-900 rounded-3xl overflow-hidden border border-slate-800 shadow-2xl flex flex-col font-bangla animate-in zoom-in-95"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="p-4 sm:p-5 flex items-center justify-between border-b border-slate-800">
+              <div className="space-y-0.5">
+                <h3 className="text-base sm:text-lg font-extrabold text-white">
+                  {lightboxImage.title}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setLightboxImage(null)}
+                className="w-9 h-9 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition-all"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="relative aspect-[16/10] sm:aspect-[16/9] w-full bg-black flex items-center justify-center">
+              <img
+                src={lightboxImage.src}
+                alt={lightboxImage.title}
+                className="max-w-full max-h-[75vh] object-contain"
+              />
+            </div>
+            {lightboxImage.desc && (
+              <div className="p-4 sm:p-5 bg-slate-950/80 border-t border-slate-800/80">
+                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                  {lightboxImage.desc}
+                </p>
+              </div>
+            )}
           </div>
         </div>
       )}

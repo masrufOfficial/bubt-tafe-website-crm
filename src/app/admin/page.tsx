@@ -24,6 +24,10 @@ import {
   NoticeCategory,
   LandingPageSettings,
   Certificate,
+  TeamMemberItem,
+  TeamMemberCategory,
+  ShowcaseSlideItem,
+  ShowcaseSlideCategory,
 } from "../../lib/types";
 import { formatBDT, formatDate, formatDateTime } from "../../lib/utils";
 import { generateInvoicePDF, generateExecutiveReportPDF } from "../../lib/pdfGenerator";
@@ -242,7 +246,7 @@ export default function AdminDashboardPage() {
   // CMS Landing Page State
   const [landingSettings, setLandingSettings] = useState<LandingPageSettings>(crmStore.landingSettings);
   const [notices, setNotices] = useState<NoticeItem[]>(crmStore.notices);
-  const [cmsSubTab, setCmsSubTab] = useState<"HERO" | "NOTICES" | "ABOUT">("HERO");
+  const [cmsSubTab, setCmsSubTab] = useState<"HERO" | "NOTICES" | "ABOUT" | "TEAM" | "SHOWCASE">("HERO");
 
   // Notice Form State
   const [isNoticeFormOpen, setIsNoticeFormOpen] = useState(false);
@@ -252,6 +256,37 @@ export default function AdminDashboardPage() {
   const [noticeCategory, setNoticeCategory] = useState<NoticeCategory>("ADMISSION");
   const [noticeLink, setNoticeLink] = useState("/apply");
   const [noticeIsPinned, setNoticeIsPinned] = useState(false);
+
+  // Team Management CMS State
+  const [adminTeamCategory, setAdminTeamCategory] = useState<"ALL" | "OFFICIAL" | "INTERN" | "TRAINER">("ALL");
+  const [isTeamModalOpen, setIsTeamModalOpen] = useState(false);
+  const [editingTeamMemberId, setEditingTeamMemberId] = useState<string | null>(null);
+  const [teamMemberName, setTeamMemberName] = useState("");
+  const [teamMemberNameBn, setTeamMemberNameBn] = useState("");
+  const [teamMemberRole, setTeamMemberRole] = useState("");
+  const [teamMemberRoleBn, setTeamMemberRoleBn] = useState("");
+  const [teamMemberCategory, setTeamMemberCategory] = useState<TeamMemberCategory>("OFFICIAL");
+  const [teamMemberDepartment, setTeamMemberDepartment] = useState("");
+  const [teamMemberDepartmentBn, setTeamMemberDepartmentBn] = useState("");
+  const [teamMemberImage, setTeamMemberImage] = useState("");
+  const [teamMemberEmail, setTeamMemberEmail] = useState("");
+  const [teamMemberPhone, setTeamMemberPhone] = useState("");
+  const [teamMemberProfileUrl, setTeamMemberProfileUrl] = useState("");
+  const [teamMemberBio, setTeamMemberBio] = useState("");
+  const [teamMemberBioBn, setTeamMemberBioBn] = useState("");
+
+  // Showcase Management CMS State
+  const [adminShowcaseCategory, setAdminShowcaseCategory] = useState<"ALL" | "LAB" | "CAMPUS" | "TRAINING" | "EVENT">("ALL");
+  const [isShowcaseModalOpen, setIsShowcaseModalOpen] = useState(false);
+  const [editingSlideId, setEditingSlideId] = useState<string | null>(null);
+  const [slideTitle, setSlideTitle] = useState("");
+  const [slideTitleEn, setSlideTitleEn] = useState("");
+  const [slideCategory, setSlideCategory] = useState<ShowcaseSlideCategory>("LAB");
+  const [slideDescription, setSlideDescription] = useState("");
+  const [slideDescriptionEn, setSlideDescriptionEn] = useState("");
+  const [slideImage, setSlideImage] = useState("");
+  const [slideBadge, setSlideBadge] = useState("");
+  const [slideBadgeEn, setSlideBadgeEn] = useState("");
 
   // Success alert message
   const [successBanner, setSuccessBanner] = useState<string | null>(null);
@@ -777,6 +812,256 @@ export default function AdminDashboardPage() {
     crmStore.toggleNoticePin(id);
     setNotices(crmStore.notices);
     syncService.syncNotices(crmStore.notices);
+  };
+
+  // Team Management Handlers
+  const handleOpenTeamModal = (memberToEdit?: TeamMemberItem) => {
+    if (memberToEdit) {
+      setEditingTeamMemberId(memberToEdit.id);
+      setTeamMemberName(memberToEdit.name || "");
+      setTeamMemberNameBn(memberToEdit.name_bn || "");
+      setTeamMemberRole(memberToEdit.role || "");
+      setTeamMemberRoleBn(memberToEdit.role_bn || "");
+      setTeamMemberCategory(memberToEdit.category || "OFFICIAL");
+      setTeamMemberDepartment(memberToEdit.department || "");
+      setTeamMemberDepartmentBn(memberToEdit.department_bn || "");
+      setTeamMemberImage(memberToEdit.image || "");
+      setTeamMemberEmail(memberToEdit.email || "");
+      setTeamMemberPhone(memberToEdit.phone || "");
+      setTeamMemberProfileUrl(memberToEdit.profileUrl || "");
+      setTeamMemberBio(memberToEdit.bio || "");
+      setTeamMemberBioBn(memberToEdit.bio_bn || "");
+    } else {
+      setEditingTeamMemberId(null);
+      setTeamMemberName("");
+      setTeamMemberNameBn("");
+      setTeamMemberRole("");
+      setTeamMemberRoleBn("");
+      setTeamMemberCategory("OFFICIAL");
+      setTeamMemberDepartment("");
+      setTeamMemberDepartmentBn("");
+      setTeamMemberImage("");
+      setTeamMemberEmail("");
+      setTeamMemberPhone("");
+      setTeamMemberProfileUrl("");
+      setTeamMemberBio("");
+      setTeamMemberBioBn("");
+    }
+    setIsTeamModalOpen(true);
+  };
+
+  const handleSaveTeamMember = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!teamMemberName.trim()) {
+      alert("Please provide the member name.");
+      return;
+    }
+    const currentMembers = landingSettings.team?.members || [];
+    let updatedMembers: TeamMemberItem[];
+    if (editingTeamMemberId) {
+      updatedMembers = currentMembers.map((m) =>
+        m.id === editingTeamMemberId
+          ? {
+              ...m,
+              name: teamMemberName.trim(),
+              name_bn: teamMemberNameBn.trim() || undefined,
+              role: teamMemberRole.trim(),
+              role_bn: teamMemberRoleBn.trim() || undefined,
+              category: teamMemberCategory,
+              department: teamMemberDepartment.trim() || undefined,
+              department_bn: teamMemberDepartmentBn.trim() || undefined,
+              image: teamMemberImage.trim() || "/logo.png",
+              email: teamMemberEmail.trim() || undefined,
+              phone: teamMemberPhone.trim() || undefined,
+              profileUrl: teamMemberProfileUrl.trim() || undefined,
+              bio: teamMemberBio.trim() || undefined,
+              bio_bn: teamMemberBioBn.trim() || undefined,
+            }
+          : m
+      );
+    } else {
+      const newMember: TeamMemberItem = {
+        id: `team-${Date.now()}`,
+        name: teamMemberName.trim(),
+        name_bn: teamMemberNameBn.trim() || undefined,
+        role: teamMemberRole.trim(),
+        role_bn: teamMemberRoleBn.trim() || undefined,
+        category: teamMemberCategory,
+        department: teamMemberDepartment.trim() || undefined,
+        department_bn: teamMemberDepartmentBn.trim() || undefined,
+        image: teamMemberImage.trim() || "/logo.png",
+        email: teamMemberEmail.trim() || undefined,
+        phone: teamMemberPhone.trim() || undefined,
+        profileUrl: teamMemberProfileUrl.trim() || undefined,
+        bio: teamMemberBio.trim() || undefined,
+        bio_bn: teamMemberBioBn.trim() || undefined,
+        order: currentMembers.length + 1,
+      };
+      updatedMembers = [...currentMembers, newMember];
+    }
+    const updatedSettings: LandingPageSettings = {
+      ...landingSettings,
+      team: {
+        ...(landingSettings.team || {
+          badge: "আমাদের দক্ষ নেতৃত্ব, ইন্টার্ন ও ট্রেইনার টিম",
+          badge_en: "Meet Our Officials, Interns & Certified Trainers",
+          title: "দক্ষ মানবসম্পদ ও পেশাদার প্রশিক্ষক দল",
+          title_en: "Empowering Careers with Expert Leadership & Mentorship",
+          subtitle: "BUBT TAFE Leadership, Operations & Mentorship Wing",
+          subtitle_en: "Dedicated leadership, dynamic interns, and industry-certified trainers committed to practical career excellence.",
+          members: [],
+        }),
+        members: updatedMembers,
+      },
+    };
+    setLandingSettings(updatedSettings);
+    crmStore.updateLandingSettings(updatedSettings);
+    syncService.syncLandingSettings(updatedSettings);
+    setIsTeamModalOpen(false);
+    setSuccessBanner("Team member updated successfully and live on website!");
+    setTimeout(() => setSuccessBanner(null), 4000);
+  };
+
+  const handleDeleteTeamMember = (id: string) => {
+    if (confirm("Are you sure you want to remove this team member?")) {
+      const currentMembers = landingSettings.team?.members || [];
+      const updatedMembers = currentMembers.filter((m) => m.id !== id);
+      const updatedSettings: LandingPageSettings = {
+        ...landingSettings,
+        team: {
+          ...(landingSettings.team || {
+            badge: "আমাদের দক্ষ নেতৃত্ব, ইন্টার্ন ও ট্রেইনার টিম",
+            badge_en: "Meet Our Officials, Interns & Certified Trainers",
+            title: "দক্ষ মানবসম্পদ ও পেশাদার প্রশিক্ষক দল",
+            title_en: "Empowering Careers with Expert Leadership & Mentorship",
+            subtitle: "BUBT TAFE Leadership, Operations & Mentorship Wing",
+            subtitle_en: "Dedicated leadership, dynamic interns, and industry-certified trainers committed to practical career excellence.",
+            members: [],
+          }),
+          members: updatedMembers,
+        },
+      };
+      setLandingSettings(updatedSettings);
+      crmStore.updateLandingSettings(updatedSettings);
+      syncService.syncLandingSettings(updatedSettings);
+      setSuccessBanner("Team member removed.");
+      setTimeout(() => setSuccessBanner(null), 3000);
+    }
+  };
+
+  // Showcase Management Handlers
+  const handleOpenShowcaseModal = (slideToEdit?: ShowcaseSlideItem) => {
+    if (slideToEdit) {
+      setEditingSlideId(slideToEdit.id);
+      setSlideTitle(slideToEdit.title || "");
+      setSlideTitleEn(slideToEdit.title_en || "");
+      setSlideCategory(slideToEdit.category || "LAB");
+      setSlideDescription(slideToEdit.description || "");
+      setSlideDescriptionEn(slideToEdit.description_en || "");
+      setSlideImage(slideToEdit.image || "");
+      setSlideBadge(slideToEdit.badge || "");
+      setSlideBadgeEn(slideToEdit.badge_en || "");
+    } else {
+      setEditingSlideId(null);
+      setSlideTitle("");
+      setSlideTitleEn("");
+      setSlideCategory("LAB");
+      setSlideDescription("");
+      setSlideDescriptionEn("");
+      setSlideImage("");
+      setSlideBadge("");
+      setSlideBadgeEn("");
+    }
+    setIsShowcaseModalOpen(true);
+  };
+
+  const handleSaveShowcaseSlide = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!slideTitle.trim() || !slideImage.trim()) {
+      alert("Please provide at least a slide title and image URL/upload.");
+      return;
+    }
+    const currentSlides = landingSettings.showcase?.slides || [];
+    let updatedSlides: ShowcaseSlideItem[];
+    if (editingSlideId) {
+      updatedSlides = currentSlides.map((s) =>
+        s.id === editingSlideId
+          ? {
+              ...s,
+              title: slideTitle.trim(),
+              title_en: slideTitleEn.trim() || undefined,
+              category: slideCategory,
+              description: slideDescription.trim(),
+              description_en: slideDescriptionEn.trim() || undefined,
+              image: slideImage.trim(),
+              badge: slideBadge.trim() || undefined,
+              badge_en: slideBadgeEn.trim() || undefined,
+            }
+          : s
+      );
+    } else {
+      const newSlide: ShowcaseSlideItem = {
+        id: `slide-${Date.now()}`,
+        title: slideTitle.trim(),
+        title_en: slideTitleEn.trim() || undefined,
+        category: slideCategory,
+        description: slideDescription.trim(),
+        description_en: slideDescriptionEn.trim() || undefined,
+        image: slideImage.trim(),
+        badge: slideBadge.trim() || undefined,
+        badge_en: slideBadgeEn.trim() || undefined,
+        order: currentSlides.length + 1,
+      };
+      updatedSlides = [...currentSlides, newSlide];
+    }
+    const updatedSettings: LandingPageSettings = {
+      ...landingSettings,
+      showcase: {
+        ...(landingSettings.showcase || {
+          badge: "আমাদের আধুনিক ক্যাম্পাস ও হ্যান্ডস-অন ল্যাব শোকেস",
+          badge_en: "State-of-the-Art Labs & Dynamic Campus Showcase",
+          title: "বাস্তবমুখী প্রশিক্ষণ ল্যাব ও প্রাণবন্ত ক্যাম্পাস লাইফ",
+          title_en: "Experience Our World-Class Labs, Campus & Highlights",
+          subtitle: "High-Tech Facilities & Practical Student Training Highlights",
+          subtitle_en: "Explore our dedicated computer facilities, authorized British Council exam rooms, and vibrant vocational bootcamp moments.",
+          slides: [],
+        }),
+        slides: updatedSlides,
+      },
+    };
+    setLandingSettings(updatedSettings);
+    crmStore.updateLandingSettings(updatedSettings);
+    syncService.syncLandingSettings(updatedSettings);
+    setIsShowcaseModalOpen(false);
+    setSuccessBanner("Showcase slide saved successfully and live on website!");
+    setTimeout(() => setSuccessBanner(null), 4000);
+  };
+
+  const handleDeleteShowcaseSlide = (id: string) => {
+    if (confirm("Are you sure you want to remove this showcase slide?")) {
+      const currentSlides = landingSettings.showcase?.slides || [];
+      const updatedSlides = currentSlides.filter((s) => s.id !== id);
+      const updatedSettings: LandingPageSettings = {
+        ...landingSettings,
+        showcase: {
+          ...(landingSettings.showcase || {
+            badge: "আমাদের আধুনিক ক্যাম্পাস ও হ্যান্ডস-অন ল্যাব শোকেস",
+            badge_en: "State-of-the-Art Labs & Dynamic Campus Showcase",
+            title: "বাস্তবমুখী প্রশিক্ষণ ল্যাব ও প্রাণবন্ত ক্যাম্পাস লাইফ",
+            title_en: "Experience Our World-Class Labs, Campus & Highlights",
+            subtitle: "High-Tech Facilities & Practical Student Training Highlights",
+            subtitle_en: "Explore our dedicated computer facilities, authorized British Council exam rooms, and vibrant vocational bootcamp moments.",
+            slides: [],
+          }),
+          slides: updatedSlides,
+        },
+      };
+      setLandingSettings(updatedSettings);
+      crmStore.updateLandingSettings(updatedSettings);
+      syncService.syncLandingSettings(updatedSettings);
+      setSuccessBanner("Showcase slide removed.");
+      setTimeout(() => setSuccessBanner(null), 3000);
+    }
   };
 
   // Filtered Applications
@@ -3444,7 +3729,7 @@ export default function AdminDashboardPage() {
             </div>
 
             {/* Sub-tab Navigation */}
-            <div className="flex items-center space-x-2 bg-slate-200/60 p-1.5 rounded-2xl w-fit">
+            <div className="flex flex-wrap items-center gap-2 bg-slate-200/60 p-1.5 rounded-2xl w-fit">
               <button
                 onClick={() => setCmsSubTab("HERO")}
                 className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all ${
@@ -3454,7 +3739,7 @@ export default function AdminDashboardPage() {
                 }`}
               >
                 <ImageIcon className="w-3.5 h-3.5" />
-                <span>Cover Image & Hero</span>
+                <span>Cover Image &amp; Hero</span>
               </button>
 
               <button
@@ -3478,7 +3763,31 @@ export default function AdminDashboardPage() {
                 }`}
               >
                 <LayoutTemplate className="w-3.5 h-3.5" />
-                <span>About Training Center Content</span>
+                <span>About Training Center</span>
+              </button>
+
+              <button
+                onClick={() => setCmsSubTab("TEAM")}
+                className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all ${
+                  cmsSubTab === "TEAM"
+                    ? "bg-white text-bubt-navy shadow-xs font-extrabold"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                <Users className="w-3.5 h-3.5 text-indigo-600" />
+                <span>Our Team ({(landingSettings.team?.members || []).length})</span>
+              </button>
+
+              <button
+                onClick={() => setCmsSubTab("SHOWCASE")}
+                className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all ${
+                  cmsSubTab === "SHOWCASE"
+                    ? "bg-white text-bubt-navy shadow-xs font-extrabold"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                <ImageIcon className="w-3.5 h-3.5 text-rose-600" />
+                <span>Campus &amp; Lab Slides ({(landingSettings.showcase?.slides || []).length})</span>
               </button>
             </div>
 
@@ -4200,6 +4509,663 @@ export default function AdminDashboardPage() {
                     <Check className="w-4 h-4 text-amber-300" />
                     <span>Save All About Center Changes</span>
                   </button>
+                </div>
+              </div>
+            )}
+
+            {/* SUBTAB: TEAM */}
+            {cmsSubTab === "TEAM" && (
+              <div className="space-y-6">
+                {/* Team Section Header Settings */}
+                <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-2xl bg-blue-50 text-bubt-blue flex items-center justify-center">
+                        <Users className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <h3 className="text-sm font-black text-slate-900">
+                          টিম সেকশন হেডার ও সেটিংস (Our Team Header Settings)
+                        </h3>
+                        <p className="text-[11px] text-slate-500">
+                          Customize the team section title, badge, and subtitles displayed on the public landing page.
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleSaveLandingSettings}
+                      className="px-4 py-2 rounded-xl bg-bubt-navy hover:bg-blue-900 text-white text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 self-start sm:self-auto"
+                    >
+                      <Check className="w-4 h-4 text-amber-300" />
+                      <span>Save Section Headers</span>
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-slate-700 block">Section Badge (বাংলা)</label>
+                      <input
+                        type="text"
+                        value={landingSettings.team?.badge || ""}
+                        onChange={(e) =>
+                          setLandingSettings({
+                            ...landingSettings,
+                            team: {
+                              ...(landingSettings.team || {
+                                badge: "",
+                                badge_en: "",
+                                title: "",
+                                title_en: "",
+                                subtitle: "",
+                                subtitle_en: "",
+                                members: [],
+                              }),
+                              badge: e.target.value,
+                            },
+                          })
+                        }
+                        className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs bg-slate-50 focus:bg-white focus:outline-none focus:border-bubt-blue font-bangla"
+                        placeholder="আমাদের দক্ষ নেতৃত্ব, ইন্টার্ন ও ট্রেইনার টিম"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-slate-700 block">Section Badge (English)</label>
+                      <input
+                        type="text"
+                        value={landingSettings.team?.badge_en || ""}
+                        onChange={(e) =>
+                          setLandingSettings({
+                            ...landingSettings,
+                            team: {
+                              ...(landingSettings.team || {
+                                badge: "",
+                                badge_en: "",
+                                title: "",
+                                title_en: "",
+                                subtitle: "",
+                                subtitle_en: "",
+                                members: [],
+                              }),
+                              badge_en: e.target.value,
+                            },
+                          })
+                        }
+                        className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs bg-slate-50 focus:bg-white focus:outline-none focus:border-bubt-blue font-sans"
+                        placeholder="Meet Our Officials, Interns & Certified Trainers"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-slate-700 block">Section Main Title (বাংলা)</label>
+                      <input
+                        type="text"
+                        value={landingSettings.team?.title || ""}
+                        onChange={(e) =>
+                          setLandingSettings({
+                            ...landingSettings,
+                            team: {
+                              ...(landingSettings.team || {
+                                badge: "",
+                                badge_en: "",
+                                title: "",
+                                title_en: "",
+                                subtitle: "",
+                                subtitle_en: "",
+                                members: [],
+                              }),
+                              title: e.target.value,
+                            },
+                          })
+                        }
+                        className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs bg-slate-50 focus:bg-white focus:outline-none focus:border-bubt-blue font-bangla font-bold"
+                        placeholder="দক্ষ মানবসম্পদ ও পেশাদার প্রশিক্ষক দল"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-slate-700 block">Section Main Title (English)</label>
+                      <input
+                        type="text"
+                        value={landingSettings.team?.title_en || ""}
+                        onChange={(e) =>
+                          setLandingSettings({
+                            ...landingSettings,
+                            team: {
+                              ...(landingSettings.team || {
+                                badge: "",
+                                badge_en: "",
+                                title: "",
+                                title_en: "",
+                                subtitle: "",
+                                subtitle_en: "",
+                                members: [],
+                              }),
+                              title_en: e.target.value,
+                            },
+                          })
+                        }
+                        className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs bg-slate-50 focus:bg-white focus:outline-none focus:border-bubt-blue font-sans font-bold"
+                        placeholder="Empowering Careers with Expert Leadership & Mentorship"
+                      />
+                    </div>
+
+                    <div className="space-y-1 md:col-span-2">
+                      <label className="text-xs font-bold text-slate-700 block">Section Subtitle / Description (English / বাংলা)</label>
+                      <textarea
+                        rows={2}
+                        value={landingSettings.team?.subtitle_en || ""}
+                        onChange={(e) =>
+                          setLandingSettings({
+                            ...landingSettings,
+                            team: {
+                              ...(landingSettings.team || {
+                                badge: "",
+                                badge_en: "",
+                                title: "",
+                                title_en: "",
+                                subtitle: "",
+                                subtitle_en: "",
+                                members: [],
+                              }),
+                              subtitle_en: e.target.value,
+                            },
+                          })
+                        }
+                        className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs bg-slate-50 focus:bg-white focus:outline-none focus:border-bubt-blue font-sans"
+                        placeholder="Dedicated leadership, dynamic interns, and industry-certified trainers committed to practical career excellence."
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Team Members List Card */}
+                <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs space-y-5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                      <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
+                        <span>সদস্য তালিকা</span>
+                        <span className="text-xs px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold font-mono">
+                          {landingSettings.team?.members?.length || 0} Total
+                        </span>
+                      </h3>
+                      <p className="text-xs text-slate-500">
+                        Manage members across Officials, Interns, and Trainers. Changes appear immediately on the website.
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handleOpenTeamModal()}
+                      className="px-4 py-2.5 rounded-xl bg-bubt-navy hover:bg-blue-900 text-white text-xs font-bold transition-all shadow-xs flex items-center gap-2 self-start sm:self-auto"
+                    >
+                      <Plus className="w-4 h-4 text-amber-300" />
+                      <span>Add New Member</span>
+                    </button>
+                  </div>
+
+                  {/* Category Filter Pills */}
+                  <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-100">
+                    {[
+                      { id: "ALL", label: "All Members", count: landingSettings.team?.members?.length || 0 },
+                      {
+                        id: "OFFICIAL",
+                        label: "Officials",
+                        count: (landingSettings.team?.members || []).filter((m) => m.category === "OFFICIAL").length,
+                      },
+                      {
+                        id: "INTERN",
+                        label: "Interns",
+                        count: (landingSettings.team?.members || []).filter((m) => m.category === "INTERN").length,
+                      },
+                      {
+                        id: "TRAINER",
+                        label: "Trainers",
+                        count: (landingSettings.team?.members || []).filter((m) => m.category === "TRAINER").length,
+                      },
+                    ].map((tab) => (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setAdminTeamCategory(tab.id as any)}
+                        className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
+                          adminTeamCategory === tab.id
+                            ? "bg-bubt-navy text-white shadow-xs"
+                            : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                        }`}
+                      >
+                        <span>{tab.label}</span>
+                        <span
+                          className={`text-[10px] px-1.5 py-0.2 rounded-full ${
+                            adminTeamCategory === tab.id ? "bg-white/20 text-white" : "bg-slate-200 text-slate-700"
+                          }`}
+                        >
+                          {tab.count}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Members Grid */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {(landingSettings.team?.members || [])
+                      .filter((m) => adminTeamCategory === "ALL" || m.category === adminTeamCategory)
+                      .map((member) => (
+                        <div
+                          key={member.id}
+                          className="bg-slate-50 hover:bg-white rounded-2xl p-4 border border-slate-200 hover:border-bubt-blue/30 hover:shadow-md transition-all flex flex-col justify-between group"
+                        >
+                          <div className="flex items-start gap-3.5">
+                            <img
+                              src={member.image || "/logo.png"}
+                              alt={member.name}
+                              onError={(e) => {
+                                (e.target as HTMLImageElement).src = "/logo.png";
+                              }}
+                              className="w-14 h-14 rounded-2xl object-cover border border-slate-200 bg-white shrink-0 shadow-xs"
+                            />
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-1.5 flex-wrap mb-1">
+                                <span
+                                  className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full ${
+                                    member.category === "OFFICIAL"
+                                      ? "bg-blue-100 text-blue-900 border border-blue-200"
+                                      : member.category === "INTERN"
+                                      ? "bg-emerald-100 text-emerald-900 border border-emerald-200"
+                                      : "bg-amber-100 text-amber-900 border border-amber-200"
+                                  }`}
+                                >
+                                  {member.category}
+                                </span>
+                              </div>
+                              <h4 className="text-xs font-black text-slate-900 leading-snug truncate">
+                                {member.name}
+                              </h4>
+                              {member.name_bn && (
+                                <p className="text-[11px] text-slate-500 font-bangla truncate">
+                                  {member.name_bn}
+                                </p>
+                              )}
+                              <p className="text-[11px] text-bubt-blue font-bold truncate mt-0.5">
+                                {member.role}
+                              </p>
+                              {member.department && (
+                                <p className="text-[10px] text-slate-500 truncate">
+                                  {member.department}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Member Footer Info & Actions */}
+                          <div className="pt-3 mt-3 border-t border-slate-200/80 flex items-center justify-between">
+                            <div className="text-[10px] text-slate-500 truncate max-w-[130px]">
+                              {member.email || member.phone || "No direct contact"}
+                            </div>
+                            <div className="flex items-center gap-1">
+                              {member.profileUrl && (
+                                <a
+                                  href={member.profileUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="p-1.5 rounded-lg text-slate-400 hover:text-bubt-blue hover:bg-blue-50 transition-colors"
+                                  title="View Profile URL"
+                                >
+                                  <ExternalLink className="w-3.5 h-3.5" />
+                                </a>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => handleOpenTeamModal(member)}
+                                className="p-1.5 rounded-lg text-slate-500 hover:text-bubt-navy hover:bg-slate-200 transition-colors"
+                                title="Edit Member"
+                              >
+                                <Edit className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteTeamMember(member.id)}
+                                className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                                title="Delete Member"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                  </div>
+
+                  {(landingSettings.team?.members || []).length === 0 && (
+                    <div className="text-center py-12 border-2 border-dashed border-slate-200 rounded-3xl p-6">
+                      <Users className="w-10 h-10 text-slate-300 mx-auto mb-2" />
+                      <p className="text-xs font-bold text-slate-700">No team members added yet</p>
+                      <p className="text-[11px] text-slate-500 mt-1">
+                        Click "Add New Member" to add Officials, Interns, or Trainers.
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* SUBTAB: SHOWCASE */}
+            {cmsSubTab === "SHOWCASE" && (
+              <div className="space-y-6">
+                {/* Showcase Section Header Settings */}
+                <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                        <ImageIcon className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <h3 className="text-sm font-black text-slate-900">
+                          ল্যাব ও ক্যাম্পাস শোকেস হেডার (Showcase Header Settings)
+                        </h3>
+                        <p className="text-[11px] text-slate-500">
+                          Configure titles and badges for the interactive gallery carousel of labs, campus, and training moments.
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleSaveLandingSettings}
+                      className="px-4 py-2 rounded-xl bg-bubt-navy hover:bg-blue-900 text-white text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 self-start sm:self-auto"
+                    >
+                      <Check className="w-4 h-4 text-amber-300" />
+                      <span>Save Section Headers</span>
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-slate-700 block">Section Badge (বাংলা)</label>
+                      <input
+                        type="text"
+                        value={landingSettings.showcase?.badge || ""}
+                        onChange={(e) =>
+                          setLandingSettings({
+                            ...landingSettings,
+                            showcase: {
+                              ...(landingSettings.showcase || {
+                                badge: "",
+                                badge_en: "",
+                                title: "",
+                                title_en: "",
+                                subtitle: "",
+                                subtitle_en: "",
+                                slides: [],
+                              }),
+                              badge: e.target.value,
+                            },
+                          })
+                        }
+                        className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs bg-slate-50 focus:bg-white focus:outline-none focus:border-bubt-blue font-bangla"
+                        placeholder="আমাদের আধুনিক ক্যাম্পাস ও হ্যান্ডস-অন ল্যাব শোকেস"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-slate-700 block">Section Badge (English)</label>
+                      <input
+                        type="text"
+                        value={landingSettings.showcase?.badge_en || ""}
+                        onChange={(e) =>
+                          setLandingSettings({
+                            ...landingSettings,
+                            showcase: {
+                              ...(landingSettings.showcase || {
+                                badge: "",
+                                badge_en: "",
+                                title: "",
+                                title_en: "",
+                                subtitle: "",
+                                subtitle_en: "",
+                                slides: [],
+                              }),
+                              badge_en: e.target.value,
+                            },
+                          })
+                        }
+                        className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs bg-slate-50 focus:bg-white focus:outline-none focus:border-bubt-blue font-sans"
+                        placeholder="State-of-the-Art Labs & Dynamic Campus Showcase"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-slate-700 block">Section Main Title (বাংলা)</label>
+                      <input
+                        type="text"
+                        value={landingSettings.showcase?.title || ""}
+                        onChange={(e) =>
+                          setLandingSettings({
+                            ...landingSettings,
+                            showcase: {
+                              ...(landingSettings.showcase || {
+                                badge: "",
+                                badge_en: "",
+                                title: "",
+                                title_en: "",
+                                subtitle: "",
+                                subtitle_en: "",
+                                slides: [],
+                              }),
+                              title: e.target.value,
+                            },
+                          })
+                        }
+                        className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs bg-slate-50 focus:bg-white focus:outline-none focus:border-bubt-blue font-bangla font-bold"
+                        placeholder="বাস্তবমুখী প্রশিক্ষণ ল্যাব ও প্রাণবন্ত ক্যাম্পাস লাইফ"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-slate-700 block">Section Main Title (English)</label>
+                      <input
+                        type="text"
+                        value={landingSettings.showcase?.title_en || ""}
+                        onChange={(e) =>
+                          setLandingSettings({
+                            ...landingSettings,
+                            showcase: {
+                              ...(landingSettings.showcase || {
+                                badge: "",
+                                badge_en: "",
+                                title: "",
+                                title_en: "",
+                                subtitle: "",
+                                subtitle_en: "",
+                                slides: [],
+                              }),
+                              title_en: e.target.value,
+                            },
+                          })
+                        }
+                        className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs bg-slate-50 focus:bg-white focus:outline-none focus:border-bubt-blue font-sans font-bold"
+                        placeholder="Experience Our World-Class Labs, Campus & Highlights"
+                      />
+                    </div>
+
+                    <div className="space-y-1 md:col-span-2">
+                      <label className="text-xs font-bold text-slate-700 block">Section Subtitle / Description (English / বাংলা)</label>
+                      <textarea
+                        rows={2}
+                        value={landingSettings.showcase?.subtitle_en || ""}
+                        onChange={(e) =>
+                          setLandingSettings({
+                            ...landingSettings,
+                            showcase: {
+                              ...(landingSettings.showcase || {
+                                badge: "",
+                                badge_en: "",
+                                title: "",
+                                title_en: "",
+                                subtitle: "",
+                                subtitle_en: "",
+                                slides: [],
+                              }),
+                              subtitle_en: e.target.value,
+                            },
+                          })
+                        }
+                        className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs bg-slate-50 focus:bg-white focus:outline-none focus:border-bubt-blue font-sans"
+                        placeholder="Explore our dedicated computer facilities, authorized British Council exam rooms, and vibrant vocational bootcamp moments."
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Slides List Card */}
+                <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs space-y-5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                      <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
+                        <span>স্লাইড শোকেস তালিকা</span>
+                        <span className="text-xs px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold font-mono">
+                          {landingSettings.showcase?.slides?.length || 0} Slides
+                        </span>
+                      </h3>
+                      <p className="text-xs text-slate-500">
+                        Upload or update lab photos, campus views, and training highlight slides for the homepage carousel.
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handleOpenShowcaseModal()}
+                      className="px-4 py-2.5 rounded-xl bg-bubt-navy hover:bg-blue-900 text-white text-xs font-bold transition-all shadow-xs flex items-center gap-2 self-start sm:self-auto"
+                    >
+                      <Plus className="w-4 h-4 text-amber-300" />
+                      <span>Add New Slide</span>
+                    </button>
+                  </div>
+
+                  {/* Category Filter Pills */}
+                  <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-100">
+                    {[
+                      { id: "ALL", label: "All Slides", count: landingSettings.showcase?.slides?.length || 0 },
+                      {
+                        id: "LAB",
+                        label: "Labs",
+                        count: (landingSettings.showcase?.slides || []).filter((s) => s.category === "LAB").length,
+                      },
+                      {
+                        id: "CAMPUS",
+                        label: "Campus",
+                        count: (landingSettings.showcase?.slides || []).filter((s) => s.category === "CAMPUS").length,
+                      },
+                      {
+                        id: "TRAINING",
+                        label: "Training",
+                        count: (landingSettings.showcase?.slides || []).filter((s) => s.category === "TRAINING").length,
+                      },
+                      {
+                        id: "EVENT",
+                        label: "Events",
+                        count: (landingSettings.showcase?.slides || []).filter((s) => s.category === "EVENT").length,
+                      },
+                    ].map((tab) => (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setAdminShowcaseCategory(tab.id as any)}
+                        className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
+                          adminShowcaseCategory === tab.id
+                            ? "bg-bubt-navy text-white shadow-xs"
+                            : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                        }`}
+                      >
+                        <span>{tab.label}</span>
+                        <span
+                          className={`text-[10px] px-1.5 py-0.2 rounded-full ${
+                            adminShowcaseCategory === tab.id ? "bg-white/20 text-white" : "bg-slate-200 text-slate-700"
+                          }`}
+                        >
+                          {tab.count}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Slides Grid */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                    {(landingSettings.showcase?.slides || [])
+                      .filter((s) => adminShowcaseCategory === "ALL" || s.category === adminShowcaseCategory)
+                      .map((slide) => (
+                        <div
+                          key={slide.id}
+                          className="bg-slate-50 hover:bg-white rounded-2xl overflow-hidden border border-slate-200 hover:border-bubt-blue/30 hover:shadow-md transition-all flex flex-col justify-between group"
+                        >
+                          <div className="relative aspect-video w-full bg-slate-900 overflow-hidden">
+                            <img
+                              src={slide.image}
+                              alt={slide.title}
+                              onError={(e) => {
+                                (e.target as HTMLImageElement).src = "/logo.png";
+                              }}
+                              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                            />
+                            <div className="absolute top-2 left-2 flex items-center gap-1.5">
+                              <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-slate-900/80 backdrop-blur-xs text-white border border-white/20">
+                                {slide.category}
+                              </span>
+                              {slide.badge && (
+                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-400 text-slate-950">
+                                  {slide.badge}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="p-4 flex-1 flex flex-col justify-between">
+                            <div>
+                              <h4 className="text-xs font-black text-slate-900 leading-snug line-clamp-1">
+                                {slide.title}
+                              </h4>
+                              {slide.title_en && (
+                                <p className="text-[11px] text-bubt-blue font-sans font-semibold line-clamp-1 mt-0.5">
+                                  {slide.title_en}
+                                </p>
+                              )}
+                              <p className="text-[11px] text-slate-500 line-clamp-2 mt-2 font-bangla">
+                                {slide.description}
+                              </p>
+                            </div>
+
+                            <div className="pt-3 mt-3 border-t border-slate-200/80 flex items-center justify-end gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => handleOpenShowcaseModal(slide)}
+                                className="px-2.5 py-1 rounded-lg text-slate-600 hover:text-bubt-navy hover:bg-slate-200 text-xs font-bold transition-colors flex items-center gap-1"
+                              >
+                                <Edit className="w-3.5 h-3.5" />
+                                <span>Edit</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteShowcaseSlide(slide.id)}
+                                className="px-2.5 py-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 text-xs font-bold transition-colors flex items-center gap-1"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                <span>Delete</span>
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                  </div>
+
+                  {(landingSettings.showcase?.slides || []).length === 0 && (
+                    <div className="text-center py-12 border-2 border-dashed border-slate-200 rounded-3xl p-6">
+                      <ImageIcon className="w-10 h-10 text-slate-300 mx-auto mb-2" />
+                      <p className="text-xs font-bold text-slate-700">No showcase slides added yet</p>
+                      <p className="text-[11px] text-slate-500 mt-1">
+                        Click "Add New Slide" to showcase Labs, Campus, or Training Highlights.
+                      </p>
+                    </div>
+                  )}
                 </div>
               </div>
             )}
@@ -5858,6 +6824,503 @@ export default function AdminDashboardPage() {
                 <span>Yes, Permanently Delete</span>
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Team Member Modal */}
+      {isTeamModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs animate-in fade-in overflow-y-auto">
+          <div className="bg-white rounded-3xl p-6 sm:p-7 max-w-xl w-full border border-slate-200 shadow-2xl space-y-4 my-8 animate-in zoom-in-95">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-blue-50 text-bubt-blue flex items-center justify-center">
+                  <Users className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-black text-slate-900">
+                    {editingTeamMemberId ? "টিম সদস্য সম্পাদনা করুন" : "নতুন টিম সদস্য যুক্ত করুন"}
+                  </h3>
+                  <p className="text-[11px] text-slate-500 font-sans">
+                    {editingTeamMemberId ? "Update Team Member Profile & Roles" : "Add Official, Intern, or Certified Trainer"}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsTeamModalOpen(false)}
+                className="p-1.5 rounded-xl hover:bg-slate-100 text-slate-400 hover:text-slate-700"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveTeamMember} className="space-y-4 text-xs">
+              {/* Category selector */}
+              <div>
+                <label className="block font-bold text-slate-700 mb-1.5">ক্যাটাগরি নির্বাচন করুন (Category) *</label>
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    { id: "OFFICIAL", label: "Official", sub: "অফিসিয়াল", color: "blue" },
+                    { id: "INTERN", label: "Intern", sub: "ইন্টার্ন", color: "emerald" },
+                    { id: "TRAINER", label: "Trainer", sub: "ট্রেইনার", color: "amber" },
+                  ].map((cat) => (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setTeamMemberCategory(cat.id as TeamMemberCategory)}
+                      className={`p-2.5 rounded-2xl border text-center transition-all ${
+                        teamMemberCategory === cat.id
+                          ? "bg-bubt-navy text-white border-bubt-navy shadow-sm"
+                          : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+                      }`}
+                    >
+                      <div className="font-black text-xs">{cat.label}</div>
+                      <div className={`text-[10px] ${teamMemberCategory === cat.id ? "text-amber-300" : "text-slate-400"}`}>
+                        {cat.sub}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Name Fields */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">পূর্ণ নাম (English) *</label>
+                  <input
+                    type="text"
+                    required
+                    value={teamMemberName}
+                    onChange={(e) => setTeamMemberName(e.target.value)}
+                    placeholder="e.g. Sudipto Chaki"
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 focus:bg-white focus:outline-none focus:border-bubt-blue font-sans"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">পূর্ণ নাম (বাংলা)</label>
+                  <input
+                    type="text"
+                    value={teamMemberNameBn}
+                    onChange={(e) => setTeamMemberNameBn(e.target.value)}
+                    placeholder="যেমন: সুদীপ্ত চাকি"
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 focus:bg-white focus:outline-none focus:border-bubt-blue font-bangla"
+                  />
+                </div>
+              </div>
+
+              {/* Role Fields */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">পদবী / রোল (English) *</label>
+                  <input
+                    type="text"
+                    required
+                    value={teamMemberRole}
+                    onChange={(e) => setTeamMemberRole(e.target.value)}
+                    placeholder="e.g. Director (Acting) or Web Development Intern"
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 focus:bg-white focus:outline-none focus:border-bubt-blue font-sans"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">পদবী / রোল (বাংলা)</label>
+                  <input
+                    type="text"
+                    value={teamMemberRoleBn}
+                    onChange={(e) => setTeamMemberRoleBn(e.target.value)}
+                    placeholder="যেমন: পরিচালক (ভারপ্রাপ্ত)"
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 focus:bg-white focus:outline-none focus:border-bubt-blue font-bangla"
+                  />
+                </div>
+              </div>
+
+              {/* Department */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">ডিপার্টমেন্ট / প্রতিষ্ঠান (English)</label>
+                  <input
+                    type="text"
+                    value={teamMemberDepartment}
+                    onChange={(e) => setTeamMemberDepartment(e.target.value)}
+                    placeholder="e.g. BUBT TAFE & Dept. of CSE"
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 focus:bg-white focus:outline-none focus:border-bubt-blue font-sans"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">ডিপার্টমেন্ট / প্রতিষ্ঠান (বাংলা)</label>
+                  <input
+                    type="text"
+                    value={teamMemberDepartmentBn}
+                    onChange={(e) => setTeamMemberDepartmentBn(e.target.value)}
+                    placeholder="যেমন: বিইউবিটি টেফ ও সিএসই বিভাগ"
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 focus:bg-white focus:outline-none focus:border-bubt-blue font-bangla"
+                  />
+                </div>
+              </div>
+
+              {/* Photo Image Upload & URL */}
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">প্রোফাইল ছবি (Photo URL বা সরাসরি ফাইল আপলোড)</label>
+                <div className="flex items-center gap-3">
+                  <div className="w-14 h-14 rounded-2xl bg-slate-100 border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center">
+                    {teamMemberImage ? (
+                      <img
+                        src={teamMemberImage}
+                        alt="Preview"
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).src = "/logo.png";
+                        }}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <Users className="w-6 h-6 text-slate-400" />
+                    )}
+                  </div>
+                  <div className="flex-1 space-y-1.5">
+                    <input
+                      type="text"
+                      value={teamMemberImage}
+                      onChange={(e) => setTeamMemberImage(e.target.value)}
+                      placeholder="https://... or /logo.png"
+                      className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2 text-xs focus:bg-white focus:outline-none focus:border-bubt-blue font-mono"
+                    />
+                    <div className="flex items-center gap-2">
+                      <label className="cursor-pointer px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold flex items-center gap-1.5 transition-colors">
+                        <Upload className="w-3.5 h-3.5 text-bubt-blue" />
+                        <span>Upload from device</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0];
+                            if (file) {
+                              try {
+                                const compressed = await compressImage(file, 400, 400);
+                                setTeamMemberImage(compressed);
+                              } catch (err) {
+                                alert("Failed to process image.");
+                              }
+                            }
+                          }}
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setTeamMemberImage("/logo.png")}
+                        className="px-2.5 py-1.5 rounded-lg text-slate-500 hover:bg-slate-100 text-[11px]"
+                      >
+                        Use BUBT Logo
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Contact Information */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">ইমেইল ঠিকানা (Email)</label>
+                  <input
+                    type="email"
+                    value={teamMemberEmail}
+                    onChange={(e) => setTeamMemberEmail(e.target.value)}
+                    placeholder="member@bubt.edu.bd"
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 focus:bg-white focus:outline-none focus:border-bubt-blue font-sans"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">ফোন / মোবাইল (Phone)</label>
+                  <input
+                    type="text"
+                    value={teamMemberPhone}
+                    onChange={(e) => setTeamMemberPhone(e.target.value)}
+                    placeholder="+8801700000000"
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 focus:bg-white focus:outline-none focus:border-bubt-blue font-sans"
+                  />
+                </div>
+              </div>
+
+              {/* Profile URL */}
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">অফিসিয়াল প্রোফাইল বা লিঙ্কডইন লিংক (Profile Link)</label>
+                <input
+                  type="text"
+                  value={teamMemberProfileUrl}
+                  onChange={(e) => setTeamMemberProfileUrl(e.target.value)}
+                  placeholder="https://www.bubt.edu.bd/offices/bubt-tafe or LinkedIn profile"
+                  className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 focus:bg-white focus:outline-none focus:border-bubt-blue font-mono text-xs"
+                />
+              </div>
+
+              {/* Bio / Description */}
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">সংক্ষিপ্ত পরিচিতি / বায়ো (Bio)</label>
+                <textarea
+                  rows={2}
+                  value={teamMemberBio}
+                  onChange={(e) => setTeamMemberBio(e.target.value)}
+                  placeholder="Specialization, expertise, or key responsibilities..."
+                  className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 focus:bg-white focus:outline-none focus:border-bubt-blue font-sans"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setIsTeamModalOpen(false)}
+                  className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2.5 rounded-xl bg-bubt-navy hover:bg-blue-900 text-white font-black text-xs flex items-center gap-1.5 shadow"
+                >
+                  <Save className="w-3.5 h-3.5 text-amber-300" />
+                  <span>{editingTeamMemberId ? "Update Member" : "Add Member"}</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Showcase Slide Modal */}
+      {isShowcaseModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs animate-in fade-in overflow-y-auto">
+          <div className="bg-white rounded-3xl p-6 sm:p-7 max-w-xl w-full border border-slate-200 shadow-2xl space-y-4 my-8 animate-in zoom-in-95">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                  <ImageIcon className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-black text-slate-900">
+                    {editingSlideId ? "শোকেস স্লাইড সম্পাদনা করুন" : "নতুন শোকেস স্লাইড যুক্ত করুন"}
+                  </h3>
+                  <p className="text-[11px] text-slate-500 font-sans">
+                    {editingSlideId ? "Update Slide Details & High-Res Image" : "Add Labs, Campus, or Training Highlights Slide"}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsShowcaseModalOpen(false)}
+                className="p-1.5 rounded-xl hover:bg-slate-100 text-slate-400 hover:text-slate-700"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveShowcaseSlide} className="space-y-4 text-xs">
+              {/* Category selector */}
+              <div>
+                <label className="block font-bold text-slate-700 mb-1.5">ক্যাটাগরি নির্বাচন করুন (Category) *</label>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {[
+                    { id: "LAB", label: "Labs", sub: "কম্পিউটার ল্যাব" },
+                    { id: "CAMPUS", label: "Campus", sub: "ক্যাম্পাস" },
+                    { id: "TRAINING", label: "Training", sub: "ট্রেনিং মুহূর্ত" },
+                    { id: "EVENT", label: "Events", sub: "ইভেন্ট ও সেমিনার" },
+                  ].map((cat) => (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setSlideCategory(cat.id as ShowcaseSlideCategory)}
+                      className={`p-2.5 rounded-2xl border text-center transition-all ${
+                        slideCategory === cat.id
+                          ? "bg-bubt-navy text-white border-bubt-navy shadow-sm"
+                          : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+                      }`}
+                    >
+                      <div className="font-black text-xs">{cat.label}</div>
+                      <div className={`text-[10px] ${slideCategory === cat.id ? "text-amber-300" : "text-slate-400"}`}>
+                        {cat.sub}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Title Fields */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">স্লাইড শিরোনাম (বাংলা) *</label>
+                  <input
+                    type="text"
+                    required
+                    value={slideTitle}
+                    onChange={(e) => setSlideTitle(e.target.value)}
+                    placeholder="যেমন: আধুনিক কম্পিউটার ল্যাব ও প্রোগ্রামিং স্টেশন"
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 focus:bg-white focus:outline-none focus:border-bubt-blue font-bangla font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">স্লাইড শিরোনাম (English)</label>
+                  <input
+                    type="text"
+                    value={slideTitleEn}
+                    onChange={(e) => setSlideTitleEn(e.target.value)}
+                    placeholder="e.g. Advanced Computer & Networking Labs"
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 focus:bg-white focus:outline-none focus:border-bubt-blue font-sans font-bold"
+                  />
+                </div>
+              </div>
+
+              {/* Badge Tag Fields */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">ব্যাজ ট্যাগ (বাংলা)</label>
+                  <input
+                    type="text"
+                    value={slideBadge}
+                    onChange={(e) => setSlideBadge(e.target.value)}
+                    placeholder="যেমন: ল্যাব ২০৩ - মিরপুর ক্যাম্পাস"
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 focus:bg-white focus:outline-none focus:border-bubt-blue font-bangla"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">ব্যাজ ট্যাগ (English)</label>
+                  <input
+                    type="text"
+                    value={slideBadgeEn}
+                    onChange={(e) => setSlideBadgeEn(e.target.value)}
+                    placeholder="e.g. Lab 203 - High Spec Workstations"
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 focus:bg-white focus:outline-none focus:border-bubt-blue font-sans"
+                  />
+                </div>
+              </div>
+
+              {/* Slide Image Upload & URL */}
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">স্লাইড ছবি (Image URL বা সরাসরি আপলোড) *</label>
+                <div className="space-y-2">
+                  <div className="relative aspect-video w-full rounded-2xl bg-slate-900 border border-slate-200 overflow-hidden flex items-center justify-center">
+                    {slideImage ? (
+                      <img
+                        src={slideImage}
+                        alt="Preview"
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).src = "/logo.png";
+                        }}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="text-center text-slate-400 p-4">
+                        <ImageIcon className="w-8 h-8 mx-auto mb-1 opacity-50" />
+                        <span className="text-xs">No image selected</span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      required
+                      value={slideImage}
+                      onChange={(e) => setSlideImage(e.target.value)}
+                      placeholder="https://images.unsplash.com/... or upload image"
+                      className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs focus:bg-white focus:outline-none focus:border-bubt-blue font-mono"
+                    />
+                    <label className="cursor-pointer px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold shrink-0 flex items-center gap-1.5 transition-colors">
+                      <Upload className="w-4 h-4 text-bubt-blue" />
+                      <span>Upload</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (file) {
+                            try {
+                              const compressed = await compressImage(file, 1280, 800);
+                              setSlideImage(compressed);
+                            } catch (err) {
+                              alert("Failed to process image.");
+                            }
+                          }
+                        }}
+                      />
+                    </label>
+                  </div>
+
+                  {/* Preset quick selection */}
+                  <div className="flex items-center gap-2 flex-wrap pt-1">
+                    <span className="text-[11px] text-slate-500 font-bold">Presets:</span>
+                    {[
+                      {
+                        label: "Modern Lab",
+                        url: "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?q=80&w=1200&auto=format&fit=crop",
+                      },
+                      {
+                        label: "Campus Building",
+                        url: "https://images.unsplash.com/photo-1562774053-701939374585?q=80&w=1200&auto=format&fit=crop",
+                      },
+                      {
+                        label: "Coding Bootcamp",
+                        url: "https://images.unsplash.com/photo-1531482615713-2afd69097998?q=80&w=1200&auto=format&fit=crop",
+                      },
+                      {
+                        label: "Seminar / Workshop",
+                        url: "https://images.unsplash.com/photo-1544531585-9847b68c8c86?q=80&w=1200&auto=format&fit=crop",
+                      },
+                    ].map((preset) => (
+                      <button
+                        key={preset.label}
+                        type="button"
+                        onClick={() => setSlideImage(preset.url)}
+                        className="text-[10px] px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold transition-colors"
+                      >
+                        {preset.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Description Fields */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">বর্ণনা (বাংলা) *</label>
+                  <textarea
+                    rows={2}
+                    required
+                    value={slideDescription}
+                    onChange={(e) => setSlideDescription(e.target.value)}
+                    placeholder="হাতে-কলমে কোডিং, নেটওয়ার্কিং ও সফটওয়্যার প্রজেক্টের জন্য সর্বাধুনিক ওয়ার্কস্টেশন..."
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 focus:bg-white focus:outline-none focus:border-bubt-blue font-bangla"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">বর্ণনা (English)</label>
+                  <textarea
+                    rows={2}
+                    value={slideDescriptionEn}
+                    onChange={(e) => setSlideDescriptionEn(e.target.value)}
+                    placeholder="High-speed dual-screen terminals with dedicated server testing rack and high-speed broadband."
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 focus:bg-white focus:outline-none focus:border-bubt-blue font-sans"
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setIsShowcaseModalOpen(false)}
+                  className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2.5 rounded-xl bg-bubt-navy hover:bg-blue-900 text-white font-black text-xs flex items-center gap-1.5 shadow"
+                >
+                  <Save className="w-3.5 h-3.5 text-amber-300" />
+                  <span>{editingSlideId ? "Update Slide" : "Save Slide"}</span>
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

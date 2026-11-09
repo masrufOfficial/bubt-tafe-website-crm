@@ -206,6 +206,41 @@ export interface AboutFacilityItem {
   iconName?: string;
 }
 
+export type TeamMemberCategory = "OFFICIAL" | "INTERN" | "TRAINER";
+
+export interface TeamMemberItem {
+  id: string;
+  name: string;
+  name_bn?: string;
+  role: string;
+  role_bn?: string;
+  category: TeamMemberCategory;
+  department?: string;
+  department_bn?: string;
+  image: string;
+  email?: string;
+  phone?: string;
+  profileUrl?: string;
+  bio?: string;
+  bio_bn?: string;
+  order?: number;
+}
+
+export type ShowcaseSlideCategory = "LAB" | "CAMPUS" | "TRAINING" | "EVENT";
+
+export interface ShowcaseSlideItem {
+  id: string;
+  title: string;
+  title_en?: string;
+  category: ShowcaseSlideCategory;
+  description: string;
+  description_en?: string;
+  image: string;
+  badge?: string;
+  badge_en?: string;
+  order?: number;
+}
+
 export interface LandingPageSettings {
   coverImage: string;
   coverImageCaption?: string;
@@ -235,5 +270,23 @@ export interface LandingPageSettings {
     vision_en?: string;
     stats: { label: string; label_en?: string; value: string; value_en?: string }[];
     facilities: AboutFacilityItem[];
+  };
+  team?: {
+    badge: string;
+    badge_en?: string;
+    title: string;
+    title_en?: string;
+    subtitle: string;
+    subtitle_en?: string;
+    members: TeamMemberItem[];
+  };
+  showcase?: {
+    badge: string;
+    badge_en?: string;
+    title: string;
+    title_en?: string;
+    subtitle: string;
+    subtitle_en?: string;
+    slides: ShowcaseSlideItem[];
   };
 }
