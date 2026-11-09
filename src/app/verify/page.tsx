@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import QRCode from "qrcode";
 import { crmStore } from "../../lib/store";
 import { Certificate } from "../../lib/types";
+import { CERTIFICATE_TEMPLATE_BASE64 } from "../../lib/certificate-template-data";
 import {
   ShieldCheck,
   Search,
@@ -271,14 +272,17 @@ function CertificateVerifyContent() {
       const ctx = canvas.getContext("2d");
       if (!ctx) throw new Error("Could not acquire 2D canvas context");
 
-      // Load certificate template image
+      // Load certificate template image with cache busting & Base64 fallback
       const templateImg = new Image();
       templateImg.crossOrigin = "anonymous";
 
-      await new Promise<void>((resolve, reject) => {
+      await new Promise<void>((resolve) => {
         templateImg.onload = () => resolve();
-        templateImg.onerror = () => reject(new Error("Failed to load certificate template"));
-        templateImg.src = "/e-certificate-template.jpg";
+        templateImg.onerror = () => {
+          templateImg.onerror = () => resolve();
+          templateImg.src = CERTIFICATE_TEMPLATE_BASE64;
+        };
+        templateImg.src = "/e-certificate-template.jpg?v=2026";
       });
 
       // 1. Draw base template background
@@ -1008,18 +1012,30 @@ function CertificateVerifyContent() {
 
                   {/* Responsive Scrollable Container for Mobile */}
                   <div className="overflow-x-auto pb-4 pt-1 rounded-2xl">
-                    <div className="min-w-[680px] max-w-[1024px] mx-auto bg-white rounded-2xl shadow-2xl overflow-hidden border-2 border-slate-300 relative print:shadow-none print:border-none print:w-full print:max-w-full">
+                    <div
+                      className="min-w-[680px] max-w-[1024px] mx-auto bg-white rounded-2xl shadow-2xl overflow-hidden border-2 border-slate-300 relative print:shadow-none print:border-none print:w-full print:max-w-full"
+                      style={{
+                        backgroundImage: "url('/e-certificate-template.jpg?v=2026')",
+                        backgroundSize: "100% 100%",
+                        backgroundPosition: "center",
+                        backgroundRepeat: "no-repeat",
+                      }}
+                    >
                       {/* E-Certificate Graphical Display (Aspect Ratio 1024 / 724 matches template exactly) */}
                       <div className="relative w-full aspect-[1024/724] select-none">
-                        {/* Background Authentic Template */}
+                        {/* Background Authentic Template with instant Base64 fallback & cache-busting */}
                         <img
-                          src="/e-certificate-template.jpg"
+                          src="/e-certificate-template.jpg?v=2026"
                           alt="Official BUBT TAFE Certificate Template"
-                          className="absolute inset-0 w-full h-full object-cover pointer-events-none"
+                          className="absolute inset-0 w-full h-full object-fill pointer-events-none z-0"
+                          onError={(e) => {
+                            e.currentTarget.onerror = null;
+                            e.currentTarget.src = CERTIFICATE_TEMPLATE_BASE64;
+                          }}
                         />
 
                         {/* Dynamic Rendered Content on Top of Template */}
-                        <div className="absolute inset-0 flex flex-col justify-between p-6 sm:p-12 pointer-events-none">
+                        <div className="absolute inset-0 z-10 flex flex-col justify-between p-6 sm:p-12 pointer-events-none">
                           {/* Top Spacer matching BUBT Header in template (~30% height) */}
                           <div className="h-[28%]" />
 
