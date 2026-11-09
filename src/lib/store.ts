@@ -375,8 +375,8 @@ const INITIAL_NOTICES: NoticeItem[] = [
 ];
 
 const INITIAL_LANDING_SETTINGS: LandingPageSettings = {
-  coverImage: "/students-real.jpg",
-  coverImageCaption: "BUBT TAFE ট্রেনিং সেন্টারের শিক্ষার্থী ও প্র্যাকটিক্যাল ল্যাব সেশন",
+  coverImage: "/hero-student.jpg",
+  coverImageCaption: "BUBT TAFE ট্রেনিং সেন্টারের শিক্ষার্থী ও প্র্যাকটিক্যাল ক্যারিয়ার সেশন",
   heroBadge: "স্পেশালাইজড প্রফেশনাল ও ভোকেশনাল স্কিল উইং",
   heroBadge_en: "Specialized Professional & Vocational Training Wing",
   heroTitle1: "কর্মমুখী দক্ষতায় গড়ুন উজ্জ্বল ভবিষ্যৎ",
@@ -863,9 +863,14 @@ interface StoredData {
 
 function mergeLandingSettings(stored?: Partial<LandingPageSettings> | null): LandingPageSettings {
   if (!stored) return INITIAL_LANDING_SETTINGS;
+  const coverImage =
+    !stored.coverImage || stored.coverImage === "/students-real.jpg"
+      ? "/hero-student.jpg"
+      : stored.coverImage;
   return {
     ...INITIAL_LANDING_SETTINGS,
     ...stored,
+    coverImage,
     aboutTrainingCenter: {
       ...INITIAL_LANDING_SETTINGS.aboutTrainingCenter,
       ...(stored.aboutTrainingCenter || {}),

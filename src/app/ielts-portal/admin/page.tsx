@@ -1886,7 +1886,7 @@ export default function AdminPage() {
                           value={newCodeInput}
                           onChange={(e) => setNewCodeInput(e.target.value.toUpperCase())}
                           placeholder="Enter new access passcode"
-                          className="px-3 py-1.5 rounded-xl border border-amber-400 bg-white font-mono font-bold text-xs text-slate-900 uppercase focus:outline-hidden focus:ring-2 focus:ring-amber-500 w-36"
+                          className="px-3 py-1.5 rounded-xl border border-amber-400 bg-white font-mono font-bold text-xs text-slate-900 uppercase focus:outline-none focus:ring-2 focus:ring-amber-500 w-36"
                           autoFocus
                         />
                         <button

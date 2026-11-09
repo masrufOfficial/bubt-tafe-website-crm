@@ -3804,11 +3804,37 @@ export default function AdminDashboardPage() {
                     <span className="text-[11px] text-slate-500">Auto-persisted to landing page</span>
                   </div>
 
-                  {/* Cover Image URL Input */}
+                  {/* Cover Image URL Input + Local File Upload */}
                   <div className="space-y-2">
-                    <label className="text-xs font-bold text-slate-700 block">
-                      Cover Image Source / URL
-                    </label>
+                    <div className="flex items-center justify-between">
+                      <label className="text-xs font-bold text-slate-700 block">
+                        Cover Image Source / URL
+                      </label>
+                      <label className="cursor-pointer text-[11px] font-bold text-blue-600 hover:text-blue-800 flex items-center gap-1 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded-lg border border-blue-200 transition-colors">
+                        <Upload className="w-3.5 h-3.5" />
+                        <span>Upload Custom Image</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) {
+                              const reader = new FileReader();
+                              reader.onload = (event) => {
+                                if (event.target?.result) {
+                                  setLandingSettings({
+                                    ...landingSettings,
+                                    coverImage: event.target.result as string,
+                                  });
+                                }
+                              };
+                              reader.readAsDataURL(file);
+                            }
+                          }}
+                        />
+                      </label>
+                    </div>
                     <input
                       type="text"
                       value={landingSettings.coverImage}
@@ -3819,7 +3845,7 @@ export default function AdminDashboardPage() {
                         })
                       }
                       className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-bubt-blue/30 focus:border-bubt-blue font-mono"
-                      placeholder="/students-real.jpg or https://images..."
+                      placeholder="/hero-student.jpg or https://images..."
                     />
 
                     {/* Fast Image Presets */}
@@ -3830,7 +3856,11 @@ export default function AdminDashboardPage() {
                       <div className="flex flex-wrap gap-2">
                         {[
                           {
-                            label: "Students Group (Default)",
+                            label: "BUBT Student Official - Mishat (Primary)",
+                            url: "/hero-student.jpg",
+                          },
+                          {
+                            label: "Students Group",
                             url: "/students-real.jpg",
                           },
                           {

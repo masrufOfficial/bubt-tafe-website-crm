@@ -649,11 +649,11 @@ export default function PublicLandingPage() {
                 {/* Main Tall Rounded Image Frame */}
                 <div className="relative rounded-[28px] sm:rounded-[32px] overflow-hidden bg-slate-100 border border-slate-200/70 shadow-2xl aspect-[4/4.6]">
                   <img
-                    src={landingSettings.coverImage || "/students-real.jpg"}
+                    src={landingSettings.coverImage || "/hero-student.jpg"}
                     alt="BUBT TAFE Training Center"
-                    className="w-full h-full object-cover object-center"
+                    className="w-full h-full object-cover object-[center_20%]"
                     onError={(e) => {
-                      (e.target as HTMLImageElement).src = "/students-real.jpg";
+                      (e.target as HTMLImageElement).src = "/hero-student.jpg";
                     }}
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-slate-950/10 to-transparent pointer-events-none" />

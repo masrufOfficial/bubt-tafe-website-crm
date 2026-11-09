@@ -305,6 +305,17 @@ function ApplyFormContent() {
               </Link>
 
               <Link
+                href="/#bubt-admission"
+                className="group flex items-center px-3 py-2 rounded-xl text-indigo-700 hover:bg-indigo-600 hover:text-white hover:shadow-xs transition-all duration-300 font-bold"
+                title={lang === "BN" ? "BUBT ডিগ্রি ভর্তি" : "BUBT Degree Admission"}
+              >
+                <GraduationCap className="w-4 h-4 shrink-0 transition-transform group-hover:scale-110" />
+                <span className="max-w-0 overflow-hidden opacity-0 group-hover:max-w-[180px] group-hover:opacity-100 group-hover:ml-2 transition-all duration-300 text-xs font-bold whitespace-nowrap">
+                  {lang === "BN" ? "BUBT ডিগ্রি ভর্তি" : "BUBT Degree Admission"}
+                </span>
+              </Link>
+
+              <Link
                 href="/#about"
                 className="group flex items-center px-3 py-2 rounded-xl text-slate-600 hover:text-blue-600 hover:bg-white hover:shadow-xs transition-all duration-300"
                 title={lang === "BN" ? "ট্রেনিং সেন্টার পরিচিতি" : "About Center"}
@@ -474,6 +485,17 @@ function ApplyFormContent() {
                   <span>{lang === "BN" ? "কোর্স ও ব্যাচসমূহ" : "Courses & Batches"}</span>
                 </span>
                 <ChevronRight className="w-4 h-4 text-slate-400" />
+              </Link>
+              <Link
+                href="/#bubt-admission"
+                onClick={() => setMobileMenuOpen(false)}
+                className="p-2.5 rounded-xl hover:bg-indigo-50 text-indigo-700 flex items-center justify-between font-bold"
+              >
+                <span className="flex items-center gap-2.5">
+                  <GraduationCap className="w-4 h-4 text-indigo-600" />
+                  <span>{lang === "BN" ? "BUBT ডিগ্রি ভর্তি (Undergrad/Grad)" : "BUBT Degree Admission"}</span>
+                </span>
+                <ChevronRight className="w-4 h-4 text-indigo-400" />
               </Link>
               <Link
                 href="/#about"
