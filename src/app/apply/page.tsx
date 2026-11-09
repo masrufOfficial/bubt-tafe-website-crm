@@ -35,6 +35,8 @@ import {
   ChevronRight,
   Home,
   ExternalLink,
+  Users,
+  Image as ImageIcon,
 } from "lucide-react";
 
 function ApplyFormContent() {
@@ -261,7 +263,7 @@ function ApplyFormContent() {
                 alt="BUBT TAFE Logo"
                 className="w-9 h-9 sm:w-12 sm:h-12 object-contain group-hover:scale-105 transition-transform drop-shadow-xs shrink-0"
               />
-              <div className="flex flex-col">
+              <div className="flex flex-col shrink-0">
                 <div className="flex items-baseline gap-1 sm:gap-1.5">
                   <span className="font-black text-base sm:text-2xl text-slate-950 tracking-tight leading-none whitespace-nowrap">
                     BUBT
@@ -279,7 +281,7 @@ function ApplyFormContent() {
             </Link>
 
             {/* Desktop Navigation Links — Expandable Animated Icon Dock (Matches Home Page) */}
-            <nav className="hidden lg:flex items-center gap-2 p-1.5 rounded-2xl bg-slate-100/80 border border-slate-200/70 font-bangla">
+            <nav className="hidden lg:flex items-center gap-1.5 xl:gap-2 p-1.5 rounded-2xl bg-slate-100/80 border border-slate-200/70 font-bangla shrink-0">
               <Link
                 href="/"
                 className="group flex items-center px-3 py-2 rounded-xl text-slate-600 hover:text-blue-600 hover:bg-white hover:shadow-xs transition-all duration-300"
@@ -310,6 +312,28 @@ function ApplyFormContent() {
                 <Building2 className="w-4 h-4 shrink-0 transition-transform group-hover:scale-110" />
                 <span className="max-w-0 overflow-hidden opacity-0 group-hover:max-w-[160px] group-hover:opacity-100 group-hover:ml-2 transition-all duration-300 text-xs font-bold whitespace-nowrap">
                   {lang === "BN" ? "ট্রেনিং সেন্টার পরিচিতি" : "About Center"}
+                </span>
+              </Link>
+
+              <Link
+                href="/#showcase"
+                className="group flex items-center px-3 py-2 rounded-xl text-slate-600 hover:text-blue-600 hover:bg-white hover:shadow-xs transition-all duration-300"
+                title={lang === "BN" ? "ল্যাব ও ক্যাম্পাস শোকেস" : "Labs & Campus Showcase"}
+              >
+                <ImageIcon className="w-4 h-4 shrink-0 transition-transform group-hover:scale-110" />
+                <span className="max-w-0 overflow-hidden opacity-0 group-hover:max-w-[160px] group-hover:opacity-100 group-hover:ml-2 transition-all duration-300 text-xs font-bold whitespace-nowrap">
+                  {lang === "BN" ? "ল্যাব ও ক্যাম্পাস" : "Labs & Campus"}
+                </span>
+              </Link>
+
+              <Link
+                href="/team"
+                className="group flex items-center px-3 py-2 rounded-xl text-slate-600 hover:text-blue-600 hover:bg-white hover:shadow-xs transition-all duration-300"
+                title={lang === "BN" ? "আমাদের টিম" : "Our Team"}
+              >
+                <Users className="w-4 h-4 shrink-0 transition-transform group-hover:scale-110" />
+                <span className="max-w-0 overflow-hidden opacity-0 group-hover:max-w-[160px] group-hover:opacity-100 group-hover:ml-2 transition-all duration-300 text-xs font-bold whitespace-nowrap">
+                  {lang === "BN" ? "আমাদের টিম" : "Our Team"}
                 </span>
               </Link>
 
@@ -459,6 +483,28 @@ function ApplyFormContent() {
                 <span className="flex items-center gap-2.5">
                   <Building2 className="w-4 h-4 text-blue-600" />
                   <span>{lang === "BN" ? "ট্রেনিং সেন্টার পরিচিতি" : "About Training Center"}</span>
+                </span>
+                <ChevronRight className="w-4 h-4 text-slate-400" />
+              </Link>
+              <Link
+                href="/#showcase"
+                onClick={() => setMobileMenuOpen(false)}
+                className="p-2.5 rounded-xl hover:bg-slate-50 flex items-center justify-between"
+              >
+                <span className="flex items-center gap-2.5">
+                  <ImageIcon className="w-4 h-4 text-blue-600" />
+                  <span>{lang === "BN" ? "ল্যাব ও ক্যাম্পাস শোকেস" : "Labs & Campus Showcase"}</span>
+                </span>
+                <ChevronRight className="w-4 h-4 text-slate-400" />
+              </Link>
+              <Link
+                href="/team"
+                onClick={() => setMobileMenuOpen(false)}
+                className="p-2.5 rounded-xl hover:bg-slate-50 flex items-center justify-between"
+              >
+                <span className="flex items-center gap-2.5">
+                  <Users className="w-4 h-4 text-blue-600" />
+                  <span>{lang === "BN" ? "আমাদের টিম (সকল সদস্য)" : "Our Team (All Members)"}</span>
                 </span>
                 <ChevronRight className="w-4 h-4 text-slate-400" />
               </Link>

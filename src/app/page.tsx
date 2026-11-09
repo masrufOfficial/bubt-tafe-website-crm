@@ -251,14 +251,14 @@ export default function PublicLandingPage() {
       <header className="w-full sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-2xs">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-14 sm:h-20 gap-2">
-            {/* Logo & Brand (Clean Minimalist without boxed badge) */}
-            <Link href="/" className="flex items-center gap-2 sm:gap-3 min-w-0 group">
+            {/* Logo & Brand (Clean Minimalist without boxed badge - shrink-0 prevents overlapping) */}
+            <Link href="/" className="flex items-center gap-2 sm:gap-3 shrink-0 group">
               <img
                 src="/logo.png"
                 alt="BUBT TAFE Logo"
                 className="w-9 h-9 sm:w-12 sm:h-12 object-contain group-hover:scale-105 transition-transform drop-shadow-xs shrink-0"
               />
-              <div className="flex flex-col min-w-0">
+              <div className="flex flex-col shrink-0">
                 <div className="flex items-baseline gap-1 sm:gap-1.5">
                   <span className="font-black text-base sm:text-2xl text-slate-950 tracking-tight leading-none whitespace-nowrap">
                     BUBT
@@ -274,7 +274,7 @@ export default function PublicLandingPage() {
             </Link>
 
             {/* Desktop Navigation Links — Expandable Icon Dock (Icon visible, text expands on hover) */}
-            <nav className="hidden lg:flex items-center gap-2 p-1.5 rounded-2xl bg-slate-100/80 border border-slate-200/70 font-bangla">
+            <nav className="hidden lg:flex items-center gap-1.5 xl:gap-2 p-1.5 rounded-2xl bg-slate-100/80 border border-slate-200/70 font-bangla shrink-0">
               <a
                 href="#courses"
                 className="group flex items-center px-3 py-2 rounded-xl text-slate-600 hover:text-blue-600 hover:bg-white hover:shadow-xs transition-all duration-300"
@@ -1242,101 +1242,121 @@ export default function PublicLandingPage() {
 
           {/* Members Cards Grid */}
           {filteredMembers.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-              {filteredMembers.map((member) => {
-                const badgeColor =
-                  member.category === "OFFICIAL"
-                    ? "bg-blue-50 text-blue-700 border-blue-200"
-                    : member.category === "INTERN"
-                    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                    : "bg-amber-50 text-amber-800 border-amber-200";
+            <div className="space-y-8">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                {filteredMembers.slice(0, 8).map((member) => {
+                  const badgeColor =
+                    member.category === "OFFICIAL"
+                      ? "bg-blue-50 text-blue-700 border-blue-200"
+                      : member.category === "INTERN"
+                      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                      : "bg-amber-50 text-amber-800 border-amber-200";
 
-                const categoryLabel =
-                  member.category === "OFFICIAL"
-                    ? (lang === "BN" ? "অফিসিয়াল" : "Official")
-                    : member.category === "INTERN"
-                    ? (lang === "BN" ? "ইন্টার্ন" : "Intern")
-                    : (lang === "BN" ? "ট্রেইনার" : "Trainer");
+                  const categoryLabel =
+                    member.category === "OFFICIAL"
+                      ? (lang === "BN" ? "অফিসিয়াল" : "Official")
+                      : member.category === "INTERN"
+                      ? (lang === "BN" ? "ইন্টার্ন" : "Intern")
+                      : (lang === "BN" ? "ট্রেইনার" : "Trainer");
 
-                const displayName = lang === "BN" ? (member.name_bn || member.name) : (member.name || member.name_bn);
-                const displayRole = lang === "BN" ? (member.role_bn || member.role) : (member.role || member.role_bn);
-                const displayDept = lang === "BN" ? (member.department_bn || member.department) : (member.department || member.department_bn);
-                const displayBio = lang === "BN" ? (member.bio_bn || member.bio) : (member.bio || member.bio_bn);
+                  const displayName = lang === "BN" ? (member.name_bn || member.name) : (member.name || member.name_bn);
+                  const displayRole = lang === "BN" ? (member.role_bn || member.role) : (member.role || member.role_bn);
+                  const displayDept = lang === "BN" ? (member.department_bn || member.department) : (member.department || member.department_bn);
+                  const displayBio = lang === "BN" ? (member.bio_bn || member.bio) : (member.bio || member.bio_bn);
 
-                return (
-                  <div
-                    key={member.id}
-                    className="bg-white rounded-2xl border border-slate-200/90 hover:border-blue-300 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col overflow-hidden group hover:-translate-y-1"
-                  >
-                    {/* Top Image Banner */}
-                    <div className="relative aspect-[4/3] w-full bg-slate-100 overflow-hidden">
-                      <img
-                        src={member.image || "/logo.png"}
-                        alt={displayName}
-                        className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
-                        onError={(e) => {
-                          (e.currentTarget as HTMLImageElement).src = "/logo.png";
-                        }}
-                      />
-                      <div className="absolute top-3 left-3">
-                        <span className={`px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider border shadow-xs backdrop-blur-md ${badgeColor}`}>
-                          {categoryLabel}
-                        </span>
+                  return (
+                    <div
+                      key={member.id}
+                      className="bg-white rounded-2xl border border-slate-200/90 hover:border-blue-300 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col overflow-hidden group hover:-translate-y-1"
+                    >
+                      {/* Top Image Banner */}
+                      <div className="relative aspect-[4/3] w-full bg-slate-100 overflow-hidden">
+                        <img
+                          src={member.image || "/logo.png"}
+                          alt={displayName}
+                          className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
+                          onError={(e) => {
+                            (e.currentTarget as HTMLImageElement).src = "/logo.png";
+                          }}
+                        />
+                        <div className="absolute top-3 left-3">
+                          <span className={`px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider border shadow-xs backdrop-blur-md ${badgeColor}`}>
+                            {categoryLabel}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Card Body */}
+                      <div className="p-5 flex-1 flex flex-col justify-between space-y-4 font-bangla">
+                        <div className="space-y-1.5">
+                          <h3 className="font-extrabold text-base text-slate-900 group-hover:text-blue-600 transition-colors line-clamp-1">
+                            {displayName}
+                          </h3>
+                          <p className="text-xs font-semibold text-blue-600 line-clamp-2">
+                            {displayRole}
+                          </p>
+                          {displayDept && (
+                            <p className="text-[11px] text-slate-500 font-medium line-clamp-1">
+                              {displayDept}
+                            </p>
+                          )}
+                          {displayBio && (
+                            <p className="text-xs text-slate-600 leading-relaxed pt-1 line-clamp-3">
+                              {displayBio}
+                            </p>
+                          )}
+                        </div>
+
+                        {/* Card Footer Actions */}
+                        <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 min-w-0">
+                          {member.email ? (
+                            <a
+                              href={`mailto:${member.email}`}
+                              className="inline-flex items-center gap-1.5 text-xs text-slate-600 hover:text-blue-600 transition-colors min-w-0 flex-1"
+                              title={member.email}
+                            >
+                              <Mail className="w-3.5 h-3.5 text-blue-500 shrink-0" />
+                              <span className="truncate text-[11px] font-mono">{member.email}</span>
+                            </a>
+                          ) : (
+                            <span className="text-[11px] text-slate-400 italic">BUBT TAFE Team</span>
+                          )}
+
+                          {member.profileUrl && (
+                            <a
+                              href={member.profileUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="p-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-600 hover:text-blue-600 transition-all shrink-0"
+                              title={member.category === "OFFICIAL" ? "View BUBT Profile" : "View Announcement"}
+                            >
+                              <ExternalLink className="w-3.5 h-3.5" />
+                            </a>
+                          )}
+                        </div>
                       </div>
                     </div>
+                  );
+                })}
+              </div>
 
-                    {/* Card Body */}
-                    <div className="p-5 flex-1 flex flex-col justify-between space-y-4 font-bangla">
-                      <div className="space-y-1.5">
-                        <h3 className="font-extrabold text-base text-slate-900 group-hover:text-blue-600 transition-colors line-clamp-1">
-                          {displayName}
-                        </h3>
-                        <p className="text-xs font-semibold text-blue-600 line-clamp-2">
-                          {displayRole}
-                        </p>
-                        {displayDept && (
-                          <p className="text-[11px] text-slate-500 font-medium line-clamp-1">
-                            {displayDept}
-                          </p>
-                        )}
-                        {displayBio && (
-                          <p className="text-xs text-slate-600 leading-relaxed pt-1 line-clamp-3">
-                            {displayBio}
-                          </p>
-                        )}
-                      </div>
-
-                      {/* Card Footer Actions */}
-                      <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 min-w-0">
-                        {member.email ? (
-                          <a
-                            href={`mailto:${member.email}`}
-                            className="inline-flex items-center gap-1.5 text-xs text-slate-600 hover:text-blue-600 transition-colors min-w-0 flex-1"
-                            title={member.email}
-                          >
-                            <Mail className="w-3.5 h-3.5 text-blue-500 shrink-0" />
-                            <span className="truncate text-[11px] font-mono">{member.email}</span>
-                          </a>
-                        ) : (
-                          <span className="text-[11px] text-slate-400 italic">BUBT TAFE Team</span>
-                        )}
-
-                        {member.profileUrl && (
-                          <a
-                            href={member.profileUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="p-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-600 hover:text-blue-600 transition-all shrink-0"
-                            title={member.category === "OFFICIAL" ? "View BUBT Profile" : "View Announcement"}
-                          >
-                            <ExternalLink className="w-3.5 h-3.5" />
-                          </a>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
+              {/* Show More Button linking to the complete /team page */}
+              <div className="pt-4 text-center font-bangla">
+                <Link
+                  href="/team"
+                  className="inline-flex items-center gap-3 px-8 py-3.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs sm:text-sm shadow-md shadow-blue-600/20 hover:shadow-xl hover:shadow-blue-600/30 transition-all duration-300 group cursor-pointer"
+                >
+                  <span>
+                    {lang === "BN"
+                      ? "সকল টিম সদস্য ও পূর্ণাঙ্গ বিবরণ দেখুন (Show More)"
+                      : "View All Team Members & Full Profiles (Show More)"}
+                  </span>
+                  <span className="px-2.5 py-0.5 rounded-full bg-white/20 text-white text-xs font-mono font-bold">
+                    {rawMembers.length}
+                  </span>
+                  <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+                </Link>
+              </div>
             </div>
           ) : (
             <div className="text-center py-16 bg-slate-50 rounded-2xl border border-slate-200 text-slate-500 space-y-2">
