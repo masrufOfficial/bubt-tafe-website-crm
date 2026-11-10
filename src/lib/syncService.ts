@@ -33,7 +33,10 @@ export function ensureUUID(val?: string | null): string {
 
 class GlobalSyncService {
   private broadcastChannel: BroadcastChannel | null = null;
-  private isSubscribed: boolean = false;
+  private subscriberCount: number = 0;
+  private activeFetchPromise: Promise<void> | null = null;
+  private lastFetchedAt: number = 0;
+  private hasWindowListeners: boolean = false;
   private activeSessions: Record<string, string> = {};
 
   constructor() {
@@ -112,9 +115,11 @@ class GlobalSyncService {
         this.broadcastChannel = new BroadcastChannel("bubt_tafe_realtime");
         this.broadcastChannel.onmessage = (event) => {
           if (event.data?.type === "LANDING_SETTINGS_UPDATED") {
-            crmStore.updateLandingSettings(event.data.payload);
+            crmStore.setLandingSettingsFromSync(event.data.payload);
           } else if (event.data?.type === "NOTICES_UPDATED") {
             crmStore.setNoticesFromSync(event.data.payload);
+          } else if (event.data?.type === "COURSES_UPDATED") {
+            crmStore.setCoursesFromSync(event.data.payload);
           }
         };
       } catch (e) {
@@ -128,7 +133,8 @@ class GlobalSyncService {
     try {
       const res = await fetch("/api/db", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "Cache-Control": "no-cache" },
+        cache: "no-store",
         body: JSON.stringify({ action, payload }),
       });
       return await res.json();
@@ -138,76 +144,103 @@ class GlobalSyncService {
   }
 
   public initRealtimeListeners(): (() => void) | undefined {
-    if (typeof window === "undefined" || this.isSubscribed) return undefined;
-    this.isSubscribed = true;
+    if (typeof window === "undefined") return undefined;
+    this.subscriberCount += 1;
 
-    this.fetchAllCloudData();
+    if (!this.hasWindowListeners) {
+      this.hasWindowListeners = true;
+      window.addEventListener("focus", () => {
+        if (Date.now() - this.lastFetchedAt > 5000) {
+          void this.fetchAllCloudData();
+        }
+      });
+    }
+
+    if (Date.now() - this.lastFetchedAt > 1500) {
+      void this.fetchAllCloudData();
+    }
+
     return () => {
-      this.isSubscribed = false;
+      this.subscriberCount = Math.max(0, this.subscriberCount - 1);
     };
   }
 
   // Hydrate entire CRM from PostgreSQL backend
-  public async fetchAllCloudData() {
+  public async fetchAllCloudData(): Promise<void> {
     if (typeof window === "undefined") return;
-    try {
-      const res = await fetch("/api/db?table=all");
-      if (!res.ok) {
-        await this.fetchServerApiData();
-        return;
-      }
-      const data = await res.json();
-      if (!data.configured) {
-        await this.fetchServerApiData();
-        return;
-      }
+    if (this.activeFetchPromise) {
+      return this.activeFetchPromise;
+    }
 
-      if (data.landingSettings) {
-        crmStore.updateLandingSettings(data.landingSettings);
-      }
-      if (data.notices && data.notices.length > 0) {
-        crmStore.setNoticesFromSync(data.notices);
-      }
-      if (data.users && data.users.length > 0) {
-        const formattedUsers: User[] = data.users.map((d: any) => ({
-          id: d.id,
-          name: d.name,
-          email: d.email,
-          role: d.role,
-          department: d.department,
-          phone: d.phone,
-          pin: d.pin !== null && d.pin !== undefined ? String(d.pin) : "",
-          avatar: d.avatar || "/logo.png",
-          joinedDate: d.joined_date,
-          isActive: d.is_active !== false,
-          position: d.position || undefined,
-          internCertificateId: d.intern_certificate_id || undefined,
-          contribution: d.contribution || undefined,
-          startingDate: d.starting_date || undefined,
-          endingDate: d.ending_date || undefined,
-        }));
-        crmStore.setUsersFromSync(formattedUsers);
-      }
-      if (data.courses && data.courses.length > 0) {
-        const formattedCourses: Course[] = data.courses.map((d: any) => ({
-          id: d.id,
-          code: d.code,
-          title: d.title,
-          category: d.category as any,
-          description: "",
-          duration: d.duration,
-          totalHours: "",
-          fees: Number(d.fees),
-          discountFee: Number(d.fees) * 0.9,
-          schedule: d.schedule || "",
-          seats: d.seats,
-          enrolledCount: d.enrolled_count || 0,
-          isActive: d.is_active !== false,
-          trainerName: d.instructor || "",
-          syllabus: [],
-        }));
-        crmStore.setCoursesFromSync(formattedCourses);
-      }
+    this.activeFetchPromise = (async () => {
+      try {
+        const res = await fetch(`/api/db?table=all&_t=${Date.now()}`, {
+          cache: "no-store",
+          headers: {
+            "Cache-Control": "no-cache, no-store, must-revalidate",
+            Pragma: "no-cache",
+          },
+        });
+        if (!res.ok) {
+          await this.fetchServerApiData();
+          return;
+        }
+        const data = await res.json();
+        if (!data.configured) {
+          await this.fetchServerApiData();
+          return;
+        }
+
+        this.lastFetchedAt = Date.now();
+
+        if (data.landingSettings) {
+          crmStore.setLandingSettingsFromSync(data.landingSettings);
+        }
+        if (data.notices && data.notices.length > 0) {
+          crmStore.setNoticesFromSync(data.notices);
+        }
+        if (data.users && data.users.length > 0) {
+          const formattedUsers: User[] = data.users.map((d: any) => ({
+            id: d.id,
+            name: d.name,
+            email: d.email,
+            role: d.role,
+            department: d.department,
+            phone: d.phone,
+            pin: d.pin !== null && d.pin !== undefined ? String(d.pin) : "",
+            avatar: d.avatar || "/logo.png",
+            joinedDate: d.joined_date,
+            isActive: d.is_active !== false,
+            position: d.position || undefined,
+            internCertificateId: d.intern_certificate_id || undefined,
+            contribution: d.contribution || undefined,
+            startingDate: d.starting_date || undefined,
+            endingDate: d.ending_date || undefined,
+          }));
+          crmStore.setUsersFromSync(formattedUsers);
+        }
+        if (Array.isArray(data.coursesCatalog) && data.coursesCatalog.length > 0) {
+          crmStore.setCoursesFromSync(data.coursesCatalog);
+        } else if (data.courses && data.courses.length > 0) {
+          const formattedCourses: Course[] = data.courses.map((d: any) => ({
+            id: d.id,
+            code: d.code,
+            title: d.title,
+            category: d.category as any,
+            description: d.description || "",
+            duration: d.duration,
+            totalHours: d.total_hours || d.totalHours || "",
+            fees: Number(d.fees),
+            discountFee: d.discount_fee !== undefined && d.discount_fee !== null ? Number(d.discount_fee) : Number(d.fees) * 0.9,
+            schedule: d.schedule || "",
+            seats: d.seats,
+            enrolledCount: d.enrolled_count || 0,
+            isActive: d.is_active !== false,
+            trainerName: d.instructor || "",
+            syllabus: Array.isArray(d.syllabus) ? d.syllabus : [],
+          }));
+          crmStore.setCoursesFromSync(formattedCourses);
+        }
       if (data.applications && data.applications.length > 0) {
         const formattedApps: StudentApplication[] = data.applications.map((d: any) => ({
           id: d.id,
@@ -371,7 +404,12 @@ class GlobalSyncService {
       }
     } catch (e) {
       await this.fetchServerApiData();
+    } finally {
+      this.activeFetchPromise = null;
     }
+    })();
+
+    return this.activeFetchPromise;
   }
 
   public async fetchCloudApplications() {
@@ -533,6 +571,12 @@ class GlobalSyncService {
   }
 
   public async syncCourseToCloud(course: Course) {
+    if (this.broadcastChannel) {
+      this.broadcastChannel.postMessage({
+        type: "COURSES_UPDATED",
+        payload: crmStore.courses,
+      });
+    }
     const payload: any = {
       code: course.code.trim().toUpperCase(),
       title: course.title,
@@ -544,6 +588,11 @@ class GlobalSyncService {
       enrolled_count: Number(course.enrolledCount) || 0,
       is_active: course.isActive !== false,
       instructor: course.trainerName || null,
+      description: course.description || "",
+      total_hours: course.totalHours || "",
+      discount_fee: course.discountFee !== undefined ? Number(course.discountFee) : Number(course.fees) * 0.9,
+      syllabus: course.syllabus || [],
+      coursesCatalog: crmStore.courses,
     };
     if (course.id && UUID_REGEX.test(course.id)) {
       payload.id = course.id;
@@ -552,7 +601,17 @@ class GlobalSyncService {
   }
 
   public async deleteCloudCourse(courseId: string) {
-    await this.postDbAction("DELETE_COURSE", { id: ensureUUID(courseId) });
+    if (this.broadcastChannel) {
+      this.broadcastChannel.postMessage({
+        type: "COURSES_UPDATED",
+        payload: crmStore.courses,
+      });
+    }
+    await this.postDbAction("DELETE_COURSE", {
+      id: ensureUUID(courseId),
+      rawId: courseId,
+      coursesCatalog: crmStore.courses,
+    });
   }
 
   public async syncNoticeToCloud(notice: NoticeItem) {
@@ -765,11 +824,11 @@ class GlobalSyncService {
 
   private async fetchServerApiData() {
     try {
-      const res = await fetch("/api/cms");
+      const res = await fetch(`/api/cms?_t=${Date.now()}`, { cache: "no-store" });
       if (res.ok) {
         const json = await res.json();
         if (json.landingSettings) {
-          crmStore.updateLandingSettings(json.landingSettings);
+          crmStore.setLandingSettingsFromSync(json.landingSettings);
         }
         if (json.notices && json.notices.length > 0) {
           crmStore.setNoticesFromSync(json.notices);

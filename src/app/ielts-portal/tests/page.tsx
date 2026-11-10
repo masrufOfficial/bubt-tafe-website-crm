@@ -88,8 +88,13 @@ function TestsArchiveContent() {
   const [isChecking, setIsChecking] = useState(false);
 
   useEffect(() => {
-    setMockTests(getMockTests());
-    setCurrentCandidate(getCurrentCandidate());
+    const syncState = () => {
+      setMockTests(getMockTests());
+      setCurrentCandidate(getCurrentCandidate());
+    };
+    syncState();
+    window.addEventListener('bubt_ielts_synced', syncState);
+    return () => window.removeEventListener('bubt_ielts_synced', syncState);
   }, []);
 
   useEffect(() => {
@@ -168,7 +173,10 @@ function TestsArchiveContent() {
 
   // Filter tests logic
   const filteredTests = mockTests.filter((test) => {
-    if (selectedVolumeFilter === 'c20-21') {
+    const isLocked = Boolean(test.isLocked || test.tier === 'locked');
+    if (selectedVolumeFilter === 'free') {
+      if (isLocked) return false;
+    } else if (selectedVolumeFilter === 'c20-21') {
       if (!test.id.startsWith('cambridge-20') && !test.id.startsWith('cambridge-21')) return false;
     } else if (selectedVolumeFilter === 'c18-19') {
       if (!test.id.startsWith('cambridge-18') && !test.id.startsWith('cambridge-19')) return false;
@@ -592,6 +600,7 @@ function TestsArchiveContent() {
               <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs font-medium w-full md:w-auto">
                 {[
                   { id: 'all', label: `All Tests (${mockTests.length})` },
+                  { id: 'free', label: 'Open Practice' },
                   { id: 'c20-21', label: 'Cambridge 20–21 (Latest)' },
                   { id: 'c18-19', label: 'Cambridge 18–19' },
                   { id: 'c14-17', label: 'Cambridge 14–17' },

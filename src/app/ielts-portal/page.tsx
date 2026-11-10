@@ -80,6 +80,12 @@ export default function StudentHomePage() {
     setCurrentCandidate(activeCand);
 
     if (typeof window !== 'undefined') {
+      const handleSync = () => {
+        setCandidates(getCandidates());
+        setAttempts(getTestAttempts());
+      };
+      window.addEventListener('bubt_ielts_synced', handleSync);
+
       const savedExamRaw = sessionStorage.getItem('bubt_ielts_active_exam_state');
       if (savedExamRaw && activeCand) {
         try {
@@ -94,7 +100,7 @@ export default function StudentHomePage() {
             setTask1Text(parsedExam.task1Text || '');
             setTask2Text(parsedExam.task2Text || '');
             setIsExamActive(true);
-            return;
+            return () => window.removeEventListener('bubt_ielts_synced', handleSync);
           }
         } catch {
           // ignore malformed state
@@ -121,6 +127,8 @@ export default function StudentHomePage() {
           }
         }
       }
+
+      return () => window.removeEventListener('bubt_ielts_synced', handleSync);
     }
   }, []);
 
@@ -407,6 +415,7 @@ export default function StudentHomePage() {
               <ListeningSection
                 questions={activeTest.listeningQuestions}
                 audioScripts={activeTest.listeningAudioScripts}
+                audioUrls={activeTest.listeningAudioUrls}
                 answers={listeningAnswers}
                 onAnswerChange={(id, val) =>
                   setListeningAnswers((prev) => ({ ...prev, [id]: val }))

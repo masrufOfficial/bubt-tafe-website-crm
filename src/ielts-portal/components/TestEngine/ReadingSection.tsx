@@ -38,7 +38,8 @@ export const ReadingSection: React.FC<ReadingSectionProps> = ({
   };
 
   const currentPassage = allPassages[activePassageIdx] || allPassages[0];
-  const totalAnswered = Object.keys(answers).filter((k) => k.startsWith('r') && answers[k]?.trim().length > 0).length;
+  const allReadingQuestions = allPassages.flatMap((p) => p.questions || []);
+  const totalAnswered = allReadingQuestions.filter((q) => (answers[q.id] || '').trim().length > 0).length;
 
   return (
     <div className="space-y-4">

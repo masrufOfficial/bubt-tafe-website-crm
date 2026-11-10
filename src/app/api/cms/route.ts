@@ -3,6 +3,12 @@ import { isPostgresConfigured, queryDb } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
+const NO_CACHE_HEADERS = {
+  "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate",
+  Pragma: "no-cache",
+  Expires: "0",
+};
+
 // In-memory server-side cache for local/serverless session
 let serverLandingSettings: any = null;
 let serverNotices: any[] = [];
@@ -17,21 +23,34 @@ export async function GET() {
         "SELECT * FROM public.notices ORDER BY is_pinned DESC, created_at DESC"
       );
 
-      return NextResponse.json({
-        landingSettings: settingsRes.rows[0]?.data || serverLandingSettings,
-        notices: noticesRes.rows || serverNotices,
-        source: "postgresql",
-      });
+      if (settingsRes.rows[0]?.data) {
+        serverLandingSettings = settingsRes.rows[0].data;
+      }
+      if (noticesRes.rows?.length) {
+        serverNotices = noticesRes.rows;
+      }
+
+      return NextResponse.json(
+        {
+          landingSettings: settingsRes.rows[0]?.data || serverLandingSettings,
+          notices: noticesRes.rows || serverNotices,
+          source: "postgresql",
+        },
+        { headers: NO_CACHE_HEADERS }
+      );
     } catch (e) {
       console.warn("PostgreSQL API error, serving fallback", e);
     }
   }
 
-  return NextResponse.json({
-    landingSettings: serverLandingSettings,
-    notices: serverNotices,
-    source: "server_memory",
-  });
+  return NextResponse.json(
+    {
+      landingSettings: serverLandingSettings,
+      notices: serverNotices,
+      source: "server_memory",
+    },
+    { headers: NO_CACHE_HEADERS }
+  );
 }
 
 export async function POST(req: Request) {

@@ -1,23 +1,323 @@
 import { NextResponse } from "next/server";
+import fs from "fs";
+import path from "path";
 import { isPostgresConfigured, queryDb } from "@/lib/db";
+import {
+  INITIAL_MOCK_TESTS,
+  INITIAL_CANDIDATES,
+  INITIAL_TEST_ATTEMPTS,
+} from "@/ielts-portal/lib/mock-data";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(req: Request) {
-  if (!isPostgresConfigured) {
-    return NextResponse.json({
-      configured: false,
-      message: "PostgreSQL DATABASE_URL is not configured in .env.local",
+const NO_CACHE_HEADERS = {
+  "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate",
+  Pragma: "no-cache",
+  Expires: "0",
+};
+
+const IELTS_DB_FILE = path.join(process.cwd(), "data", "ielts-portal-db.json");
+
+interface LocalIeltsStore {
+  mockTests: any[];
+  portalConfig: { unlockCode: string };
+  candidates: any[];
+  attempts: any[];
+  explicitlyCleared?: boolean;
+  updatedAt: string;
+}
+
+const IELTS_SCHEMA_VERSION = "v6_cambridge_33_plus_neural_audio";
+
+function mergeWithInitialMockTests(existing: any[] | null | undefined, markAsCurrentSchema = false): any[] {
+  const map = new Map<string, any>();
+  if (Array.isArray(existing)) {
+    existing.forEach((t) => {
+      if (t && t.id) {
+        map.set(t.id, markAsCurrentSchema ? { ...t, schemaVersion: IELTS_SCHEMA_VERSION } : t);
+      }
     });
   }
+  INITIAL_MOCK_TESTS.forEach((initTest) => {
+    const prev = map.get(initTest.id);
+    if (!prev || prev.schemaVersion !== IELTS_SCHEMA_VERSION) {
+      map.set(initTest.id, {
+        ...initTest,
+        schemaVersion: IELTS_SCHEMA_VERSION,
+      });
+    } else {
+      map.set(initTest.id, {
+        ...initTest,
+        ...prev,
+        schemaVersion: IELTS_SCHEMA_VERSION,
+        listeningQuestions:
+          Array.isArray(prev.listeningQuestions) && prev.listeningQuestions.length > 0
+            ? prev.listeningQuestions
+            : initTest.listeningQuestions,
+        listeningAudioScripts:
+          prev.listeningAudioScripts && Object.keys(prev.listeningAudioScripts).length > 0
+            ? prev.listeningAudioScripts
+            : initTest.listeningAudioScripts,
+        listeningAudioUrls:
+          prev.listeningAudioUrls && Object.keys(prev.listeningAudioUrls).length > 0
+            ? prev.listeningAudioUrls
+            : initTest.listeningAudioUrls,
+        readingPassages:
+          Array.isArray(prev.readingPassages) && prev.readingPassages.length > 0
+            ? prev.readingPassages
+            : initTest.readingPassages,
+        writingTasks: prev.writingTasks || initTest.writingTasks,
+        speakingSections: prev.speakingSections || initTest.speakingSections,
+      });
+    }
+  });
+  return Array.from(map.values());
+}
 
+function loadLocalIeltsStore(): LocalIeltsStore {
+  try {
+    if (fs.existsSync(IELTS_DB_FILE)) {
+      const raw = fs.readFileSync(IELTS_DB_FILE, "utf-8");
+      const parsed = JSON.parse(raw);
+      const mergedMocks = mergeWithInitialMockTests(parsed.mockTests);
+      const store: LocalIeltsStore = {
+        mockTests: mergedMocks,
+        portalConfig: parsed.portalConfig || { unlockCode: "BUBT-2026" },
+        candidates: Array.isArray(parsed.candidates)
+          ? parsed.candidates
+          : INITIAL_CANDIDATES,
+        attempts: Array.isArray(parsed.attempts)
+          ? parsed.attempts
+          : INITIAL_TEST_ATTEMPTS,
+        explicitlyCleared: Boolean(parsed.explicitlyCleared),
+        updatedAt: parsed.updatedAt || new Date().toISOString(),
+      };
+      if (!Array.isArray(parsed.mockTests) || parsed.mockTests.length < INITIAL_MOCK_TESTS.length) {
+        saveLocalIeltsStore(store);
+      }
+      return store;
+    }
+  } catch (e) {
+    console.warn("Could not read local IELTS DB file, initializing fresh store:", e);
+  }
+  const initialStore: LocalIeltsStore = {
+    mockTests: INITIAL_MOCK_TESTS,
+    portalConfig: { unlockCode: "BUBT-2026" },
+    candidates: INITIAL_CANDIDATES,
+    attempts: INITIAL_TEST_ATTEMPTS,
+    explicitlyCleared: false,
+    updatedAt: new Date().toISOString(),
+  };
+  saveLocalIeltsStore(initialStore);
+  return initialStore;
+}
+
+function saveLocalIeltsStore(store: LocalIeltsStore): void {
+  try {
+    const dir = path.dirname(IELTS_DB_FILE);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+    store.updatedAt = new Date().toISOString();
+    fs.writeFileSync(IELTS_DB_FILE, JSON.stringify(store, null, 2), "utf-8");
+  } catch (e) {
+    console.warn("Could not write local IELTS DB file:", e);
+  }
+}
+
+// In-memory + persistent fallback when PostgreSQL is offline locally
+let memoryLandingSettings: any = null;
+let memoryCoursesCatalog: any[] | null = null;
+const bootIeltsStore = loadLocalIeltsStore();
+let memoryIeltsMockTests: any[] = bootIeltsStore.mockTests;
+let memoryIeltsConfig: any = bootIeltsStore.portalConfig;
+let memoryIeltsCandidates: any[] = bootIeltsStore.candidates;
+let memoryIeltsAttempts: any[] = bootIeltsStore.attempts;
+let ieltsPgSchemaEnsured = false;
+
+async function ensureIeltsPostgresSchemaAndSeed(): Promise<void> {
+  if (!isPostgresConfigured || ieltsPgSchemaEnsured) return;
+  try {
+    await queryDb(`
+      CREATE TABLE IF NOT EXISTS public.landing_settings (
+        id TEXT PRIMARY KEY,
+        data JSONB NOT NULL,
+        updated_at TIMESTAMPTZ DEFAULT NOW()
+      );
+      CREATE TABLE IF NOT EXISTS public.ielts_candidates (
+        id TEXT PRIMARY KEY,
+        name TEXT,
+        email TEXT,
+        mobile TEXT,
+        university TEXT,
+        address TEXT,
+        target_band NUMERIC,
+        registered_at TIMESTAMPTZ DEFAULT NOW(),
+        data JSONB NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS public.ielts_attempts (
+        id TEXT PRIMARY KEY,
+        candidate_id TEXT,
+        test_id TEXT,
+        test_title TEXT,
+        status TEXT,
+        overall_band_score NUMERIC,
+        completed_at TIMESTAMPTZ DEFAULT NOW(),
+        data JSONB NOT NULL
+      );
+    `);
+
+    const [mockTestsRes, configRes, candCountRes, attCountRes] = await Promise.all([
+      queryDb("SELECT data FROM public.landing_settings WHERE id = 'ielts_mock_tests' LIMIT 1").catch(() => ({ rows: [] })),
+      queryDb("SELECT data FROM public.landing_settings WHERE id = 'ielts_portal_config' LIMIT 1").catch(() => ({ rows: [] })),
+      queryDb("SELECT COUNT(*)::int AS cnt FROM public.ielts_candidates").catch(() => ({ rows: [{ cnt: 0 }] })),
+      queryDb("SELECT COUNT(*)::int AS cnt FROM public.ielts_attempts").catch(() => ({ rows: [{ cnt: 0 }] })),
+    ]);
+
+    const existingDbMocks = mockTestsRes.rows[0]?.data;
+    const needsMockUpgrade =
+      !Array.isArray(existingDbMocks) ||
+      existingDbMocks.length < INITIAL_MOCK_TESTS.length ||
+      existingDbMocks.some((t: any) => t?.schemaVersion !== IELTS_SCHEMA_VERSION);
+    const mergedMocks = mergeWithInitialMockTests(existingDbMocks);
+    if (needsMockUpgrade) {
+      await queryDb(
+        `INSERT INTO public.landing_settings (id, data, updated_at)
+         VALUES ('ielts_mock_tests', $1, $2)
+         ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_at = EXCLUDED.updated_at`,
+        [JSON.stringify(mergedMocks), new Date().toISOString()]
+      ).catch(() => {});
+      saveLocalIeltsStore({
+        mockTests: mergedMocks,
+        portalConfig: memoryIeltsConfig || { unlockCode: "BUBT-2026" },
+        candidates: memoryIeltsCandidates,
+        attempts: memoryIeltsAttempts,
+        updatedAt: new Date().toISOString(),
+      });
+    }
+
+    if (!configRes.rows[0]?.data) {
+      await queryDb(
+        `INSERT INTO public.landing_settings (id, data, updated_at)
+         VALUES ('ielts_portal_config', $1, $2)
+         ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_at = EXCLUDED.updated_at`,
+        [JSON.stringify(memoryIeltsConfig || { unlockCode: "BUBT-2026" }), new Date().toISOString()]
+      ).catch(() => {});
+    }
+
+    if ((candCountRes.rows[0]?.cnt ?? 0) < INITIAL_CANDIDATES.length && !bootIeltsStore.explicitlyCleared) {
+      for (const c of INITIAL_CANDIDATES) {
+        await queryDb(
+          `INSERT INTO public.ielts_candidates (id, name, email, mobile, university, address, target_band, registered_at, data)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+           ON CONFLICT (id) DO NOTHING`,
+          [
+            c.id,
+            c.name || "Candidate",
+            c.email || "",
+            c.mobile || "",
+            c.university || "BUBT",
+            c.address || "",
+            Number(c.targetBand || 7.5),
+            c.registeredAt || new Date().toISOString(),
+            JSON.stringify(c),
+          ]
+        ).catch(() => {});
+      }
+    }
+
+    if ((attCountRes.rows[0]?.cnt ?? 0) < INITIAL_TEST_ATTEMPTS.length && !bootIeltsStore.explicitlyCleared) {
+      for (const a of INITIAL_TEST_ATTEMPTS) {
+        await queryDb(
+          `INSERT INTO public.ielts_attempts (id, candidate_id, test_id, test_title, status, overall_band_score, completed_at, data)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+           ON CONFLICT (id) DO NOTHING`,
+          [
+            a.id,
+            a.candidateId || "",
+            a.testId || "",
+            a.testTitle || "",
+            a.status || "evaluated",
+            Number(a.overallBandScore || 0),
+            a.completedAt || new Date().toISOString(),
+            JSON.stringify(a),
+          ]
+        ).catch(() => {});
+      }
+    }
+
+    ieltsPgSchemaEnsured = true;
+  } catch (err) {
+    console.warn("ensureIeltsPostgresSchemaAndSeed warning:", err);
+  }
+}
+
+export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const table = searchParams.get("table");
+
+  if (table === "ielts") {
+    const localStore = loadLocalIeltsStore();
+    memoryIeltsMockTests = localStore.mockTests;
+    memoryIeltsConfig = localStore.portalConfig;
+    memoryIeltsCandidates = localStore.candidates;
+    memoryIeltsAttempts = localStore.attempts;
+
+    if (!isPostgresConfigured) {
+      return NextResponse.json(
+        {
+          configured: true,
+          storageEngine: "json+memory",
+          candidates: memoryIeltsCandidates,
+          attempts: memoryIeltsAttempts,
+          mockTests: memoryIeltsMockTests,
+          portalConfig: memoryIeltsConfig,
+        },
+        { headers: NO_CACHE_HEADERS }
+      );
+    }
+
+    await ensureIeltsPostgresSchemaAndSeed();
+
+    const [candRes, attRes, mockTestsRes, ieltsConfigRes] = await Promise.all([
+      queryDb("SELECT data FROM public.ielts_candidates ORDER BY registered_at DESC").catch(() => ({ rows: [] })),
+      queryDb("SELECT data FROM public.ielts_attempts ORDER BY completed_at DESC").catch(() => ({ rows: [] })),
+      queryDb("SELECT data FROM public.landing_settings WHERE id = 'ielts_mock_tests' LIMIT 1").catch(() => ({ rows: [] })),
+      queryDb("SELECT data FROM public.landing_settings WHERE id = 'ielts_portal_config' LIMIT 1").catch(() => ({ rows: [] })),
+    ]);
+    const dbCandidates = candRes.rows.map((r: any) => r.data);
+    const dbAttempts = attRes.rows.map((r: any) => r.data);
+    const resolvedMockTests = mergeWithInitialMockTests(
+      mockTestsRes.rows[0]?.data || memoryIeltsMockTests
+    );
+    return NextResponse.json(
+      {
+        configured: true,
+        storageEngine: "postgresql",
+        candidates: dbCandidates.length > 0 ? dbCandidates : memoryIeltsCandidates,
+        attempts: dbAttempts.length > 0 ? dbAttempts : memoryIeltsAttempts,
+        mockTests: resolvedMockTests,
+        portalConfig: ieltsConfigRes.rows[0]?.data || memoryIeltsConfig,
+      },
+      { headers: NO_CACHE_HEADERS }
+    );
+  }
+
+  if (!isPostgresConfigured) {
+    return NextResponse.json(
+      {
+        configured: false,
+        message: "PostgreSQL DATABASE_URL is not configured in .env.local",
+      },
+      { headers: NO_CACHE_HEADERS }
+    );
+  }
 
   try {
     if (table === "all") {
       const [
         landingRes,
+        coursesCatalogRes,
         noticesRes,
         applicationsRes,
         invoicesRes,
@@ -30,7 +330,8 @@ export async function GET(req: Request) {
         leavesRes,
       ] = await Promise.all([
         queryDb("SELECT data FROM public.landing_settings WHERE id = 'global_settings' LIMIT 1").catch(() => ({ rows: [] })),
-        queryDb("SELECT * FROM public.notices ORDER BY created_at DESC").catch(() => ({ rows: [] })),
+        queryDb("SELECT data FROM public.landing_settings WHERE id = 'courses_catalog' LIMIT 1").catch(() => ({ rows: [] })),
+        queryDb("SELECT * FROM public.notices ORDER BY is_pinned DESC, created_at DESC").catch(() => ({ rows: [] })),
         queryDb("SELECT * FROM public.applications ORDER BY applied_at DESC").catch(() => ({ rows: [] })),
         queryDb("SELECT * FROM public.invoices ORDER BY issued_at DESC").catch(() => ({ rows: [] })),
         queryDb("SELECT id, name, email, role, department, phone, avatar, is_active, joined_date, position, intern_certificate_id, contribution, starting_date, ending_date, created_at FROM public.users ORDER BY created_at ASC").catch(() => ({ rows: [] })),
@@ -42,62 +343,79 @@ export async function GET(req: Request) {
         queryDb("SELECT * FROM public.leave_requests ORDER BY applied_date DESC").catch(() => ({ rows: [] })),
       ]);
 
-      return NextResponse.json({
-        configured: true,
-        landingSettings: landingRes.rows[0]?.data || null,
-        notices: noticesRes.rows,
-        applications: applicationsRes.rows,
-        invoices: invoicesRes.rows,
-        users: usersRes.rows,
-        tasks: tasksRes.rows,
-        courses: coursesRes.rows,
-        workLogs: workLogsRes.rows,
-        certificates: certificatesRes.rows,
-        attendance: attendanceRes.rows,
-        leaves: leavesRes.rows,
-      });
+      return NextResponse.json(
+        {
+          configured: true,
+          landingSettings: landingRes.rows[0]?.data || memoryLandingSettings,
+          coursesCatalog: coursesCatalogRes.rows[0]?.data || memoryCoursesCatalog,
+          notices: noticesRes.rows,
+          applications: applicationsRes.rows,
+          invoices: invoicesRes.rows,
+          users: usersRes.rows,
+          tasks: tasksRes.rows,
+          courses: coursesRes.rows,
+          workLogs: workLogsRes.rows,
+          certificates: certificatesRes.rows,
+          attendance: attendanceRes.rows,
+          leaves: leavesRes.rows,
+        },
+        { headers: NO_CACHE_HEADERS }
+      );
     }
 
     if (table === "certificates") {
       const certificatesRes = await queryDb(
         "SELECT * FROM public.certificates ORDER BY created_at DESC"
       ).catch(() => ({ rows: [] }));
-      return NextResponse.json({
-        configured: true,
-        data: certificatesRes.rows,
-      });
+      return NextResponse.json(
+        {
+          configured: true,
+          data: certificatesRes.rows,
+        },
+        { headers: NO_CACHE_HEADERS }
+      );
     }
 
-    if (table === "ielts") {
-      const [candRes, attRes] = await Promise.all([
-        queryDb("SELECT data FROM public.ielts_candidates ORDER BY registered_at DESC").catch(() => ({ rows: [] })),
-        queryDb("SELECT data FROM public.ielts_attempts ORDER BY completed_at DESC").catch(() => ({ rows: [] })),
-      ]);
-      return NextResponse.json({
-        configured: true,
-        candidates: candRes.rows.map((r: any) => r.data),
-        attempts: attRes.rows.map((r: any) => r.data),
-      });
-    }
-
-    return NextResponse.json({ configured: true });
+    return NextResponse.json({ configured: true }, { headers: NO_CACHE_HEADERS });
   } catch (error: any) {
     console.error("PostgreSQL GET error:", error);
-    return NextResponse.json({ configured: true, error: "Database query error" }, { status: 500 });
+    return NextResponse.json(
+      { configured: true, error: "Database query error" },
+      { status: 500, headers: NO_CACHE_HEADERS }
+    );
   }
 }
 
-export async function POST(req: Request) {
-  if (!isPostgresConfigured) {
-    return NextResponse.json(
-      { success: false, message: "PostgreSQL DATABASE_URL is not configured in .env.local" },
-      { status: 400 }
-    );
-  }
+const HYBRID_FALLBACK_ACTIONS = new Set([
+  "UPSERT_IELTS_MOCK_TESTS",
+  "UPSERT_IELTS_CONFIG",
+  "UPSERT_IELTS_CANDIDATE",
+  "DELETE_IELTS_CANDIDATE",
+  "UPSERT_IELTS_ATTEMPT",
+  "CLEAR_IELTS_DATA",
+  "VERIFY_IELTS_ADMIN",
+  "VERIFY_LOGIN",
+  "VERIFY_ADMIN_PIN",
+  "UPSERT_LANDING_SETTINGS",
+  "UPSERT_COURSE",
+  "DELETE_COURSE",
+]);
 
+export async function POST(req: Request) {
   try {
     const body = await req.json();
     const { action, payload } = body;
+
+    if (!isPostgresConfigured && !HYBRID_FALLBACK_ACTIONS.has(action)) {
+      return NextResponse.json(
+        { success: false, message: "PostgreSQL DATABASE_URL is not configured in .env.local" },
+        { status: 400 }
+      );
+    }
+
+    if (isPostgresConfigured && action?.startsWith("UPSERT_IELTS")) {
+      await ensureIeltsPostgresSchemaAndSeed();
+    }
 
     switch (action) {
       case "UPSERT_APPLICATION": {
@@ -279,6 +597,15 @@ export async function POST(req: Request) {
 
       case "UPSERT_COURSE": {
         const p = payload;
+        if (Array.isArray(p.coursesCatalog)) {
+          memoryCoursesCatalog = p.coursesCatalog;
+          await queryDb(
+            `INSERT INTO public.landing_settings (id, data, updated_at)
+             VALUES ('courses_catalog', $1, $2)
+             ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_at = EXCLUDED.updated_at`,
+            [JSON.stringify(p.coursesCatalog), new Date().toISOString()]
+          ).catch(() => {});
+        }
         if (p.id) {
           await queryDb(
             `INSERT INTO public.courses (
@@ -292,7 +619,7 @@ export async function POST(req: Request) {
               p.id, p.code, p.title, p.category, p.duration, p.fees, p.schedule,
               p.seats, p.enrolled_count, p.is_active, p.instructor,
             ]
-          );
+          ).catch(() => {});
         } else {
           await queryDb(
             `INSERT INTO public.courses (
@@ -306,13 +633,22 @@ export async function POST(req: Request) {
               p.code, p.title, p.category, p.duration, p.fees, p.schedule,
               p.seats, p.enrolled_count, p.is_active, p.instructor,
             ]
-          );
+          ).catch(() => {});
         }
         return NextResponse.json({ success: true });
       }
 
       case "DELETE_COURSE": {
-        await queryDb("DELETE FROM public.courses WHERE id = $1", [payload.id]);
+        if (Array.isArray(payload.coursesCatalog)) {
+          memoryCoursesCatalog = payload.coursesCatalog;
+          await queryDb(
+            `INSERT INTO public.landing_settings (id, data, updated_at)
+             VALUES ('courses_catalog', $1, $2)
+             ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_at = EXCLUDED.updated_at`,
+            [JSON.stringify(payload.coursesCatalog), new Date().toISOString()]
+          ).catch(() => {});
+        }
+        await queryDb("DELETE FROM public.courses WHERE id::text = $1 OR code = $1", [payload.id]).catch(() => {});
         return NextResponse.json({ success: true });
       }
 
@@ -447,12 +783,55 @@ export async function POST(req: Request) {
       }
 
       case "UPSERT_LANDING_SETTINGS": {
+        memoryLandingSettings = payload.data;
         await queryDb(
           `INSERT INTO public.landing_settings (id, data, updated_at)
            VALUES ('global_settings', $1, $2)
            ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_at = EXCLUDED.updated_at`,
           [JSON.stringify(payload.data), new Date().toISOString()]
-        );
+        ).catch(() => {});
+        return NextResponse.json({ success: true });
+      }
+
+      case "UPSERT_IELTS_MOCK_TESTS": {
+        const rawTests = Array.isArray(payload?.mockTests) ? payload.mockTests : payload;
+        const tests = mergeWithInitialMockTests(rawTests, true);
+        memoryIeltsMockTests = tests;
+        saveLocalIeltsStore({
+          mockTests: memoryIeltsMockTests,
+          portalConfig: memoryIeltsConfig || { unlockCode: "BUBT-2026" },
+          candidates: memoryIeltsCandidates,
+          attempts: memoryIeltsAttempts,
+          updatedAt: new Date().toISOString(),
+        });
+        if (isPostgresConfigured) {
+          await queryDb(
+            `INSERT INTO public.landing_settings (id, data, updated_at)
+             VALUES ('ielts_mock_tests', $1, $2)
+             ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_at = EXCLUDED.updated_at`,
+            [JSON.stringify(tests), new Date().toISOString()]
+          ).catch(() => {});
+        }
+        return NextResponse.json({ success: true, count: tests.length });
+      }
+
+      case "UPSERT_IELTS_CONFIG": {
+        memoryIeltsConfig = payload;
+        saveLocalIeltsStore({
+          mockTests: memoryIeltsMockTests,
+          portalConfig: memoryIeltsConfig,
+          candidates: memoryIeltsCandidates,
+          attempts: memoryIeltsAttempts,
+          updatedAt: new Date().toISOString(),
+        });
+        if (isPostgresConfigured) {
+          await queryDb(
+            `INSERT INTO public.landing_settings (id, data, updated_at)
+             VALUES ('ielts_portal_config', $1, $2)
+             ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_at = EXCLUDED.updated_at`,
+            [JSON.stringify(payload), new Date().toISOString()]
+          ).catch(() => {});
+        }
         return NextResponse.json({ success: true });
       }
 
@@ -609,63 +988,108 @@ export async function POST(req: Request) {
       case "UPSERT_IELTS_CANDIDATE": {
         const c = payload;
         if (!c || !c.id) return NextResponse.json({ success: false }, { status: 400 });
-        await queryDb(
-          `INSERT INTO public.ielts_candidates (id, name, email, mobile, university, address, target_band, registered_at, data)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-           ON CONFLICT (id) DO UPDATE SET
-             name = EXCLUDED.name, email = EXCLUDED.email, mobile = EXCLUDED.mobile,
-             university = EXCLUDED.university, address = EXCLUDED.address,
-             target_band = EXCLUDED.target_band, data = EXCLUDED.data`,
-          [
-            c.id,
-            c.name || "Candidate",
-            c.email || "",
-            c.mobile || "",
-            c.university || "BUBT",
-            c.address || "",
-            Number(c.targetBand || 7.5),
-            c.registeredAt || new Date().toISOString(),
-            JSON.stringify(c),
-          ]
-        );
+        memoryIeltsCandidates = [c, ...memoryIeltsCandidates.filter((x) => x.id !== c.id)];
+        saveLocalIeltsStore({
+          mockTests: memoryIeltsMockTests,
+          portalConfig: memoryIeltsConfig || { unlockCode: "BUBT-2026" },
+          candidates: memoryIeltsCandidates,
+          attempts: memoryIeltsAttempts,
+          explicitlyCleared: false,
+          updatedAt: new Date().toISOString(),
+        });
+        if (isPostgresConfigured) {
+          await queryDb(
+            `INSERT INTO public.ielts_candidates (id, name, email, mobile, university, address, target_band, registered_at, data)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+             ON CONFLICT (id) DO UPDATE SET
+               name = EXCLUDED.name, email = EXCLUDED.email, mobile = EXCLUDED.mobile,
+               university = EXCLUDED.university, address = EXCLUDED.address,
+               target_band = EXCLUDED.target_band, data = EXCLUDED.data`,
+            [
+              c.id,
+              c.name || "Candidate",
+              c.email || "",
+              c.mobile || "",
+              c.university || "BUBT",
+              c.address || "",
+              Number(c.targetBand || 7.5),
+              c.registeredAt || new Date().toISOString(),
+              JSON.stringify(c),
+            ]
+          ).catch(() => {});
+        }
         return NextResponse.json({ success: true });
       }
 
       case "DELETE_IELTS_CANDIDATE": {
         const id = String(payload?.id || "");
         if (!id) return NextResponse.json({ success: false }, { status: 400 });
-        await queryDb("DELETE FROM public.ielts_candidates WHERE id = $1", [id]);
-        await queryDb("DELETE FROM public.ielts_attempts WHERE candidate_id = $1", [id]);
+        memoryIeltsCandidates = memoryIeltsCandidates.filter((x) => x.id !== id);
+        memoryIeltsAttempts = memoryIeltsAttempts.filter((x) => x.candidateId !== id);
+        saveLocalIeltsStore({
+          mockTests: memoryIeltsMockTests,
+          portalConfig: memoryIeltsConfig || { unlockCode: "BUBT-2026" },
+          candidates: memoryIeltsCandidates,
+          attempts: memoryIeltsAttempts,
+          updatedAt: new Date().toISOString(),
+        });
+        if (isPostgresConfigured) {
+          await queryDb("DELETE FROM public.ielts_candidates WHERE id = $1", [id]).catch(() => {});
+          await queryDb("DELETE FROM public.ielts_attempts WHERE candidate_id = $1", [id]).catch(() => {});
+        }
         return NextResponse.json({ success: true });
       }
 
       case "UPSERT_IELTS_ATTEMPT": {
         const a = payload;
         if (!a || !a.id) return NextResponse.json({ success: false }, { status: 400 });
-        await queryDb(
-          `INSERT INTO public.ielts_attempts (id, candidate_id, test_id, test_title, status, overall_band_score, completed_at, data)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-           ON CONFLICT (id) DO UPDATE SET
-             status = EXCLUDED.status,
-             overall_band_score = EXCLUDED.overall_band_score,
-             data = EXCLUDED.data`,
-          [
-            a.id,
-            a.candidateId || "",
-            a.testId || "",
-            a.testTitle || "",
-            a.status || "pending",
-            Number(a.overallBandScore || 0),
-            a.completedAt || new Date().toISOString(),
-            JSON.stringify(a),
-          ]
-        );
+        memoryIeltsAttempts = [a, ...memoryIeltsAttempts.filter((x) => x.id !== a.id)];
+        saveLocalIeltsStore({
+          mockTests: memoryIeltsMockTests,
+          portalConfig: memoryIeltsConfig || { unlockCode: "BUBT-2026" },
+          candidates: memoryIeltsCandidates,
+          attempts: memoryIeltsAttempts,
+          explicitlyCleared: false,
+          updatedAt: new Date().toISOString(),
+        });
+        if (isPostgresConfigured) {
+          await queryDb(
+            `INSERT INTO public.ielts_attempts (id, candidate_id, test_id, test_title, status, overall_band_score, completed_at, data)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+             ON CONFLICT (id) DO UPDATE SET
+               status = EXCLUDED.status,
+               overall_band_score = EXCLUDED.overall_band_score,
+               data = EXCLUDED.data`,
+            [
+              a.id,
+              a.candidateId || "",
+              a.testId || "",
+              a.testTitle || "",
+              a.status || "pending",
+              Number(a.overallBandScore || 0),
+              a.completedAt || new Date().toISOString(),
+              JSON.stringify(a),
+            ]
+          ).catch(() => {});
+        }
         return NextResponse.json({ success: true });
       }
 
       case "CLEAR_IELTS_DATA": {
-        await queryDb("DELETE FROM public.ielts_attempts");
-        await queryDb("DELETE FROM public.ielts_candidates");
+        memoryIeltsCandidates = [];
+        memoryIeltsAttempts = [];
+        saveLocalIeltsStore({
+          mockTests: memoryIeltsMockTests,
+          portalConfig: memoryIeltsConfig || { unlockCode: "BUBT-2026" },
+          candidates: [],
+          attempts: [],
+          explicitlyCleared: true,
+          updatedAt: new Date().toISOString(),
+        });
+        if (isPostgresConfigured) {
+          await queryDb("DELETE FROM public.ielts_attempts").catch(() => {});
+          await queryDb("DELETE FROM public.ielts_candidates").catch(() => {});
+        }
         return NextResponse.json({ success: true });
       }
 

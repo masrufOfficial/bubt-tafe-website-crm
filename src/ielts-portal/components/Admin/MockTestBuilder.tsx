@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   PlusCircle,
   BookOpen,
@@ -12,119 +12,317 @@ import {
   CheckCircle2,
   Sparkles,
   FileText,
-  Clock,
   Layers,
-  ChevronRight,
-  AlertCircle,
-  HelpCircle,
   Edit,
   Volume2,
+  Upload,
+  Lock,
+  Unlock,
+  Loader2,
+  RotateCcw,
 } from 'lucide-react';
 import { MockTest, QuestionItem, ReadingPassage, WritingTasks, SpeakingSections } from '@/ielts-portal/types';
-import { saveMockTest, getMockTests, deleteMockTest } from '@/ielts-portal/lib/storage';
+import { saveMockTest, getMockTests, deleteMockTest, toggleMockTestLock } from '@/ielts-portal/lib/storage';
 import {
-  LISTENING_QUESTIONS,
-  READING_PASSAGES,
-  WRITING_TASKS,
-  SPEAKING_PROMPTS,
-  LISTENING_AUDIO_SCRIPTS,
+  LISTENING_QUESTIONS_1,
+  LISTENING_AUDIO_SCRIPTS_1,
+  LISTENING_AUDIO_URLS_1,
+  READING_PASSAGES_1,
+  WRITING_TASKS_1,
+  SPEAKING_PROMPTS_1,
+  LISTENING_QUESTIONS_2,
+  LISTENING_AUDIO_SCRIPTS_2,
+  LISTENING_AUDIO_URLS_2,
+  READING_PASSAGES_2,
+  WRITING_TASKS_2,
+  SPEAKING_PROMPTS_2,
 } from '@/ielts-portal/lib/mock-data';
 
 interface MockTestBuilderProps {
   onTestPublished: () => void;
+  initialEditTestId?: string | null;
 }
 
-export const MockTestBuilder: React.FC<MockTestBuilderProps> = ({ onTestPublished }) => {
+export const MockTestBuilder: React.FC<MockTestBuilderProps> = ({
+  onTestPublished,
+  initialEditTestId = null,
+}) => {
   const [activeTab, setActiveTab] = useState<'overview' | 'listening' | 'reading' | 'writing' | 'speaking' | 'manage'>('overview');
-  
-  // General Info
-  const [testTitle, setTestTitle] = useState('BUBT TAFE Academic Mock 02  -  Special Intake');
-  const [testType, setTestType] = useState<'academic' | 'general'>('academic');
-  const [badge, setBadge] = useState('Official Cambridge 2026');
-  const [duration, setDuration] = useState('2h 45m');
-  const [description, setDescription] = useState(
-    'Complete computer-delivered IELTS simulation for Listening, Reading, Writing, and Speaking with certified Cambridge scoring.'
+  const [allTests, setAllTests] = useState<MockTest[]>(() => getMockTests());
+  const [editingTestId, setEditingTestId] = useState<string | null>(
+    initialEditTestId || getMockTests()[0]?.id || null
   );
 
-  // Listening: 40 questions
-  const [listeningQuestions, setListeningQuestions] = useState<QuestionItem[]>(LISTENING_QUESTIONS);
+  // General Info
+  const [testTitle, setTestTitle] = useState('');
+  const [testType, setTestType] = useState<'academic' | 'general'>('academic');
+  const [badge, setBadge] = useState('OFFICIAL MOCK TEST | ORIGINAL AUDIO');
+  const [duration, setDuration] = useState('2h 45m');
+  const [isLocked, setIsLocked] = useState(false);
+  const [description, setDescription] = useState('');
+
+  // Listening: 40 questions, audio scripts, and original audio URLs
+  const [listeningQuestions, setListeningQuestions] = useState<QuestionItem[]>(LISTENING_QUESTIONS_1);
   const [activeListeningSection, setActiveListeningSection] = useState<1 | 2 | 3 | 4>(1);
-  const [listeningAudioScripts, setListeningAudioScripts] = useState<Record<number, string>>(LISTENING_AUDIO_SCRIPTS);
+  const [listeningAudioScripts, setListeningAudioScripts] = useState<Record<number, string>>(LISTENING_AUDIO_SCRIPTS_1);
+  const [listeningAudioUrls, setListeningAudioUrls] = useState<Record<number, string>>(LISTENING_AUDIO_URLS_1);
+  const [isUploadingAudio, setIsUploadingAudio] = useState(false);
+  const [isGeneratingNeural, setIsGeneratingNeural] = useState(false);
 
   // Reading: 3 passages, 40 questions
-  const [readingPassages, setReadingPassages] = useState<ReadingPassage[]>(READING_PASSAGES);
+  const [readingPassages, setReadingPassages] = useState<ReadingPassage[]>(READING_PASSAGES_1);
   const [activePassageIndex, setActivePassageIndex] = useState<number>(0);
 
   // Writing
-  const [writingTasks, setWritingTasks] = useState<WritingTasks>(WRITING_TASKS);
+  const [writingTasks, setWritingTasks] = useState<WritingTasks>(WRITING_TASKS_1);
 
   // Speaking
-  const [speakingSections, setSpeakingSections] = useState<SpeakingSections>(SPEAKING_PROMPTS);
+  const [speakingSections, setSpeakingSections] = useState<SpeakingSections>(SPEAKING_PROMPTS_1);
 
-  const [publishedSuccess, setPublishedSuccess] = useState(false);
-  const [allTests, setAllTests] = useState<MockTest[]>(getMockTests());
+  const [publishedSuccess, setPublishedSuccess] = useState<string | null>(null);
 
-  const handlePreviewSpeech = (text: string) => {
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-      const sample = text.slice(0, 320);
-      const utterance = new SpeechSynthesisUtterance(sample);
-      utterance.rate = 1.0;
-      utterance.pitch = 1.0;
-      window.speechSynthesis.speak(utterance);
+  // Load test into form when editingTestId changes
+  const loadTestIntoEditor = (targetId: string | null) => {
+    const currentList = getMockTests();
+    setAllTests(currentList);
+
+    if (!targetId) {
+      // New Mock Test mode
+      setEditingTestId(null);
+      setTestTitle(`IELTS Academic Full Mock Test ${currentList.length + 1}`);
+      setTestType('academic');
+      setBadge(`OFFICIAL MOCK TEST 0${currentList.length + 1} | ORIGINAL AUDIO`);
+      setDuration('2h 45m');
+      setIsLocked(false);
+      setDescription(
+        'Complete 4-module computer-delivered IELTS Mock Examination with original Listening audio, 3 Reading passages, 2 Writing tasks, and 3 Speaking parts.'
+      );
+      setListeningQuestions(JSON.parse(JSON.stringify(LISTENING_QUESTIONS_1)));
+      setListeningAudioScripts({ ...LISTENING_AUDIO_SCRIPTS_1 });
+      setListeningAudioUrls({ ...LISTENING_AUDIO_URLS_1 });
+      setReadingPassages(JSON.parse(JSON.stringify(READING_PASSAGES_1)));
+      setWritingTasks(JSON.parse(JSON.stringify(WRITING_TASKS_1)));
+      setSpeakingSections(JSON.parse(JSON.stringify(SPEAKING_PROMPTS_1)));
+      return;
+    }
+
+    const found = currentList.find((t) => t.id === targetId);
+    if (!found) return;
+
+    setEditingTestId(found.id);
+    setTestTitle(found.title || '');
+    setTestType(found.type || 'academic');
+    setBadge(found.badge || 'OFFICIAL MOCK TEST');
+    setDuration(found.duration || '2h 45m');
+    setIsLocked(Boolean(found.isLocked || found.tier === 'locked'));
+    setDescription(found.description || '');
+
+    const isMock2 = found.id === 'bubt-ielts-mock-2';
+    setListeningQuestions(
+      JSON.parse(
+        JSON.stringify(
+          found.listeningQuestions && found.listeningQuestions.length > 0
+            ? found.listeningQuestions
+            : isMock2
+            ? LISTENING_QUESTIONS_2
+            : LISTENING_QUESTIONS_1
+        )
+      )
+    );
+    setListeningAudioScripts({
+      ...(isMock2 ? LISTENING_AUDIO_SCRIPTS_2 : LISTENING_AUDIO_SCRIPTS_1),
+      ...(found.listeningAudioScripts || {}),
+    });
+    setListeningAudioUrls({
+      ...(isMock2 ? LISTENING_AUDIO_URLS_2 : LISTENING_AUDIO_URLS_1),
+      ...(found.listeningAudioUrls || {}),
+    });
+    setReadingPassages(
+      JSON.parse(
+        JSON.stringify(
+          found.readingPassages && found.readingPassages.length > 0
+            ? found.readingPassages
+            : isMock2
+            ? READING_PASSAGES_2
+            : READING_PASSAGES_1
+        )
+      )
+    );
+    setWritingTasks(
+      JSON.parse(
+        JSON.stringify(found.writingTasks || (isMock2 ? WRITING_TASKS_2 : WRITING_TASKS_1))
+      )
+    );
+    setSpeakingSections(
+      JSON.parse(
+        JSON.stringify(found.speakingSections || (isMock2 ? SPEAKING_PROMPTS_2 : SPEAKING_PROMPTS_1))
+      )
+    );
+  };
+
+  useEffect(() => {
+    if (initialEditTestId) {
+      loadTestIntoEditor(initialEditTestId);
     } else {
-      alert('Browser speech synthesis is not supported.');
+      const list = getMockTests();
+      loadTestIntoEditor(list[0]?.id || null);
+    }
+  }, [initialEditTestId]);
+
+  const handleAudioFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsUploadingAudio(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('testId', editingTestId || 'custom');
+      formData.append('section', String(activeListeningSection));
+
+      const res = await fetch('/api/ielts-audio', {
+        method: 'POST',
+        body: formData,
+      });
+      const data = await res.json();
+      if (res.ok && data.success && data.url) {
+        setListeningAudioUrls((prev) => ({
+          ...prev,
+          [activeListeningSection]: data.url,
+        }));
+      } else {
+        alert(data.message || 'Failed to upload audio file.');
+      }
+    } catch {
+      alert('Error uploading audio file.');
+    } finally {
+      setIsUploadingAudio(false);
+      e.target.value = '';
     }
   };
 
-  const handleLoadPreset = () => {
-    setTestTitle(`BUBT TAFE Academic Mock 0${allTests.length + 1}  -  Full Battery`);
-    setBadge('Cambridge Authentic 2026');
-    setListeningQuestions(LISTENING_QUESTIONS);
-    setListeningAudioScripts(LISTENING_AUDIO_SCRIPTS);
-    setReadingPassages(READING_PASSAGES);
-    setWritingTasks(WRITING_TASKS);
-    setSpeakingSections(SPEAKING_PROMPTS);
-    alert('Loaded full Cambridge 40-question Listening & Reading preset with Writing & Speaking prompts!');
+  const handleGenerateNeuralVoice = async () => {
+    const script = (listeningAudioScripts[activeListeningSection] || '').trim();
+    if (!script) {
+      alert('Please enter a Listening transcript for this section first.');
+      return;
+    }
+    setIsGeneratingNeural(true);
+    try {
+      const res = await fetch('/api/ielts-neural-audio', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          testId: editingTestId || 'custom-test',
+          section: activeListeningSection,
+          script,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.ok && data.url) {
+        setListeningAudioUrls((prev) => ({
+          ...prev,
+          [activeListeningSection]: data.url,
+        }));
+        setPublishedSuccess(
+          `Generated realistic British/Australian Neural MP3 for Section ${activeListeningSection}! Click "Save Changes" to persist.`
+        );
+        setTimeout(() => setPublishedSuccess(null), 5000);
+      } else {
+        alert(data.error || 'Failed to generate neural audio.');
+      }
+    } catch {
+      alert('Failed to generate neural audio.');
+    } finally {
+      setIsGeneratingNeural(false);
+    }
   };
 
-  const handlePublishTest = (e: React.FormEvent) => {
+  const handleLoadPreset = (presetNumber: 1 | 2) => {
+    if (presetNumber === 1) {
+      setListeningQuestions(JSON.parse(JSON.stringify(LISTENING_QUESTIONS_1)));
+      setListeningAudioScripts({ ...LISTENING_AUDIO_SCRIPTS_1 });
+      setListeningAudioUrls({ ...LISTENING_AUDIO_URLS_1 });
+      setReadingPassages(JSON.parse(JSON.stringify(READING_PASSAGES_1)));
+      setWritingTasks(JSON.parse(JSON.stringify(WRITING_TASKS_1)));
+      setSpeakingSections(JSON.parse(JSON.stringify(SPEAKING_PROMPTS_1)));
+    } else {
+      setListeningQuestions(JSON.parse(JSON.stringify(LISTENING_QUESTIONS_2)));
+      setListeningAudioScripts({ ...LISTENING_AUDIO_SCRIPTS_2 });
+      setListeningAudioUrls({ ...LISTENING_AUDIO_URLS_2 });
+      setReadingPassages(JSON.parse(JSON.stringify(READING_PASSAGES_2)));
+      setWritingTasks(JSON.parse(JSON.stringify(WRITING_TASKS_2)));
+      setSpeakingSections(JSON.parse(JSON.stringify(SPEAKING_PROMPTS_2)));
+    }
+    setPublishedSuccess(`Loaded Official Mock Test ${presetNumber} template into editor.`);
+    setTimeout(() => setPublishedSuccess(null), 3000);
+  };
+
+  const handleSaveOrPublishTest = (e: React.FormEvent) => {
     e.preventDefault();
     if (!testTitle.trim()) {
       alert('Please enter a mock test title.');
       return;
     }
 
-    const newId = `mock-${Date.now()}`;
-    const newTest: MockTest = {
-      id: newId,
+    const targetId = editingTestId || `bubt-ielts-mock-${Date.now()}`;
+    const updatedTest: MockTest = {
+      id: targetId,
       title: testTitle.trim(),
-      badge: badge.trim() || 'BUBT TAFE Standard',
+      badge: badge.trim() || 'OFFICIAL MOCK TEST',
       duration: duration.trim() || '2h 45m',
       sectionsCount: 4,
       type: testType,
+      isLocked,
+      tier: isLocked ? 'locked' : 'free',
       description: description.trim(),
-      createdAt: new Date().toISOString(),
-      listeningQuestions: listeningQuestions,
-      listeningAudioScripts: listeningAudioScripts,
-      readingPassages: readingPassages,
-      writingTasks: writingTasks,
-      speakingSections: speakingSections,
+      createdAt: new Date().toISOString().split('T')[0],
+      listeningQuestions,
+      listeningAudioScripts,
+      listeningAudioUrls,
+      readingPassages,
+      writingTasks,
+      speakingSections,
     };
 
-    saveMockTest(newTest);
-    setAllTests(getMockTests());
-    setPublishedSuccess(true);
-    setTimeout(() => setPublishedSuccess(false), 3000);
+    saveMockTest(updatedTest);
+    const updatedList = getMockTests();
+    setAllTests(updatedList);
+    setEditingTestId(targetId);
+    setPublishedSuccess(
+      editingTestId
+        ? `Saved changes to "${updatedTest.title}" & synced to database!`
+        : `Published new mock test "${updatedTest.title}" to portal!`
+    );
+    setTimeout(() => setPublishedSuccess(null), 4000);
     onTestPublished();
   };
 
   const handleDeleteTest = (id: string) => {
+    if (allTests.length <= 1) {
+      alert('At least one mock test must remain in the portal.');
+      return;
+    }
     if (confirm('Are you sure you want to delete this mock test from the portal?')) {
       deleteMockTest(id);
-      setAllTests(getMockTests());
+      const updated = getMockTests();
+      setAllTests(updated);
+      if (editingTestId === id) {
+        loadTestIntoEditor(updated[0]?.id || null);
+      }
       onTestPublished();
     }
+  };
+
+  const handleToggleLockInBuilder = (id: string) => {
+    toggleMockTestLock(id);
+    const updated = getMockTests();
+    setAllTests(updated);
+    if (editingTestId === id) {
+      const target = updated.find((t) => t.id === id);
+      if (target) setIsLocked(Boolean(target.isLocked));
+    }
+    onTestPublished();
   };
 
   // Filter listening questions for current section
@@ -136,45 +334,92 @@ export const MockTestBuilder: React.FC<MockTestBuilderProps> = ({ onTestPublishe
   });
 
   return (
-    <div className="space-y-8">
-      {/* Top Banner */}
-      <div className="bg-gradient-to-r from-[#0b2860] via-slate-900 to-[#df5647] rounded-3xl p-6 sm:p-8 text-white shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-        <div className="space-y-2">
-          <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping" />
-            <span className="text-[11px] font-bold uppercase tracking-wider text-amber-200 bg-white/10 px-3 py-1 rounded-full border border-white/20">
-              Exam Authoring & Question Management
-            </span>
+    <div className="space-y-6">
+      {/* Top Banner + Test Selector Bar */}
+      <div className="bg-gradient-to-r from-[#0b2860] via-slate-900 to-[#df5647] rounded-3xl p-6 sm:p-8 text-white shadow-xl space-y-5">
+        <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping" />
+              <span className="text-[11px] font-bold uppercase tracking-wider text-amber-200 bg-white/10 px-3 py-1 rounded-full border border-white/20">
+                Full Mock Test Editor &amp; Audio Studio
+              </span>
+            </div>
+            <h2 className="text-2xl sm:text-3xl font-black tracking-tight">
+              {editingTestId ? `Editing: ${testTitle}` : 'Create New IELTS Mock Test'}
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-200 max-w-2xl font-medium">
+              Edit any existing Mock Test or create a new one. Customize all 4 modules: Listening audio files &amp; 40 questions, Reading passages &amp; 40 questions, Writing Tasks 1 &amp; 2, and Speaking Parts 1–3.
+            </p>
           </div>
-          <h2 className="text-2xl sm:text-3xl font-black tracking-tight">
-            IELTS Mock Test Question Builder
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-200 max-w-2xl font-medium">
-            Create and configure full 4-module computer-delivered mock tests with authentic Cambridge question batteries. Tests published here appear live on the candidate portal immediately.
-          </p>
+
+          <div className="flex items-center flex-wrap gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => loadTestIntoEditor(null)}
+              className={`px-4 py-2.5 rounded-xl font-bold text-xs border flex items-center gap-1.5 transition-all ${
+                editingTestId === null
+                  ? 'bg-amber-400 text-slate-950 border-amber-300 shadow-md'
+                  : 'bg-white/15 hover:bg-white/25 text-white border-white/30'
+              }`}
+            >
+              <PlusCircle className="w-4 h-4" />
+              <span>+ Create New Mock Test</span>
+            </button>
+          </div>
         </div>
 
-        <div className="flex items-center gap-2.5 shrink-0">
-          <button
-            type="button"
-            onClick={handleLoadPreset}
-            className="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs border border-white/30 backdrop-blur-md flex items-center gap-1.5 transition-all active:scale-95"
-          >
-            <Sparkles className="w-4 h-4 text-amber-300" />
-            <span>Load 40-Q Cambridge Preset</span>
-          </button>
+        {/* Select Existing Mock Test to Edit */}
+        <div className="pt-4 border-t border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2 flex-wrap flex-1">
+            <span className="text-xs font-bold uppercase tracking-wider text-amber-300 mr-1">
+              Select Test to Edit ({allTests.length} Total):
+            </span>
+            <select
+              value={editingTestId || ''}
+              onChange={(e) => loadTestIntoEditor(e.target.value || null)}
+              className="px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-[#0b2860] border border-white/30 shadow-md focus:outline-none min-w-[260px]"
+            >
+              <option value="">-- + Create New Custom Mock Test --</option>
+              {allTests.map((t, index) => (
+                <option key={t.id} value={t.id}>
+                  #{index + 1} · {t.title} ({t.isLocked ? '🔒 Locked' : '✓ Open'})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => handleLoadPreset(1)}
+              className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-[11px] font-bold border border-white/20 flex items-center gap-1"
+              title="Reset form fields to Mock Test 1 preset"
+            >
+              <RotateCcw className="w-3 h-3 text-amber-300" />
+              <span>Preset 1</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleLoadPreset(2)}
+              className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-[11px] font-bold border border-white/20 flex items-center gap-1"
+              title="Reset form fields to Mock Test 2 preset"
+            >
+              <RotateCcw className="w-3 h-3 text-amber-300" />
+              <span>Preset 2</span>
+            </button>
+          </div>
         </div>
       </div>
 
       {/* Main Authoring Canvas with LEFT SUB-SECTIONS and RIGHT EDITOR */}
       <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden flex flex-col md:flex-row min-h-[720px]">
-        
         {/* LEFT SUB-SECTIONS PANEL */}
         <aside className="w-full md:w-64 lg:w-72 bg-slate-50 border-b md:border-b-0 md:border-r border-slate-200 p-4 shrink-0 flex flex-col justify-between">
           <div className="space-y-4">
             <div>
               <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block px-2 mb-1.5">
-                Authoring Sub-Sections
+                Mock Test Modules
               </span>
               <div className="space-y-1">
                 <button
@@ -187,7 +432,7 @@ export const MockTestBuilder: React.FC<MockTestBuilderProps> = ({ onTestPublishe
                   }`}
                 >
                   <FileText className="w-4 h-4" />
-                  <span>1. Test Overview</span>
+                  <span>1. Test Overview &amp; Access</span>
                 </button>
 
                 <button
@@ -200,7 +445,7 @@ export const MockTestBuilder: React.FC<MockTestBuilderProps> = ({ onTestPublishe
                   }`}
                 >
                   <Headphones className="w-4 h-4 text-[#df5647]" />
-                  <span>2. Listening (40 Qs)</span>
+                  <span>2. Listening (Audio &amp; 40 Qs)</span>
                 </button>
 
                 <button
@@ -213,7 +458,7 @@ export const MockTestBuilder: React.FC<MockTestBuilderProps> = ({ onTestPublishe
                   }`}
                 >
                   <BookOpen className="w-4 h-4 text-[#df5647]" />
-                  <span>3. Reading (3 Passages)</span>
+                  <span>3. Reading (3 Passages, 40 Qs)</span>
                 </button>
 
                 <button
@@ -226,7 +471,7 @@ export const MockTestBuilder: React.FC<MockTestBuilderProps> = ({ onTestPublishe
                   }`}
                 >
                   <PenTool className="w-4 h-4 text-[#df5647]" />
-                  <span>4. Writing (Tasks 1 & 2)</span>
+                  <span>4. Writing (Tasks 1 &amp; 2)</span>
                 </button>
 
                 <button
@@ -239,7 +484,7 @@ export const MockTestBuilder: React.FC<MockTestBuilderProps> = ({ onTestPublishe
                   }`}
                 >
                   <Mic className="w-4 h-4 text-[#df5647]" />
-                  <span>5. Speaking Prompts</span>
+                  <span>5. Speaking (Parts 1–3)</span>
                 </button>
 
                 <button
@@ -252,39 +497,33 @@ export const MockTestBuilder: React.FC<MockTestBuilderProps> = ({ onTestPublishe
                   }`}
                 >
                   <Layers className="w-4 h-4" />
-                  <span>Active Test Bank ({allTests.length})</span>
+                  <span>6. Active Test Bank ({allTests.length})</span>
                 </button>
               </div>
             </div>
 
-            <div className="pt-2 border-t border-slate-200/80 space-y-2">
-              <span className="text-[10px] text-slate-400 font-bold uppercase block px-1">
-                Quick Template
-              </span>
-              <button
-                type="button"
-                onClick={handleLoadPreset}
-                className="w-full py-2.5 px-3 bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-950 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-colors"
-              >
-                <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-                <span>Load 40-Q Cambridge Preset</span>
-              </button>
+            <div className="p-3.5 rounded-2xl bg-blue-50/80 border border-blue-200/80 space-y-1.5 text-xs">
+              <div className="font-black text-[#0b2860] flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-[#df5647]" />
+                <span>Currently Editing</span>
+              </div>
+              <p className="font-bold text-slate-900 truncate">{testTitle || 'Untitled Test'}</p>
+              <p className="text-[11px] text-slate-500">
+                ID: <span className="font-mono">{editingTestId || 'new-mock-test'}</span>
+              </p>
             </div>
           </div>
         </aside>
 
         {/* RIGHT / MAIN AUTHORING FORM */}
-        <form onSubmit={handlePublishTest} className="flex-1 p-6 sm:p-8 space-y-6 overflow-y-auto">
-          
+        <form onSubmit={handleSaveOrPublishTest} className="flex-1 p-6 sm:p-8 space-y-6 overflow-y-auto">
           {/* TAB 1: OVERVIEW */}
           {activeTab === 'overview' && (
             <div className="space-y-6">
               <div>
-                <h3 className="text-lg font-black text-slate-900">
-                  Mock Test Identity & Parameters
-                </h3>
+                <h3 className="text-lg font-black text-slate-900">Mock Test Identity &amp; Access Parameters</h3>
                 <p className="text-xs text-slate-500">
-                  Configure the primary title, difficulty badge, and candidate instructions.
+                  Configure the primary title, badge, stream, access mode, and candidate briefing.
                 </p>
               </div>
 
@@ -298,8 +537,8 @@ export const MockTestBuilder: React.FC<MockTestBuilderProps> = ({ onTestPublishe
                     required
                     value={testTitle}
                     onChange={(e) => setTestTitle(e.target.value)}
-                    placeholder="e.g. BUBT TAFE Academic Mock 02"
-                    className="w-full px-3 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0b2860] font-medium text-slate-900"
+                    placeholder="e.g. IELTS Academic Full Mock Test 1"
+                    className="w-full px-3 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0b2860] font-bold text-slate-900"
                   />
                 </div>
 
@@ -312,13 +551,13 @@ export const MockTestBuilder: React.FC<MockTestBuilderProps> = ({ onTestPublishe
                     required
                     value={badge}
                     onChange={(e) => setBadge(e.target.value)}
-                    placeholder="e.g. Official Cambridge 2026"
+                    placeholder="e.g. OFFICIAL MOCK TEST 01 | ORIGINAL AUDIO"
                     className="w-full px-3 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0b2860] font-medium text-slate-900"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                     Examination Stream
@@ -328,8 +567,8 @@ export const MockTestBuilder: React.FC<MockTestBuilderProps> = ({ onTestPublishe
                     onChange={(e) => setTestType(e.target.value as 'academic' | 'general')}
                     className="w-full px-3 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0b2860] font-medium text-slate-900"
                   >
-                    <option value="academic">IELTS Academic (University Degree / Higher Education)</option>
-                    <option value="general">IELTS General Training (Migration / Work Visa)</option>
+                    <option value="academic">IELTS Academic</option>
+                    <option value="general">IELTS General Training</option>
                   </select>
                 </div>
 
@@ -345,6 +584,20 @@ export const MockTestBuilder: React.FC<MockTestBuilderProps> = ({ onTestPublishe
                     className="w-full px-3 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0b2860] font-medium text-slate-900"
                   />
                 </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                    Access Mode
+                  </label>
+                  <select
+                    value={isLocked ? 'locked' : 'free'}
+                    onChange={(e) => setIsLocked(e.target.value === 'locked')}
+                    className="w-full px-3 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0b2860] font-bold text-slate-900"
+                  >
+                    <option value="free">Open Practice (Free)</option>
+                    <option value="locked">Institutional Locked (Passcode)</option>
+                  </select>
+                </div>
               </div>
 
               <div>
@@ -352,7 +605,7 @@ export const MockTestBuilder: React.FC<MockTestBuilderProps> = ({ onTestPublishe
                   Test Description / Candidate Briefing
                 </label>
                 <textarea
-                  rows={3}
+                  rows={4}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   className="w-full p-3 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0b2860] font-medium text-slate-900 leading-relaxed"
@@ -361,27 +614,27 @@ export const MockTestBuilder: React.FC<MockTestBuilderProps> = ({ onTestPublishe
             </div>
           )}
 
-          {/* TAB 2: LISTENING (40 Questions) */}
+          {/* TAB 2: LISTENING (Audio + 40 Questions) */}
           {activeTab === 'listening' && (
             <div className="space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-100 gap-3">
                 <div>
                   <h3 className="text-lg font-black text-slate-900">
-                    Listening Module Questions (40 Total)
+                    Listening Module — Original Audio &amp; 40 Questions
                   </h3>
                   <p className="text-xs text-slate-500">
-                    4 sections with answer keys used by the automatic scoring engine.
+                    Upload or link original MP3/WAV audio per section, edit transcripts, and configure all 40 questions.
                   </p>
                 </div>
 
                 {/* Section Filter Pills */}
-                <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
+                <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl flex-wrap">
                   {([1, 2, 3, 4] as const).map((sec) => (
                     <button
                       key={sec}
                       type="button"
                       onClick={() => setActiveListeningSection(sec)}
-                      className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
                         activeListeningSection === sec
                           ? 'bg-[#0b2860] text-white shadow-xs'
                           : 'text-slate-600 hover:text-slate-900'
@@ -393,32 +646,111 @@ export const MockTestBuilder: React.FC<MockTestBuilderProps> = ({ onTestPublishe
                 </div>
               </div>
 
+              {/* Section Original Audio File Manager */}
+              <div className="p-5 rounded-2xl bg-slate-900 text-white space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <span className="text-[10px] font-black uppercase tracking-wider text-amber-300 bg-white/10 px-2.5 py-0.5 rounded-full">
+                      Section {activeListeningSection} Master Audio Track
+                    </span>
+                    <h4 className="font-bold text-sm mt-1">
+                      Original Spoken Audio File (MP3 / WAV / OGG)
+                    </h4>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handleGenerateNeuralVoice}
+                      disabled={isGeneratingNeural}
+                      className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white text-xs font-bold cursor-pointer transition-all shadow-md"
+                      title="Synthesize realistic multi-speaker British & Australian human neural voice-over from the Section transcript below"
+                    >
+                      {isGeneratingNeural ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          <span>Synthesizing Neural Voice...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Volume2 className="w-4 h-4" />
+                          <span>Generate Realistic Neural Voice</span>
+                        </>
+                      )}
+                    </button>
+
+                    <label className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#df5647] hover:bg-red-600 text-white text-xs font-bold cursor-pointer transition-all shadow-md">
+                      {isUploadingAudio ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          <span>Uploading Audio...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Upload className="w-4 h-4" />
+                          <span>Upload MP3 / WAV File</span>
+                        </>
+                      )}
+                      <input
+                        type="file"
+                        accept="audio/*,.mp3,.wav,.ogg,.m4a"
+                        onChange={handleAudioFileUpload}
+                        disabled={isUploadingAudio}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-300 mb-1">
+                      Audio File Path or URL (Section {activeListeningSection})
+                    </label>
+                    <input
+                      type="text"
+                      value={listeningAudioUrls[activeListeningSection] || ''}
+                      onChange={(e) =>
+                        setListeningAudioUrls({
+                          ...listeningAudioUrls,
+                          [activeListeningSection]: e.target.value,
+                        })
+                      }
+                      placeholder="/audio/mock1-section1.wav"
+                      className="w-full px-3 py-2 text-xs bg-slate-800 border border-slate-700 rounded-xl text-white font-mono focus:outline-none focus:ring-2 focus:ring-[#df5647]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-300 mb-1">
+                      Preview Section {activeListeningSection} Audio Stream
+                    </label>
+                    {listeningAudioUrls[activeListeningSection] ? (
+                      <audio
+                        key={listeningAudioUrls[activeListeningSection]}
+                        controls
+                        src={listeningAudioUrls[activeListeningSection]}
+                        className="w-full h-9 rounded-lg"
+                      />
+                    ) : (
+                      <div className="text-xs text-slate-400 italic py-2">
+                        No audio file URL specified (will fall back to browser voice synthesis).
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
               {/* Section Narration Audio Script */}
               <div className="p-4 rounded-2xl bg-blue-50/80 border border-blue-200/90 space-y-2.5">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <Volume2 className="w-4 h-4 text-[#0b2860]" />
                     <span className="text-xs font-black text-[#0b2860]">
-                      Section {activeListeningSection} Narration Audio Dialogue
-                    </span>
-                    <span className="text-[10px] bg-white border border-blue-200 text-blue-900 px-2 py-0.5 rounded-full font-bold">
-                      Drives Exam Audio Voice
+                      Section {activeListeningSection} Official Transcript / Script
                     </span>
                   </div>
-
-                  <button
-                    type="button"
-                    onClick={() => handlePreviewSpeech(listeningAudioScripts[activeListeningSection] || '')}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#0b2860] hover:bg-blue-900 text-white rounded-xl text-xs font-bold transition-all shadow-xs w-fit"
-                  >
-                    <Volume2 className="w-3.5 h-3.5 text-amber-300" />
-                    <span>🔊 Test Voice Narration</span>
-                  </button>
                 </div>
-
-                <p className="text-[11px] text-slate-600 leading-relaxed font-medium">
-                  This conversation transcript is spoken aloud to candidates with British/Cambridge examination pacing during their Listening test.
-                </p>
 
                 <textarea
                   rows={4}
@@ -429,25 +761,46 @@ export const MockTestBuilder: React.FC<MockTestBuilderProps> = ({ onTestPublishe
                       [activeListeningSection]: e.target.value,
                     });
                   }}
-                  placeholder="Enter the conversational dialogue and examiner instructions for this section..."
+                  placeholder="Enter the official transcript for this section..."
                   className="w-full p-3 text-xs bg-white border border-blue-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0b2860] font-sans text-slate-800 leading-relaxed"
                 />
               </div>
 
               {/* Question list for active section */}
-              <div className="space-y-3 max-h-[500px] overflow-y-auto pr-1">
-                {sectionQuestions.map((q, idx) => (
+              <div className="space-y-3 max-h-[540px] overflow-y-auto pr-1">
+                {sectionQuestions.map((q) => (
                   <div
                     key={q.id}
                     className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3"
                   >
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       <span className="w-7 h-7 rounded-lg bg-[#0b2860] text-white font-black text-xs flex items-center justify-center">
                         Q{q.questionNumber}
                       </span>
-                      <span className="text-[10px] font-mono font-bold uppercase text-slate-400 bg-white px-2 py-0.5 rounded border border-slate-200">
-                        {q.type}
-                      </span>
+
+                      <select
+                        value={q.type}
+                        onChange={(e) => {
+                          const newType = e.target.value;
+                          const updated = [...listeningQuestions];
+                          const targetIdx = updated.findIndex((item) => item.id === q.id);
+                          if (targetIdx >= 0) {
+                            updated[targetIdx] = {
+                              ...updated[targetIdx],
+                              type: newType,
+                              options:
+                                newType === 'multiple_choice' && (!updated[targetIdx].options || updated[targetIdx].options.length === 0)
+                                  ? ['Option A', 'Option B', 'Option C', 'Option D']
+                                  : updated[targetIdx].options,
+                            };
+                            setListeningQuestions(updated);
+                          }
+                        }}
+                        className="text-xs font-bold text-slate-700 bg-white px-2.5 py-1 rounded-lg border border-slate-200"
+                      >
+                        <option value="text_input">Fill in the Blank (Text Input)</option>
+                        <option value="multiple_choice">Multiple Choice (MCQ)</option>
+                      </select>
                     </div>
 
                     <div>
@@ -469,8 +822,8 @@ export const MockTestBuilder: React.FC<MockTestBuilderProps> = ({ onTestPublishe
                       />
                     </div>
 
-                    <div className="flex items-center gap-3">
-                      <div className="flex-1">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
                         <label className="block text-[11px] font-bold text-emerald-700 mb-1">
                           Correct Answer (Auto-graded key)
                         </label>
@@ -489,14 +842,14 @@ export const MockTestBuilder: React.FC<MockTestBuilderProps> = ({ onTestPublishe
                         />
                       </div>
 
-                      {q.options && q.options.length > 0 && (
-                        <div className="flex-1">
+                      {q.type === 'multiple_choice' && (
+                        <div>
                           <label className="block text-[11px] font-bold text-slate-500 mb-1">
                             MCQ Options (Separated by |)
                           </label>
                           <input
                             type="text"
-                            value={q.options.join(' | ')}
+                            value={(q.options || []).join(' | ')}
                             onChange={(e) => {
                               const updated = [...listeningQuestions];
                               const targetIdx = updated.findIndex((item) => item.id === q.id);
@@ -519,7 +872,7 @@ export const MockTestBuilder: React.FC<MockTestBuilderProps> = ({ onTestPublishe
             </div>
           )}
 
-          {/* TAB 3: READING (3 Passages) */}
+          {/* TAB 3: READING (3 Passages, 40 Questions) */}
           {activeTab === 'reading' && (
             <div className="space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-100 gap-3">
@@ -528,17 +881,17 @@ export const MockTestBuilder: React.FC<MockTestBuilderProps> = ({ onTestPublishe
                     Academic Reading Passages (3 Passages, 40 Qs)
                   </h3>
                   <p className="text-xs text-slate-500">
-                    Complete reading texts and split-screen interactive highlighter prompts.
+                    Edit passage titles, full reading texts, question prompts, question types, options, and answer keys.
                   </p>
                 </div>
 
                 <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
                   {readingPassages.map((p, idx) => (
                     <button
-                      key={p.id}
+                      key={p.passageNumber || idx}
                       type="button"
                       onClick={() => setActivePassageIndex(idx)}
-                      className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
                         activePassageIndex === idx
                           ? 'bg-[#0b2860] text-white shadow-xs'
                           : 'text-slate-600 hover:text-slate-900'
@@ -562,7 +915,10 @@ export const MockTestBuilder: React.FC<MockTestBuilderProps> = ({ onTestPublishe
                       value={readingPassages[activePassageIndex].title}
                       onChange={(e) => {
                         const updated = [...readingPassages];
-                        updated[activePassageIndex].title = e.target.value;
+                        updated[activePassageIndex] = {
+                          ...updated[activePassageIndex],
+                          title: e.target.value,
+                        };
                         setReadingPassages(updated);
                       }}
                       className="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl font-bold text-slate-900"
@@ -571,57 +927,142 @@ export const MockTestBuilder: React.FC<MockTestBuilderProps> = ({ onTestPublishe
 
                   <div>
                     <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                      Full Passage Text (Candidates read & highlight this)
+                      Full Passage Text (Separate paragraphs with a blank line)
                     </label>
                     <textarea
                       rows={8}
                       value={readingPassages[activePassageIndex].content}
                       onChange={(e) => {
                         const updated = [...readingPassages];
-                        updated[activePassageIndex].content = e.target.value;
+                        updated[activePassageIndex] = {
+                          ...updated[activePassageIndex],
+                          content: e.target.value,
+                        };
                         setReadingPassages(updated);
                       }}
-                      className="w-full p-3 text-xs bg-slate-50 border border-slate-300 rounded-xl font-medium text-slate-800 leading-relaxed font-mono"
+                      className="w-full p-3 text-xs bg-slate-50 border border-slate-300 rounded-xl font-medium text-slate-800 leading-relaxed"
                     />
                   </div>
 
-                  <div className="space-y-2">
+                  <div className="space-y-3">
                     <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
                       Passage {activePassageIndex + 1} Questions ({readingPassages[activePassageIndex].questions.length})
                     </label>
 
-                    <div className="max-h-[300px] overflow-y-auto space-y-2 pr-1">
-                      {readingPassages[activePassageIndex].questions.map((q) => (
+                    <div className="max-h-[460px] overflow-y-auto space-y-3 pr-1">
+                      {readingPassages[activePassageIndex].questions.map((q, qIdx) => (
                         <div
-                          key={q.id}
-                          className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-4 text-xs"
+                          key={q.id || qIdx}
+                          className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3 text-xs"
                         >
-                          <div className="flex items-center gap-2 flex-1 min-w-0">
-                            <span className="w-6 h-6 rounded bg-[#0b2860] text-white font-bold text-[10px] flex items-center justify-center shrink-0">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="w-7 h-7 rounded-lg bg-[#0b2860] text-white font-bold text-xs flex items-center justify-center shrink-0">
                               Q{q.questionNumber}
                             </span>
-                            <span className="text-slate-800 font-medium truncate">
-                              {q.prompt}
-                            </span>
+
+                            <select
+                              value={q.type}
+                              onChange={(e) => {
+                                const newType = e.target.value;
+                                const updated = [...readingPassages];
+                                const questionsCopy = [...updated[activePassageIndex].questions];
+                                questionsCopy[qIdx] = {
+                                  ...questionsCopy[qIdx],
+                                  type: newType,
+                                  options:
+                                    newType === 'multiple_choice' &&
+                                    (!questionsCopy[qIdx].options || questionsCopy[qIdx].options.length === 0)
+                                      ? ['Option A', 'Option B', 'Option C', 'Option D']
+                                      : questionsCopy[qIdx].options,
+                                };
+                                updated[activePassageIndex] = {
+                                  ...updated[activePassageIndex],
+                                  questions: questionsCopy,
+                                };
+                                setReadingPassages(updated);
+                              }}
+                              className="text-xs font-bold text-slate-700 bg-white px-2.5 py-1 rounded-lg border border-slate-200"
+                            >
+                              <option value="true_false_ng">TRUE / FALSE / NOT GIVEN</option>
+                              <option value="multiple_choice">Multiple Choice (MCQ)</option>
+                              <option value="text_input">Gap Fill (Text Input)</option>
+                            </select>
                           </div>
 
-                          <div className="flex items-center gap-2 shrink-0">
-                            <span className="text-[10px] text-slate-400">Answer:</span>
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                              Question Prompt
+                            </label>
                             <input
                               type="text"
-                              value={q.correctAnswer}
+                              value={q.prompt}
                               onChange={(e) => {
                                 const updated = [...readingPassages];
-                                const qIdx = updated[activePassageIndex].questions.findIndex(
-                                  (item) => item.id === q.id
-                                );
-                                if (qIdx >= 0) {
-                                  updated[activePassageIndex].questions[qIdx].correctAnswer = e.target.value;
-                                  setReadingPassages(updated);
-                                }
+                                const questionsCopy = [...updated[activePassageIndex].questions];
+                                questionsCopy[qIdx] = {
+                                  ...questionsCopy[qIdx],
+                                  prompt: e.target.value,
+                                };
+                                updated[activePassageIndex] = {
+                                  ...updated[activePassageIndex],
+                                  questions: questionsCopy,
+                                };
+                                setReadingPassages(updated);
                               }}
-                              className="w-28 px-2 py-1 text-xs bg-emerald-50 border border-emerald-300 rounded text-emerald-950 font-bold font-mono"
+                              className="w-full px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg text-slate-900 font-medium"
                             />
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                              <label className="block text-[11px] font-bold text-emerald-700 mb-1">
+                                Correct Answer
+                              </label>
+                              <input
+                                type="text"
+                                value={q.correctAnswer}
+                                onChange={(e) => {
+                                  const updated = [...readingPassages];
+                                  const questionsCopy = [...updated[activePassageIndex].questions];
+                                  questionsCopy[qIdx] = {
+                                    ...questionsCopy[qIdx],
+                                    correctAnswer: e.target.value,
+                                  };
+                                  updated[activePassageIndex] = {
+                                    ...updated[activePassageIndex],
+                                    questions: questionsCopy,
+                                  };
+                                  setReadingPassages(updated);
+                                }}
+                                className="w-full px-3 py-1.5 text-xs bg-emerald-50 border border-emerald-300 rounded-lg text-emerald-950 font-bold font-mono"
+                              />
+                            </div>
+
+                            {q.type === 'multiple_choice' && (
+                              <div>
+                                <label className="block text-[11px] font-bold text-slate-500 mb-1">
+                                  MCQ Options (Separated by |)
+                                </label>
+                                <input
+                                  type="text"
+                                  value={(q.options || []).join(' | ')}
+                                  onChange={(e) => {
+                                    const updated = [...readingPassages];
+                                    const questionsCopy = [...updated[activePassageIndex].questions];
+                                    questionsCopy[qIdx] = {
+                                      ...questionsCopy[qIdx],
+                                      options: e.target.value.split('|').map((s) => s.trim()),
+                                    };
+                                    updated[activePassageIndex] = {
+                                      ...updated[activePassageIndex],
+                                      questions: questionsCopy,
+                                    };
+                                    setReadingPassages(updated);
+                                  }}
+                                  className="w-full px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg text-slate-700 font-medium"
+                                />
+                              </div>
+                            )}
                           </div>
                         </div>
                       ))}
@@ -636,29 +1077,27 @@ export const MockTestBuilder: React.FC<MockTestBuilderProps> = ({ onTestPublishe
           {activeTab === 'writing' && (
             <div className="space-y-6">
               <div>
-                <h3 className="text-lg font-black text-slate-900">
-                  Writing Tasks 1 & 2 Prompts
-                </h3>
+                <h3 className="text-lg font-black text-slate-900">Writing Tasks 1 &amp; 2 Prompts</h3>
                 <p className="text-xs text-slate-500">
-                  Configure Task 1 visual report instructions and Task 2 discursive essay topics.
+                  Configure Task 1 visual report prompt, chart data summary, and Task 2 discursive essay topic.
                 </p>
               </div>
 
               {/* Task 1 */}
-              <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-3">
+              <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-4">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-black uppercase text-[#0b2860] bg-blue-100/70 px-2.5 py-0.5 rounded">
-                    Task 1 (Visual / Academic Report &bull; 150 Words)
+                    Task 1 (Visual / Academic Report • Min 150 Words)
                   </span>
                   <span className="text-xs text-slate-400 font-medium">Recommended: 20 Mins</span>
                 </div>
 
                 <div>
                   <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                    Task 1 Prompt Instructions
+                    Task 1 Candidate Instructions
                   </label>
-                  <textarea
-                    rows={4}
+                  <input
+                    type="text"
                     value={writingTasks.task1.instructions}
                     onChange={(e) =>
                       setWritingTasks({
@@ -666,31 +1105,82 @@ export const MockTestBuilder: React.FC<MockTestBuilderProps> = ({ onTestPublishe
                         task1: { ...writingTasks.task1, instructions: e.target.value },
                       })
                     }
+                    className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl text-slate-900 font-medium"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                    Task 1 Main Question Prompt
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={writingTasks.task1.prompt || ''}
+                    onChange={(e) =>
+                      setWritingTasks({
+                        ...writingTasks,
+                        task1: { ...writingTasks.task1, prompt: e.target.value },
+                      })
+                    }
                     className="w-full p-2.5 text-xs bg-white border border-slate-300 rounded-xl text-slate-900 font-medium"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                    Task 1 Reference Chart / Table Data Summary (Displayed in the visual chart card)
+                  </label>
+                  <textarea
+                    rows={5}
+                    value={writingTasks.task1.chartDescription || ''}
+                    onChange={(e) =>
+                      setWritingTasks({
+                        ...writingTasks,
+                        task1: { ...writingTasks.task1, chartDescription: e.target.value },
+                      })
+                    }
+                    className="w-full p-2.5 text-xs bg-white border border-slate-300 rounded-xl text-slate-900 font-mono"
                   />
                 </div>
               </div>
 
               {/* Task 2 */}
-              <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-3">
+              <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-4">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-black uppercase text-[#df5647] bg-red-100/70 px-2.5 py-0.5 rounded">
-                    Task 2 (Discursive Essay &bull; 250 Words)
+                    Task 2 (Discursive Essay • Min 250 Words)
                   </span>
                   <span className="text-xs text-slate-400 font-medium">Recommended: 40 Mins</span>
                 </div>
 
                 <div>
                   <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                    Task 2 Essay Debate Question
+                    Task 2 Candidate Instructions
                   </label>
-                  <textarea
-                    rows={4}
+                  <input
+                    type="text"
                     value={writingTasks.task2.instructions}
                     onChange={(e) =>
                       setWritingTasks({
                         ...writingTasks,
                         task2: { ...writingTasks.task2, instructions: e.target.value },
+                      })
+                    }
+                    className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl text-slate-900 font-medium"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                    Task 2 Essay Debate Prompt
+                  </label>
+                  <textarea
+                    rows={4}
+                    value={writingTasks.task2.prompt || ''}
+                    onChange={(e) =>
+                      setWritingTasks({
+                        ...writingTasks,
+                        task2: { ...writingTasks.task2, prompt: e.target.value },
                       })
                     }
                     className="w-full p-2.5 text-xs bg-white border border-slate-300 rounded-xl text-slate-900 font-medium"
@@ -704,9 +1194,7 @@ export const MockTestBuilder: React.FC<MockTestBuilderProps> = ({ onTestPublishe
           {activeTab === 'speaking' && (
             <div className="space-y-6">
               <div>
-                <h3 className="text-lg font-black text-slate-900">
-                  Speaking Module Prompts & Cue Card
-                </h3>
+                <h3 className="text-lg font-black text-slate-900">Speaking Module Prompts &amp; Cue Card</h3>
                 <p className="text-xs text-slate-500">
                   Prompts presented to candidates during in-portal audio recording or examiner interview.
                 </p>
@@ -715,10 +1203,10 @@ export const MockTestBuilder: React.FC<MockTestBuilderProps> = ({ onTestPublishe
               {/* Part 1 */}
               <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-2">
                 <span className="text-xs font-bold text-[#0b2860] uppercase block">
-                  Part 1: Introduction & Interview
+                  Part 1: Introduction &amp; Interview (One question per line)
                 </span>
                 <textarea
-                  rows={3}
+                  rows={4}
                   value={speakingSections.part1.questions.join('\n')}
                   onChange={(e) =>
                     setSpeakingSections({
@@ -761,7 +1249,7 @@ export const MockTestBuilder: React.FC<MockTestBuilderProps> = ({ onTestPublishe
                   Bullet Prompts (One per line)
                 </label>
                 <textarea
-                  rows={3}
+                  rows={4}
                   value={speakingSections.part2.cueCard.bulletPoints.join('\n')}
                   onChange={(e) =>
                     setSpeakingSections({
@@ -782,10 +1270,10 @@ export const MockTestBuilder: React.FC<MockTestBuilderProps> = ({ onTestPublishe
               {/* Part 3 */}
               <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-2">
                 <span className="text-xs font-bold text-[#0b2860] uppercase block">
-                  Part 3: Two-Way Analytical Discussion Prompts
+                  Part 3: Two-Way Analytical Discussion Prompts (One question per line)
                 </span>
                 <textarea
-                  rows={3}
+                  rows={4}
                   value={speakingSections.part3.questions.join('\n')}
                   onChange={(e) =>
                     setSpeakingSections({
@@ -809,10 +1297,10 @@ export const MockTestBuilder: React.FC<MockTestBuilderProps> = ({ onTestPublishe
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div>
                   <h3 className="text-lg font-black text-slate-900">
-                    Currently Active Mock Tests ({allTests.length})
+                    Active Mock Test Bank ({allTests.length})
                   </h3>
                   <p className="text-xs text-slate-500">
-                    Tests published here are live in the candidate examination portal.
+                    Click &ldquo;Edit Full Test&rdquo; on any card to load its questions and audio into the editor.
                   </p>
                 </div>
               </div>
@@ -821,39 +1309,59 @@ export const MockTestBuilder: React.FC<MockTestBuilderProps> = ({ onTestPublishe
                 {allTests.map((t) => (
                   <div
                     key={t.id}
-                    className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs flex flex-col justify-between space-y-3"
+                    className={`p-5 rounded-2xl bg-white border shadow-xs flex flex-col justify-between space-y-4 ${
+                      editingTestId === t.id ? 'border-[#0b2860] ring-2 ring-[#0b2860]/20' : 'border-slate-200'
+                    }`}
                   >
                     <div>
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between gap-2">
                         <span className="text-[10px] font-black uppercase tracking-wider text-[#df5647] bg-red-50 border border-red-100 px-2.5 py-0.5 rounded">
                           {t.badge}
                         </span>
-                        <span className="text-xs text-slate-400 font-mono">
-                          {t.duration}
-                        </span>
+                        <span className="text-xs text-slate-400 font-mono">{t.duration}</span>
                       </div>
-                      <h4 className="font-bold text-sm text-slate-900 mt-2">
-                        {t.title}
-                      </h4>
-                      <p className="text-xs text-slate-500 line-clamp-2 mt-1">
-                        {t.description}
-                      </p>
+                      <h4 className="font-bold text-sm text-slate-900 mt-2">{t.title}</h4>
+                      <p className="text-xs text-slate-500 line-clamp-2 mt-1">{t.description}</p>
                     </div>
 
-                    <div className="flex items-center justify-between pt-3 border-t border-slate-100">
-                      <span className="text-[10px] text-slate-400">
-                        {t.createdAt ? `Published: ${new Date(t.createdAt).toLocaleDateString()}` : 'Default Suite'}
-                      </span>
-                      {allTests.length > 1 && (
+                    <div className="flex items-center justify-between pt-3 border-t border-slate-100 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          loadTestIntoEditor(t.id);
+                          setActiveTab('overview');
+                        }}
+                        className="px-3 py-1.5 rounded-xl bg-[#0b2860] hover:bg-blue-900 text-white text-xs font-bold flex items-center gap-1.5 shadow-2xs"
+                      >
+                        <Edit className="w-3.5 h-3.5 text-amber-300" />
+                        <span>Edit Full Test</span>
+                      </button>
+
+                      <div className="flex items-center gap-1.5">
                         <button
                           type="button"
-                          onClick={() => handleDeleteTest(t.id)}
-                          className="p-1.5 text-slate-400 hover:text-red-600 rounded-lg hover:bg-red-50 transition-colors"
-                          title="Delete Mock Test"
+                          onClick={() => handleToggleLockInBuilder(t.id)}
+                          className={`px-2.5 py-1.5 rounded-xl text-xs font-bold border flex items-center gap-1 ${
+                            t.isLocked
+                              ? 'bg-amber-50 text-amber-800 border-amber-200'
+                              : 'bg-slate-50 text-slate-600 border-slate-200'
+                          }`}
                         >
-                          <Trash2 className="w-4 h-4" />
+                          {t.isLocked ? <Unlock className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
+                          <span>{t.isLocked ? 'Unlock' : 'Lock'}</span>
                         </button>
-                      )}
+
+                        {allTests.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteTest(t.id)}
+                            className="p-1.5 text-slate-400 hover:text-red-600 rounded-lg hover:bg-red-50 transition-colors"
+                            title="Delete Mock Test"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -865,13 +1373,13 @@ export const MockTestBuilder: React.FC<MockTestBuilderProps> = ({ onTestPublishe
           <div className="pt-6 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="text-xs">
               {publishedSuccess ? (
-                <span className="text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl font-bold flex items-center gap-1.5 animate-pulse">
+                <span className="text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl font-bold flex items-center gap-1.5">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                  Mock Test Published Live to BUBT TAFE Portal!
+                  {publishedSuccess}
                 </span>
               ) : (
                 <span className="text-slate-400 text-[11px]">
-                  All questions and answer keys will be immediately available to registered candidates.
+                  All changes to audio, passages, questions, and answer keys sync to the portal &amp; database immediately.
                 </span>
               )}
             </div>
@@ -881,10 +1389,9 @@ export const MockTestBuilder: React.FC<MockTestBuilderProps> = ({ onTestPublishe
               className="w-full sm:w-auto px-8 py-3.5 bg-[#df5647] hover:bg-red-700 text-white font-bold text-xs rounded-xl shadow-lg shadow-red-600/20 transition-all active:scale-95 flex items-center justify-center gap-2"
             >
               <Save className="w-4 h-4" />
-              <span>Publish Full Mock Test to Student Portal</span>
+              <span>{editingTestId ? 'Save Changes to Mock Test' : 'Publish New Mock Test'}</span>
             </button>
           </div>
-
         </form>
       </div>
     </div>

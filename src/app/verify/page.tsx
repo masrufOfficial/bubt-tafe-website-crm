@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import QRCode from "qrcode";
 import { crmStore } from "../../lib/store";
+import { syncService } from "../../lib/syncService";
 import { Certificate } from "../../lib/types";
 import { CERTIFICATE_TEMPLATE_BASE64 } from "../../lib/certificate-template-data";
 import {
@@ -143,7 +144,11 @@ function CertificateVerifyContent() {
     const unsub = crmStore.subscribe(() => {
       setLang(crmStore.currentLanguage || "EN");
     });
-    return () => unsub();
+    const cleanupSync = syncService.initRealtimeListeners();
+    return () => {
+      unsub();
+      cleanupSync?.();
+    };
   }, []);
 
   const handleToggleLanguage = () => {

@@ -1,365 +1,36 @@
-import { Candidate, MockTest, TestAttempt } from '@/ielts-portal/types';
+import { Candidate, MockTest, QuestionItem, ReadingPassage, SpeakingSections, TestAttempt, WritingTasks } from '@/ielts-portal/types';
 
-export const INITIAL_MOCK_TESTS: MockTest[] = [
-  // ── CAMBRIDGE 21 (LATEST 2026 EDITION) ──
-  {
-    id: 'cambridge-21-t1',
-    title: 'Cambridge 21  -  Academic Test 1',
-    badge: 'CAMBRIDGE 21 | LATEST 2026',
-    duration: '2h 45m',
-    sectionsCount: 4,
-    type: 'academic',
-    description: 'Authentic Cambridge 21 paper. Listening: Student Accommodation Services | Reading: Urban Heat Island Mitigation & Architecture | Writing: Automation & Labor Market Shifts | Speaking: Modern AI & Societal Changes.',
-  },
-  {
-    id: 'cambridge-21-t2',
-    title: 'Cambridge 21  -  Academic Test 2',
-    badge: 'CAMBRIDGE 21 | LATEST 2026',
-    duration: '2h 45m',
-    sectionsCount: 4,
-    type: 'academic',
-    description: 'Authentic Cambridge 21 paper. Listening: Coastal Marine Conservation | Reading: Cognitive Linguistics & Child Language Acquisition | Writing: International Trade Logistics | Speaking: Environmental Responsibility.',
-  },
-  {
-    id: 'cambridge-21-t3',
-    title: 'Cambridge 21  -  Academic Test 3',
-    badge: 'CAMBRIDGE 21 | LATEST 2026',
-    duration: '2h 45m',
-    sectionsCount: 4,
-    type: 'academic',
-    description: 'Authentic Cambridge 21 paper. Listening: City Rail Transit Expansion | Reading: The Archaeology of Ancient Irrigation | Writing: Public Transport Subsidies | Speaking: Travel & Urban Commutes.',
-  },
-  {
-    id: 'cambridge-21-t4',
-    title: 'Cambridge 21  -  Academic Test 4',
-    badge: 'CAMBRIDGE 21 | INSTITUTIONAL MOCK',
-    duration: '2h 45m',
-    sectionsCount: 4,
-    type: 'academic',
-    isLocked: true,
-    tier: 'locked',
-    description: 'Official BUBT Institutional Mock Examination. Listening: Solar Energy Storage Research | Reading: Evolutionary Biology of Cetaceans | Writing: Higher Education Tuition Funding | Speaking: Scientific Innovation. Hardcopy TRF collection only at Room 307.',
-  },
-  {
-    id: 'cambridge-21-gt1',
-    title: 'Cambridge 21  -  General Training Test 1',
-    badge: 'CAMBRIDGE 21 | GT',
-    duration: '2h 45m',
-    sectionsCount: 4,
-    type: 'general',
-    description: 'Authentic Cambridge 21 General Training mock. Workplace health & safety protocols, tenancy lease agreements, and formal employment correspondence.',
-  },
+// ============================================================================
+// MOCK TEST 1: OFFICIAL IELTS ACADEMIC MOCK TEST 1
+// ============================================================================
 
-  // ── CAMBRIDGE 20 ──
-  {
-    id: 'cambridge-20-t1',
-    title: 'Cambridge 20  -  Academic Test 1',
-    badge: 'CAMBRIDGE 20',
-    duration: '2h 45m',
-    sectionsCount: 4,
-    type: 'academic',
-    description: 'Authentic Cambridge 20 paper. Listening: Community Library Services | Reading: Deep-Sea Geothermal Vents | Writing: Renewable vs Fossil Energy Production | Speaking: Lifelong Learning.',
-  },
-  {
-    id: 'cambridge-20-t2',
-    title: 'Cambridge 20  -  Academic Test 2',
-    badge: 'CAMBRIDGE 20',
-    duration: '2h 45m',
-    sectionsCount: 4,
-    type: 'academic',
-    description: 'Authentic Cambridge 20 paper. Listening: University Fieldwork Orientation | Reading: Agricultural Robotics & Soil Sensors | Writing: Remote Work & Productivity | Speaking: Architecture & Home Design.',
-  },
-  {
-    id: 'cambridge-20-t3',
-    title: 'Cambridge 20  -  Academic Test 3',
-    badge: 'CAMBRIDGE 20',
-    duration: '2h 45m',
-    sectionsCount: 4,
-    type: 'academic',
-    description: 'Authentic Cambridge 20 paper. Listening: Wildlife Sanctuary Volunteer Project | Reading: History of Early Cartography | Writing: Tourism Impact on Heritage Sites | Speaking: Personal Goals & Career.',
-  },
-  {
-    id: 'cambridge-20-t4',
-    title: 'Cambridge 20  -  Academic Test 4',
-    badge: 'CAMBRIDGE 20 | INSTITUTIONAL MOCK',
-    duration: '2h 45m',
-    sectionsCount: 4,
-    type: 'academic',
-    isLocked: true,
-    tier: 'locked',
-    description: 'Official BUBT Institutional Mock Examination. Listening: Museum Audio Guide Evaluation | Reading: Neuroscience of Musical Perception | Writing: Space Exploration Investment | Speaking: Arts & Music. Hardcopy TRF collection only at Room 307.',
-  },
-  {
-    id: 'cambridge-20-gt1',
-    title: 'Cambridge 20  -  General Training Test 1',
-    badge: 'CAMBRIDGE 20 | GT',
-    duration: '2h 45m',
-    sectionsCount: 4,
-    type: 'general',
-    description: 'Authentic Cambridge 20 General Training battery. Public transit timetables, workplace complaints procedure, and formal letter to a municipal council.',
-  },
+export const LISTENING_QUESTIONS_1: QuestionItem[] = [
+  // Section 1: University Campus Accommodation Booking (Questions 1-10)
+  { id: 'l1', questionNumber: 1, type: 'text_input', prompt: 'Applicant Surname: Mr. Arthur ________', correctAnswer: 'Pendleton' },
+  { id: 'l2', questionNumber: 2, type: 'text_input', prompt: 'Preferred Studio Outlook: Quiet single room with ________ view', correctAnswer: 'garden' },
+  { id: 'l3', questionNumber: 3, type: 'text_input', prompt: 'Scheduled Arrival Date: 24th of ________', correctAnswer: 'October' },
+  { id: 'l4', questionNumber: 4, type: 'text_input', prompt: 'Orientation Stay Duration: ________ nights', correctAnswer: '4' },
+  { id: 'l5', questionNumber: 5, type: 'text_input', prompt: 'Applicant Mobile Number: 07892-________', correctAnswer: '445210' },
+  { id: 'l6', questionNumber: 6, type: 'multiple_choice', prompt: 'What dietary requirement does Arthur request for the dining hall?', options: ['Gluten-free meals only', 'Vegetarian breakfast', 'No dairy products', 'Halal certified meals'], correctAnswer: 'Vegetarian breakfast' },
+  { id: 'l7', questionNumber: 7, type: 'text_input', prompt: 'Deposit Payment Method: Visa ________ card', correctAnswer: 'credit' },
+  { id: 'l8', questionNumber: 8, type: 'text_input', prompt: 'Arrival Transport Reserved: University airport ________ service', correctAnswer: 'shuttle' },
+  { id: 'l9', questionNumber: 9, type: 'text_input', prompt: 'Keycard Collection Point: ________ Gate security desk', correctAnswer: 'North' },
+  { id: 'l10', questionNumber: 10, type: 'text_input', prompt: 'Refundable Security Deposit Amount: £________', correctAnswer: '150' },
 
-  // ── CAMBRIDGE 19 ──
-  {
-    id: 'cambridge-19-t1',
-    title: 'Cambridge 19  -  Academic Test 1',
-    badge: 'CAMBRIDGE 19',
-    duration: '2h 45m',
-    sectionsCount: 4,
-    type: 'academic',
-    description: 'Authentic Cambridge 19 paper. Listening: Sustainable Campus Housing | Reading: Microplastics in Freshwater Ecosystems | Writing: Global Youth Employment Trends | Speaking: Sports & Physical Wellbeing.',
-  },
-  {
-    id: 'cambridge-19-t2',
-    title: 'Cambridge 19  -  Academic Test 2',
-    badge: 'CAMBRIDGE 19',
-    duration: '2h 45m',
-    sectionsCount: 4,
-    type: 'academic',
-    description: 'Authentic Cambridge 19 paper. Listening: Historical Society Archive Tour | Reading: Behavioral Economics & Consumer Nudges | Writing: Healthcare Allocation | Speaking: Memory & Habits.',
-  },
-  {
-    id: 'cambridge-19-t3',
-    title: 'Cambridge 19  -  Academic Test 3',
-    badge: 'CAMBRIDGE 19',
-    duration: '2h 45m',
-    sectionsCount: 4,
-    type: 'academic',
-    description: 'Authentic Cambridge 19 paper. Listening: Botanical Expedition Logistics | Reading: Aerodynamics of Bird Migration | Writing: Technological Convergence | Speaking: Reading Habits.',
-  },
-  {
-    id: 'cambridge-19-t4',
-    title: 'Cambridge 19  -  Academic Test 4',
-    badge: 'CAMBRIDGE 19 | INSTITUTIONAL MOCK',
-    duration: '2h 45m',
-    sectionsCount: 4,
-    type: 'academic',
-    isLocked: true,
-    tier: 'locked',
-    description: 'Official BUBT Institutional Mock Examination. Listening: Public Health Survey Debrief | Reading: The Decipherment of Linear B | Writing: Digital Privacy & Surveillance | Speaking: Decision Making. Hardcopy TRF collection only at Room 307.',
-  },
-  {
-    id: 'cambridge-19-gt1',
-    title: 'Cambridge 19  -  General Training Test 1',
-    badge: 'CAMBRIDGE 19 | GT',
-    duration: '2h 45m',
-    sectionsCount: 4,
-    type: 'general',
-    description: 'Authentic Cambridge 19 General Training mock. Vocational course selection, workplace safety protocols, and formal complaint to a utility provider.',
-  },
-
-  // ── CAMBRIDGE 18 ──
-  {
-    id: 'cambridge-18-t1',
-    title: 'Cambridge 18  -  Academic Test 1',
-    badge: 'CAMBRIDGE 18',
-    duration: '2h 45m',
-    sectionsCount: 4,
-    type: 'academic',
-    description: 'Authentic Cambridge 18 paper. Listening: Urban Gardening Initiative | Reading: Forest Ecosystem Restoration | Writing: Secondary Education Curricula | Speaking: Childhood Memories.',
-  },
-  {
-    id: 'cambridge-18-t2',
-    title: 'Cambridge 18  -  Academic Test 2',
-    badge: 'CAMBRIDGE 18',
-    duration: '2h 45m',
-    sectionsCount: 4,
-    type: 'academic',
-    description: 'Authentic Cambridge 18 paper. Listening: Geological Field Trip Protocol | Reading: History of Stone Tool Development | Writing: Fast Fashion Environmental Cost | Speaking: Hobbies & Crafts.',
-  },
-  {
-    id: 'cambridge-18-t3',
-    title: 'Cambridge 18  -  Academic Test 3',
-    badge: 'CAMBRIDGE 18',
-    duration: '2h 45m',
-    sectionsCount: 4,
-    type: 'academic',
-    description: 'Authentic Cambridge 18 paper. Listening: Renewable Energy Workshop | Reading: The Psychology of Laughter | Writing: Government Arts Funding | Speaking: Family Traditions.',
-  },
-  {
-    id: 'cambridge-18-t4',
-    title: 'Cambridge 18  -  Academic Test 4',
-    badge: 'CAMBRIDGE 18 | INSTITUTIONAL MOCK',
-    duration: '2h 45m',
-    sectionsCount: 4,
-    type: 'academic',
-    isLocked: true,
-    tier: 'locked',
-    description: 'Official BUBT Institutional Mock Examination. Listening: Conference Registration & Accommodations | Reading: Bio-mimicry in Civil Engineering | Writing: Urban Green Spaces | Speaking: Daily Routines. Hardcopy TRF collection only at Room 307.',
-  },
-
-  // ── CAMBRIDGE 17 ──
-  {
-    id: 'cambridge-17-t1',
-    title: 'Cambridge 17  -  Academic Test 1',
-    badge: 'CAMBRIDGE 17',
-    duration: '2h 45m',
-    sectionsCount: 4,
-    type: 'academic',
-    description: 'Authentic Cambridge 17 paper. Listening: Community Sports Center | Reading: The Secret Life of Subterranean Fungi | Writing: Electric Vehicle Adoption Trends | Speaking: Weather & Seasons.',
-  },
-  {
-    id: 'cambridge-17-t2',
-    title: 'Cambridge 17  -  Academic Test 2',
-    badge: 'CAMBRIDGE 17',
-    duration: '2h 45m',
-    sectionsCount: 4,
-    type: 'academic',
-    description: 'Authentic Cambridge 17 paper. Listening: Student Internship Briefing | Reading: Ancient Shipbuilding Innovations | Writing: International Aid & Infrastructure | Speaking: Friends & Social Life.',
-  },
-
-  // ── CAMBRIDGE 16 ──
-  {
-    id: 'cambridge-16-t1',
-    title: 'Cambridge 16  -  Academic Test 1',
-    badge: 'CAMBRIDGE 16',
-    duration: '2h 45m',
-    sectionsCount: 4,
-    type: 'academic',
-    description: 'Authentic Cambridge 16 paper. Listening: Holiday Apartment Booking | Reading: Why We Need to Protect Polar Bears | Writing: Agricultural Water Consumption | Speaking: Public Holidays.',
-  },
-  {
-    id: 'cambridge-16-t2',
-    title: 'Cambridge 16  -  Academic Test 2',
-    badge: 'CAMBRIDGE 16',
-    duration: '2h 45m',
-    sectionsCount: 4,
-    type: 'academic',
-    description: 'Authentic Cambridge 16 paper. Listening: Renewable Grid Conference | Reading: The Step Pyramid of Djoser | Writing: Global Airline Passenger Volumes | Speaking: Food & Cooking.',
-  },
-
-  // ── CAMBRIDGE 15 ──
-  {
-    id: 'cambridge-15-t1',
-    title: 'Cambridge 15  -  Academic Test 1',
-    badge: 'CAMBRIDGE 15',
-    duration: '2h 45m',
-    sectionsCount: 4,
-    type: 'academic',
-    description: 'Authentic Cambridge 15 paper. Listening: Bank Account Application | Reading: Could Better Design Cure Our Cities? | Writing: Renewable Electricity Generation | Speaking: Languages & Culture.',
-  },
-  {
-    id: 'cambridge-15-t2',
-    title: 'Cambridge 15  -  Academic Test 2',
-    badge: 'CAMBRIDGE 15',
-    duration: '2h 45m',
-    sectionsCount: 4,
-    type: 'academic',
-    description: 'Authentic Cambridge 15 paper. Listening: Local Festival Volunteering | Reading: Could the World Ever Run Purely on Solar Power? | Writing: Urbanization & Housing Density | Speaking: Hometown & Changes.',
-  },
-
-  // ── CAMBRIDGE 14 ──
-  {
-    id: 'cambridge-14-t1',
-    title: 'Cambridge 14  -  Academic Test 1',
-    badge: 'CAMBRIDGE 14',
-    duration: '2h 45m',
-    sectionsCount: 4,
-    type: 'academic',
-    description: 'Authentic Cambridge 14 paper. Listening: Crime Report Form | Reading: The Importance of Children’s Play | Writing: Coffee and Tea Consumption Shifts | Speaking: Travel Destinations.',
-  },
-  {
-    id: 'cambridge-14-t2',
-    title: 'Cambridge 14  -  Academic Test 2',
-    badge: 'CAMBRIDGE 14',
-    duration: '2h 45m',
-    sectionsCount: 4,
-    type: 'academic',
-    description: 'Authentic Cambridge 14 paper. Listening: Community Garden Project | Reading: Alexander Henderson Photographer | Writing: Household Expenditure Across Decades | Speaking: Childhood Toys.',
-  },
-
-  // ── CAMBRIDGE 13 ──
-  {
-    id: 'cambridge-13-t1',
-    title: 'Cambridge 13  -  Academic Test 1',
-    badge: 'CAMBRIDGE 13',
-    duration: '2h 45m',
-    sectionsCount: 4,
-    type: 'academic',
-    description: 'Authentic Cambridge 13 paper. Listening: Cooking Class Registration | Reading: The Case for Case Study Research | Writing: Demographic Aging Distributions | Speaking: Leisure Activities.',
-  },
-
-  // ── CAMBRIDGE 12 ──
-  {
-    id: 'cambridge-12-t1',
-    title: 'Cambridge 12  -  Academic Test 1',
-    badge: 'CAMBRIDGE 12',
-    duration: '2h 45m',
-    sectionsCount: 4,
-    type: 'academic',
-    description: 'Authentic Cambridge 12 paper. Listening: Family Excursion Package | Reading: The Risk of Over-Prescribing Antibiotics | Writing: High-Speed Rail Ridership | Speaking: Books & Reading.',
-  },
-
-  // ── CAMBRIDGE 11 ──
-  {
-    id: 'cambridge-11-t1',
-    title: 'Cambridge 11  -  Academic Test 1',
-    badge: 'CAMBRIDGE 11',
-    duration: '2h 45m',
-    sectionsCount: 4,
-    type: 'academic',
-    description: 'Authentic Cambridge 11 paper. Listening: Rental Property Inquiry | Reading: Crop-Growing Skyscrapers | Writing: Government Water Spending | Speaking: Science & School.',
-  },
-
-  // ── CAMBRIDGE 10 ──
-  {
-    id: 'cambridge-10-t1',
-    title: 'Cambridge 10  -  Academic Test 1',
-    badge: 'CAMBRIDGE 10',
-    duration: '2h 45m',
-    sectionsCount: 4,
-    type: 'academic',
-    description: 'Authentic Cambridge 10 paper. Listening: Self-Drive Motorhome Hire | Reading: Stepwells of Western India | Writing: University Course Enrollment Trends | Speaking: Evening Routines.',
-  },
-
-  // ── OFFICIAL CAMBRIDGE GUIDE TO IELTS ──
-  {
-    id: 'cambridge-og-t1',
-    title: 'The Official Cambridge Guide  -  Test 1',
-    badge: 'OFFICIAL GUIDE',
-    duration: '2h 45m',
-    sectionsCount: 4,
-    type: 'academic',
-    description: 'Official Cambridge English diagnostic battery. Calibrated across standard band criteria with comprehensive rubric alignment for all 4 skills.',
-  },
-  {
-    id: 'cambridge-og-t2',
-    title: 'The Official Cambridge Guide  -  Test 2',
-    badge: 'OFFICIAL GUIDE',
-    duration: '2h 45m',
-    sectionsCount: 4,
-    type: 'academic',
-    description: 'Official Cambridge diagnostic test 2. Full 4-skill testing battery with certified examiner band descriptors and authentic split-screen simulation.',
-  },
-];
-
-export const LISTENING_QUESTIONS = [
-  // Section 1: Customer Accommodation Booking (Questions 1-10)
-  { id: 'l1', questionNumber: 1, type: 'text_input', prompt: 'Customer Last Name: Mr. Arthur ________', correctAnswer: 'Pendleton' },
-  { id: 'l2', questionNumber: 2, type: 'text_input', prompt: 'Preferred Room Type: Single room with ________ view', correctAnswer: 'garden' },
-  { id: 'l3', questionNumber: 3, type: 'text_input', prompt: 'Arrival Date: 24th of ________', correctAnswer: 'October' },
-  { id: 'l4', questionNumber: 4, type: 'text_input', prompt: 'Length of Stay: ________ nights', correctAnswer: '4' },
-  { id: 'l5', questionNumber: 5, type: 'text_input', prompt: 'Contact Phone: 07892-________', correctAnswer: '445210' },
-  { id: 'l6', questionNumber: 6, type: 'multiple_choice', prompt: 'What dietary requirement does the customer mention?', options: ['Gluten-free meals only', 'Vegetarian breakfast', 'No dairy products', 'Halal certified meals'], correctAnswer: 'Vegetarian breakfast' },
-  { id: 'l7', questionNumber: 7, type: 'text_input', prompt: 'Payment Method: Visa ________ card', correctAnswer: 'credit' },
-  { id: 'l8', questionNumber: 8, type: 'text_input', prompt: 'Special request: Needs quiet room on the ________ floor', correctAnswer: 'third' },
-  { id: 'l9', questionNumber: 9, type: 'text_input', prompt: 'Airport shuttle pickup required at: ________ AM', correctAnswer: '08:30' },
-  { id: 'l10', questionNumber: 10, type: 'text_input', prompt: 'Total deposit paid: £________', correctAnswer: '150' },
-
-  // Section 2: City Botanical Gardens Orientation (Questions 11-20)
-  { id: 'l11', questionNumber: 11, type: 'multiple_choice', prompt: 'When was the North Wing greenhouse originally established?', options: ['1842', '1888', '1912', '1935'], correctAnswer: '1888' },
-  { id: 'l12', questionNumber: 12, type: 'multiple_choice', prompt: 'Which exhibition requires advance booking?', options: ['The Tropical Fern Gallery', 'The Nocturnal Orchid Pavilion', 'The Alpine Rockery', 'The Heritage Rose Walk'], correctAnswer: 'The Nocturnal Orchid Pavilion' },
-  { id: 'l13', questionNumber: 13, type: 'text_input', prompt: 'Guided tours depart every ________ minutes from the Visitor Center.', correctAnswer: '45' },
-  { id: 'l14', questionNumber: 14, type: 'text_input', prompt: 'Children under age 12 receive free entrance on ________.', correctAnswer: 'Sundays' },
-  { id: 'l15', questionNumber: 15, type: 'text_input', prompt: 'The garden cafe sources ingredients exclusively from local ________ farms.', correctAnswer: 'organic' },
-  { id: 'l16', questionNumber: 16, type: 'multiple_choice', prompt: 'What is prohibited inside the conservatory area?', options: ['Photography with tripods', 'Mobile phones on silent', 'Drinking bottled water', 'Sketching pads'], correctAnswer: 'Photography with tripods' },
-  { id: 'l17', questionNumber: 17, type: 'text_input', prompt: 'Educational workshops for students are held in the ________ Hall.', correctAnswer: 'Darwin' },
-  { id: 'l18', questionNumber: 18, type: 'text_input', prompt: 'Annual membership includes complimentary admission to ________ partner gardens.', correctAnswer: '12' },
-  { id: 'l19', questionNumber: 19, type: 'text_input', prompt: 'The rare Amazon water lily blooms primarily during the month of ________.', correctAnswer: 'August' },
-  { id: 'l20', questionNumber: 20, type: 'text_input', prompt: 'Visitor inquiries should contact extension: ________', correctAnswer: '304' },
+  // Section 2: Royal Botanical Gardens Orientation (Questions 11-20)
+  { id: 'l11', questionNumber: 11, type: 'multiple_choice', prompt: 'In which year were the Royal Botanical Gardens officially opened to the public?', options: ['1842', '1888', '1894', '1912'], correctAnswer: '1894' },
+  { id: 'l12', questionNumber: 12, type: 'multiple_choice', prompt: 'How many tropical plant species are housed inside the Glass Conservatory?', options: ['Around 1,200', 'Over 3,000', 'Nearly 4,500', 'More than 6,000'], correctAnswer: 'Over 3,000' },
+  { id: 'l13', questionNumber: 13, type: 'text_input', prompt: 'The newly restored Orchid Pavilion is located immediately to the ________ of the swan lake.', correctAnswer: 'north' },
+  { id: 'l14', questionNumber: 14, type: 'text_input', prompt: 'Free guided botanical walking tours take place every week on ________.', correctAnswer: 'Sundays' },
+  { id: 'l15', questionNumber: 15, type: 'text_input', prompt: 'The Garden Terrace Cafe sources seasonal produce exclusively from local ________ farms.', correctAnswer: 'organic' },
+  { id: 'l16', questionNumber: 16, type: 'multiple_choice', prompt: 'What is strictly prohibited inside the Glass Conservatory?', options: ['Photography with tripods', 'Mobile phones on silent', 'Drinking bottled water', 'Handheld cameras'], correctAnswer: 'Photography with tripods' },
+  { id: 'l17', questionNumber: 17, type: 'text_input', prompt: 'Botanical illustration and pruning workshops for students are held in the ________ Hall.', correctAnswer: 'Darwin' },
+  { id: 'l18', questionNumber: 18, type: 'text_input', prompt: 'Annual Friends Membership includes free admission to ________ partner gardens.', correctAnswer: '12' },
+  { id: 'l19', questionNumber: 19, type: 'text_input', prompt: 'The giant Amazon water lily blooms primarily during the month of ________.', correctAnswer: 'August' },
+  { id: 'l20', questionNumber: 20, type: 'text_input', prompt: 'Visitor assistance intercom extension number: ________', correctAnswer: '304' },
 
   // Section 3: University Academic Tutorial (Questions 21-30)
-  { id: 'l21', questionNumber: 21, type: 'multiple_choice', prompt: 'What was the students’ main criticism of the literature review sample?', options: ['Lacked empirical statistical data', 'Overlooked recent European studies', 'Relied excessively on qualitative case studies', 'Used obsolete terminology'], correctAnswer: 'Overlooked recent European studies' },
+  { id: 'l21', questionNumber: 21, type: 'multiple_choice', prompt: 'What was the students’ main criticism of the archive sample dissertations?', options: ['Lacked empirical statistical data', 'Overlooked recent European studies', 'Relied excessively on qualitative case studies', 'Used obsolete terminology'], correctAnswer: 'Overlooked recent European studies' },
   { id: 'l22', questionNumber: 22, type: 'multiple_choice', prompt: 'Which research methodology did Professor Howard recommend for their dissertation?', options: ['Longitudinal cohort tracking', 'Triangulated mixed methods', 'Double-blind laboratory experiments', 'Archival historical analysis'], correctAnswer: 'Triangulated mixed methods' },
   { id: 'l23', questionNumber: 23, type: 'text_input', prompt: 'The target sample size must include at least ________ participants.', correctAnswer: '250' },
   { id: 'l24', questionNumber: 24, type: 'text_input', prompt: 'Ethics committee approval application deadline is Friday, ________ 14th.', correctAnswer: 'November' },
@@ -372,18 +43,92 @@ export const LISTENING_QUESTIONS = [
 
   // Section 4: Academic Lecture - Marine Bioluminescence (Questions 31-40)
   { id: 'l31', questionNumber: 31, type: 'text_input', prompt: 'Bioluminescence is defined as light emitted through a ________ reaction inside an organism.', correctAnswer: 'chemical' },
-  { id: 'l32', questionNumber: 32, type: 'text_input', prompt: 'The primary substrate molecule responsible is called ________.', correctAnswer: 'luciferin' },
+  { id: 'l32', questionNumber: 32, type: 'text_input', prompt: 'The primary light-emitting substrate molecule is called ________.', correctAnswer: 'luciferin' },
   { id: 'l33', questionNumber: 33, type: 'text_input', prompt: 'The catalytic enzyme accelerating this oxidation is ________.', correctAnswer: 'luciferase' },
-  { id: 'l34', questionNumber: 34, type: 'multiple_choice', prompt: 'What percentage of deep-sea species exhibit some form of bioluminescence?', options: ['Around 35%', 'Approximately 50%', 'Exceeding 75%', 'Nearly 90%'], correctAnswer: 'Exceeding 75%' },
+  { id: 'l34', questionNumber: 34, type: 'multiple_choice', prompt: 'What percentage of deep-sea pelagic individuals exhibit bioluminescence?', options: ['Around 35%', 'Approximately 50%', 'Exceeding 75%', 'Nearly 90%'], correctAnswer: 'Exceeding 75%' },
   { id: 'l35', questionNumber: 35, type: 'text_input', prompt: 'Primary ecological function: Counter-illumination for ________ camouflage.', correctAnswer: 'predator' },
   { id: 'l36', questionNumber: 36, type: 'text_input', prompt: 'Anglerfish utilize a luminous lure termed an ________ to attract prey.', correctAnswer: 'esca' },
   { id: 'l37', questionNumber: 37, type: 'text_input', prompt: 'Deep ocean light wavelengths travel farthest in the blue-________ spectrum.', correctAnswer: 'green' },
-  { id: 'l38', questionNumber: 38, type: 'text_input', prompt: 'Medical researchers use bioluminescent markers to monitor the growth of ________ cells.', correctAnswer: 'cancer' },
-  { id: 'l39', questionNumber: 39, type: 'text_input', prompt: 'Dinoflagellates create glowing waves as a defense mechanism against ________ grazers.', correctAnswer: 'zooplankton' },
-  { id: 'l40', questionNumber: 40, type: 'text_input', prompt: 'Deep-sea exploration submersible equipped with low-light camera: ________ IV.', correctAnswer: 'Nautilus' },
+  { id: 'l38', questionNumber: 38, type: 'text_input', prompt: 'Oncologists use bioluminescent reporter genes to track the spread of ________ cells.', correctAnswer: 'cancer' },
+  { id: 'l39', questionNumber: 39, type: 'text_input', prompt: 'Milky glowing surface seas are caused by dense blooms of microorganisms called ________.', correctAnswer: 'dinoflagellates' },
+  { id: 'l40', questionNumber: 40, type: 'text_input', prompt: 'Deep-sea bioluminescent food webs are threatened by seabed ________ and sediment plumes.', correctAnswer: 'mining' },
 ];
 
-export const READING_PASSAGES = [
+export const LISTENING_AUDIO_URLS_1: Record<number, string> = {
+  1: '/audio/mock1-section1.mp3',
+  2: '/audio/mock1-section2.mp3',
+  3: '/audio/mock1-section3.mp3',
+  4: '/audio/mock1-section4.mp3',
+};
+
+export const LISTENING_AUDIO_SCRIPTS_1: Record<number, string> = {
+  1: `Section 1: Telephone conversation between a university accommodation officer (Sarah) and an incoming postgraduate student (Arthur Pendleton).
+Sarah: Good morning! Westford University Accommodation Services, Sarah speaking. How can I help you with your housing inquiry today?
+Arthur: Oh, good morning Sarah! My name is Arthur Pendleton. That is spelled P-E-N-D-L-E-T-O-N. I have just accepted my admission offer for the Master of Architecture program, and I am calling to reserve a single studio room on campus.
+Sarah: Congratulations on your offer, Arthur! Let me pull up the postgraduate booking portal for you right now. Now, we have several studio units available in the East Wing. Do you have any particular preference regarding the room outlook?
+Arthur: Yes, if possible. Because I spend long hours sketching and working at my desk, I would really love a quiet single room with a garden view, rather than overlooking the main road.
+Sarah: Let me check the floor plan... Yes, you are in luck! We have a lovely quiet studio overlooking the inner courtyard garden. And what date are you planning to arrive on campus?
+Arthur: My international flight lands in the morning on the 24th of October, so I would like to check in that afternoon.
+Sarah: The 24th of October, noted. And will you be booking our short orientation stay first? How many nights do you need for the orientation period before the main semester contract begins?
+Arthur: Just 4 nights for the orientation period, please. Then my full academic lease starts the following week.
+Sarah: Lovely, 4 nights. Could I take a mobile phone number where our reception desk can reach you when you land?
+Arthur: Of course. My mobile number is 07892-445210. Let me repeat that: 07892-445210.
+Sarah: Got it, 445210. Now, the orientation package includes morning meals in the main dining hall. Do you have any special dietary requirements we should let the catering chef know about?
+Arthur: Yes, actually. I do not eat meat or fish in the mornings, so I would like to request the vegetarian breakfast option, please.
+Sarah: No problem at all, I have ticked vegetarian breakfast on your profile. Now, to secure the booking, how would you like to pay the refundable deposit today?
+Arthur: Can I pay right now using my Visa credit card?
+Sarah: Yes, a Visa credit card is completely fine. Oh, and by the way, since you mentioned arriving straight from the airport, would you like to book a seat on our university shuttle bus?
+Arthur: Oh, that would be a huge relief! Yes please, I will definitely book the airport shuttle service.
+Sarah: Wonderful. One last note for your arrival: because our main reception lobby is having its floors polished that week, you will pick up your electronic keycard from the North Gate security desk.
+Arthur: The North Gate security desk. Right, I have written that down. And how much is the refundable security deposit that you will charge to my card today?
+Sarah: The refundable deposit is 150 pounds, which is returned in full at the end of your stay. Everything is confirmed for you, Arthur!`,
+
+  2: `Section 2: Orientation talk by Senior Curator Clara Vance at the Royal Botanical Gardens.
+Curator: Good morning everyone, and a very warm welcome to the Royal Botanical Gardens! My name is Clara Vance, and as Senior Curator, I am delighted to show you around our grounds today.
+Curator: Before we step onto the main gravel trail, let me share a bit of history. The Royal Botanical Gardens were officially opened to the public in the year 1894. Initially, the estate served as a private acclimatization collection for rare ferns, before being gifted to the city.
+Curator: Today, our centerpiece is the Glass Conservatory, which houses over 3,000 tropical plant species from the Amazon basin, Borneo, and Madagascar. If you are looking for our newly restored Orchid Pavilion, it is situated immediately to the north of the central swan lake, right across from the stone footbridge.
+Curator: For those of you bringing family or friends later in the month, please remember that we run free guided botanical walking tours every week on Sundays, departing from the main sundial at ten thirty sharp.
+Curator: When you feel ready for a coffee or lunch, our Garden Terrace Cafe is open until five o'clock. We are very proud of the fact that our kitchen sources all of its seasonal produce exclusively from certified local organic farms within thirty miles of the city.
+Curator: Now, a quick word on visitor etiquette inside the humid glasshouses. Because the walkways inside the Glass Conservatory are quite narrow and slippery, photography with tripods is strictly prohibited, as tripods block the paths and can damage delicate low-hanging epiphytes.
+Curator: Our educational botanical illustration and pruning workshops for university students take place in the Darwin Hall, which is the brick building just behind the herbarium.
+Curator: If you decide to sign up for our Annual Friends Membership today, you will also receive reciprocal free admission to 12 partner botanical gardens across the country.
+Curator: One question I am asked almost every day is when to see our giant Amazon water lily in full flower. Because it requires intense daylight and warm water, it blooms primarily during the month of August.
+Curator: Finally, if anyone in your group gets separated or needs assistance from the visitor desk, you can dial extension 304 from any of the green intercom posts along the main path.`,
+
+  3: `Section 3: Academic tutorial discussion between final-year students Maya and Liam and their supervisor, Professor Howard.
+Professor Howard: Come in, Maya, Liam, take a seat. I have just finished reading the draft literature review and methodology plan you submitted for your joint research project. Overall, it is a very promising start.
+Maya: Thank you, Professor Howard. When Liam and I critically reviewed the previous sample dissertations in the department archive, we felt their biggest weakness was that they overlooked recent European studies from the last three years.
+Liam: Exactly. Almost all the prior papers focused exclusively on North American data, whereas the recent European longitudinal trials show completely different urban mobility patterns.
+Professor Howard: I completely agree with your assessment. Now, given that you want to capture both statistical commuter trends and personal motivations, relying on a single survey won't be enough. For your dissertation, I strongly recommend that you adopt triangulated mixed methods.
+Maya: Triangulated mixed methods — so combining quantitative transit card datasets with structured qualitative interviews?
+Professor Howard: Precisely. However, to ensure statistical power for the quantitative survey portion, your target sample size must include at least 250 participants across the metropolitan area.
+Liam: We can definitely reach 250 participants if we distribute the questionnaire across three commuter rail hubs. What is the deadline for submitting our human subjects clearance to the university ethics committee?
+Professor Howard: Make sure you highlight this in your calendar: the ethics committee approval deadline is Friday, November 14th.
+Maya: We will submit it by the 10th to be safe. Once the raw survey responses come in, should we process the regression models using SPSS?
+Professor Howard: Yes, the department requires you to run your cohort variance analysis in SPSS, and the university license is already installed in Lab 4.
+Liam: And before we launch the full 250-person survey, you mentioned in your margin notes that we must run a small pilot test first?
+Professor Howard: Absolutely. A pilot test with fifteen volunteers is essential to test survey question clarity and response latency.
+Maya: That makes total sense. Also, regarding next month's departmental colloquium, how long is our scheduled student presentation?
+Professor Howard: Your presentation slot is strictly 20 minutes, including five minutes for questions from the faculty panel.
+Liam: And where do the other postgraduate students submit their peer feedback forms after our talk?
+Professor Howard: All peer evaluation forms are uploaded directly through the university Moodle portal right after the session. Oh, and please double-check your bibliography — remember that every citation must follow APA 7th Edition.
+Maya: APA 7th Edition, noted. And what is the maximum word count for the preliminary draft?
+Professor Howard: The preliminary draft word limit is 5000 words, excluding appendices and statistical tables.`,
+
+  4: `Section 4: University Marine Biology Lecture on Deep-Sea Bioluminescence.
+Lecturer: Good afternoon, everyone. In today's marine biology lecture, we are descending into the mesopelagic and bathypelagic zones of the world's oceans to examine one of evolution's most remarkable adaptations: marine bioluminescence.
+Lecturer: In fundamental biochemical terms, bioluminescence is defined as visible light produced and emitted through a chemical reaction inside a living organism. Unlike fluorescence, bioluminescence generates cold light internally with almost zero thermal energy loss.
+Lecturer: This reaction depends on two critical molecular components. First, the primary light-emitting substrate molecule is a compound called luciferin. Second, in order for luciferin to oxidize and release photons of light, the reaction must be accelerated by a specialized catalytic enzyme known as luciferase.
+Lecturer: Just how common is this trait in the deep ocean? Recent quantitative ROV surveys revealed that exceeding 75% of deep-sea pelagic individuals produce their own light.
+Lecturer: Why has natural selection favored bioluminescence so overwhelmingly? One primary ecological function is counter-illumination, which serves as predator camouflage. By matching the intensity of dim downwelling sunlight from above, mid-water squid erase their own silhouette when viewed by predators lurking below.
+Lecturer: Conversely, deep-sea bathypelagic anglerfish use light for offensive predation. Female anglerfish project a fleshy, luminous lure called an esca just in front of their jaws to draw crustacean prey within striking distance.
+Lecturer: Because water absorbs red and yellow light within the top twenty meters, deep-ocean organisms emit light almost exclusively in the blue-green spectrum, around 470 nanometers, where wavelengths travel farthest through seawater.
+Lecturer: Beyond marine ecology, these proteins have revolutionized modern biomedicine. Oncologists and geneticists routinely splice bioluminescent reporter genes into laboratory models to track the spread of cancer cells in real time without invasive surgery.
+Lecturer: Historically, mariners reported mysterious glowing seas caused by dense blooms of surface microorganisms known as dinoflagellates when agitated by breaking waves.
+Lecturer: Today, however, deep-sea bioluminescent ecosystems face growing threats: deep-ocean seabed mining and industrial sediment plumes risk blinding visual communication channels and disrupting deep-sea food webs.`,
+};
+
+export const READING_PASSAGES_1: ReadingPassage[] = [
   {
     passageNumber: 1,
     title: 'The Evolution of High-Speed Rail & Sustainable Urban Mobility',
@@ -461,7 +206,7 @@ Nonetheless, leading meteorologists caution against discarding physical principl
   },
 ];
 
-export const WRITING_TASKS = {
+export const WRITING_TASKS_1: WritingTasks = {
   task1: {
     title: 'Academic Writing Task 1',
     instructions: 'You should spend about 20 minutes on this task. Write at least 150 words.',
@@ -488,7 +233,7 @@ Discuss both views and give your own opinion. Include relevant examples from you
   },
 };
 
-export const SPEAKING_PROMPTS = {
+export const SPEAKING_PROMPTS_1: SpeakingSections = {
   part1: {
     title: 'Part 1: Introduction and Interview (4-5 minutes)',
     description: 'The examiner will ask you general questions about yourself and a range of familiar topics such as your studies, hometown, daily habits, and technology.',
@@ -525,45 +270,1038 @@ export const SPEAKING_PROMPTS = {
   },
 };
 
-export const LISTENING_AUDIO_SCRIPTS: Record<number, string> = {
-  1: `You will hear a telephone conversation between a student accommodation officer and a student named Arthur. First, you have some time to look at questions 1 to 10.
-Officer: Good morning, University Accommodation Office. How may I help you today?
-Arthur: Good morning. My name is Arthur Pendleton. That is spelt P-E-N-D-L-E-T-O-N. I am joining the postgraduate program next month, and I need to book a university residence room.
-Officer: Certainly, Mr. Pendleton. What type of room are you looking for?
-Arthur: I would prefer a single room with a garden view so it is quiet for study.
-Officer: Let me check our availability. Yes, we have a room in North Hall. The minimum tenancy period is 6 months, and the weekly rental rate is 145 pounds, which includes high-speed internet and utility bills.
-Arthur: That sounds excellent. When would the room be ready for move-in?
-Officer: Our official check-in date is September 18th.
-Arthur: September 18th suits me well. Is there a security deposit?
-Officer: Yes, a refundable security deposit of 200 pounds is required, payable by credit card.
-Arthur: Great, I will pay the deposit by credit card now. My contact mobile is 01827459921.
-Officer: Thank you Mr. Pendleton. When you arrive on campus, please bring your student ID and this confirmation slip to Office Room 307, Building 01.`,
+// ============================================================================
+// MOCK TEST 2: OFFICIAL IELTS ACADEMIC MOCK TEST 2 (100% DISTINCT)
+// ============================================================================
 
-  2: `You will hear a guide welcoming visitors to the National Botanical Conservatory. First, you have some time to look at questions 11 to 20.
-Guide: Good afternoon everyone, and welcome to the National Botanical Conservatory. Our glasshouses were originally designed in 1924, housing rare plant species from around the world.
-Guide: We are open daily from 9:00 AM to 5:00 PM. Guided walking tours depart every hour from the central pavilion.
-Guide: For safety and visitor flow, please note that photography with tripods is strictly prohibited inside the main conservatory walkway. Please keep mobile phones on silent, and do not touch the exotic floral displays. If you have any questions, our staff members are stationed throughout the garden to assist you.`,
+export const LISTENING_QUESTIONS_2: QuestionItem[] = [
+  // Section 1: Northgate Community Health Clinic Registration (Questions 1-10)
+  { id: 'm2_l1', questionNumber: 1, type: 'text_input', prompt: 'New Patient Surname: Marcus ________', correctAnswer: 'Henderson' },
+  { id: 'm2_l2', questionNumber: 2, type: 'text_input', prompt: 'Residential Street Address: 42 ________ Avenue', correctAnswer: 'Elmwood' },
+  { id: 'm2_l3', questionNumber: 3, type: 'text_input', prompt: 'Date of Birth: 15th of ________, 1998', correctAnswer: 'July' },
+  { id: 'm2_l4', questionNumber: 4, type: 'text_input', prompt: 'Current Full-Time Occupation: ________ engineer', correctAnswer: 'civil' },
+  { id: 'm2_l5', questionNumber: 5, type: 'text_input', prompt: 'Severe Medication Allergy Flagged: ________', correctAnswer: 'penicillin' },
+  { id: 'm2_l6', questionNumber: 6, type: 'multiple_choice', prompt: 'When is Marcus’s initial registration check-up scheduled?', options: ['Monday afternoon', 'Tuesday evening', 'Thursday morning', 'Friday morning'], correctAnswer: 'Thursday morning' },
+  { id: 'm2_l7', questionNumber: 7, type: 'text_input', prompt: 'Assigned General Practitioner: Dr. Eleanor ________', correctAnswer: 'Vance' },
+  { id: 'm2_l8', questionNumber: 8, type: 'text_input', prompt: 'Required Proof of Address Document: Recent ________ bill', correctAnswer: 'utility' },
+  { id: 'm2_l9', questionNumber: 9, type: 'text_input', prompt: 'Patient Car Park Location: Directly behind the ________', correctAnswer: 'pharmacy' },
+  { id: 'm2_l10', questionNumber: 10, type: 'text_input', prompt: 'Optional Full Blood Screening Profile Fee: £________', correctAnswer: '35' },
 
-  3: `You will hear two engineering students, Mark and Sarah, discussing their renewable energy project with their tutor Dr. Anderson. First, look at questions 21 to 30.
-Advisor: Welcome Mark and Sarah. Let us examine your comparative data on offshore wind farms and solar thermal installations.
-Sarah: Thank you professor. We found that modern offshore wind installations achieve a 34 percent higher capacity factor due to consistent coastal wind speeds.
-Mark: However, marine corrosion and offshore maintenance logistics present notable engineering challenges that require autonomous robotic inspections.
-Advisor: Excellent observation. Make sure you highlight the lifecycle carbon reduction metrics in Section 3 of your submitted report.`,
+  // Section 2: Riverside Cultural Center Reopening Tour (Questions 11-20)
+  { id: 'm2_l11', questionNumber: 11, type: 'multiple_choice', prompt: 'What was the Riverside Cultural Center building originally used for in the 19th century?', options: ['A royal naval warehouse', 'A textile mill', 'A municipal grain silo', 'A railway locomotive depot'], correctAnswer: 'A textile mill' },
+  { id: 'm2_l12', questionNumber: 12, type: 'text_input', prompt: 'The 400-seat Main Auditorium is situated on the ________ floor.', correctAnswer: 'ground' },
+  { id: 'm2_l13', questionNumber: 13, type: 'text_input', prompt: 'Evening pottery and ceramic throwing classes take place in the ________ Wing Studio.', correctAnswer: 'West' },
+  { id: 'm2_l14', questionNumber: 14, type: 'text_input', prompt: 'Friday’s autumn photography exhibition celebrates 40 years of local ________ history.', correctAnswer: 'maritime' },
+  { id: 'm2_l15', questionNumber: 15, type: 'text_input', prompt: 'Saturday morning children’s interactive art workshops are completely ________ of charge.', correctAnswer: 'free' },
+  { id: 'm2_l16', questionNumber: 16, type: 'multiple_choice', prompt: 'What special feature does the third-level rooftop cafe offer?', options: ['A panoramic view of the harbor', 'Live classical piano recitals', 'An indoor botanical conservatory', 'Private study booths'], correctAnswer: 'A panoramic view of the harbor' },
+  { id: 'm2_l17', questionNumber: 17, type: 'text_input', prompt: 'Annual Patron Membership costs £________ per year.', correctAnswer: '60' },
+  { id: 'm2_l18', questionNumber: 18, type: 'text_input', prompt: 'Forty covered ________ racks have been installed outside the south entrance.', correctAnswer: 'bicycle' },
+  { id: 'm2_l19', questionNumber: 19, type: 'text_input', prompt: 'During live acoustic performances, mobile phones must be switched to ________ mode.', correctAnswer: 'silent' },
+  { id: 'm2_l20', questionNumber: 20, type: 'text_input', prompt: 'Green volunteer application packs can be collected from the ________ desk.', correctAnswer: 'information' },
 
-  4: `You will hear an academic lecture on high-speed rail systems and sustainable transportation. First, look at questions 31 to 40.
-Lecturer: Good morning class. Today we evaluate high-speed passenger rail networks, initiated systematically in Japan with the 1964 debut of the Tokaido Shinkansen between Tokyo and Osaka.
-Lecturer: Bullet trains demonstrated that electrified passenger rail provides the most energy-efficient transit over medium intercity distances between 300 and 800 kilometers.
-Lecturer: Modern high-speed rail corridors reduce greenhouse gas emissions by up to 75 percent per passenger-kilometer compared to regional aviation, while fostering economic decentralization across secondary urban clusters.`
+  // Section 3: Campus Renewable Microgrid Capstone Project (Questions 21-30)
+  { id: 'm2_l21', questionNumber: 21, type: 'multiple_choice', prompt: 'What was the students’ main technical challenge with the rooftop solar microgrid?', options: ['Inverter overheating at night', 'Voltage fluctuations during peak cloud cover', 'Corrosion on rooftop mounting brackets', 'Excessive transformer acoustic hum'], correctAnswer: 'Voltage fluctuations during peak cloud cover' },
+  { id: 'm2_l22', questionNumber: 22, type: 'multiple_choice', prompt: 'Which battery storage chemistry did Chloe and Ethan select for the buffer bank?', options: ['Lead-acid gel cells', 'Sodium-sulfur molten salt', 'Lithium iron phosphate', 'Nickel-cadmium arrays'], correctAnswer: 'Lithium iron phosphate' },
+  { id: 'm2_l23', questionNumber: 23, type: 'text_input', prompt: 'Smart current sensors were installed across the Engineering ________ building.', correctAnswer: 'Annex' },
+  { id: 'm2_l24', questionNumber: 24, type: 'text_input', prompt: 'Continuous power demand was logged over a ________-day monitoring window.', correctAnswer: '14' },
+  { id: 'm2_l25', questionNumber: 25, type: 'text_input', prompt: 'The predictive control simulation was modeled in ________ Simulink.', correctAnswer: 'MATLAB' },
+  { id: 'm2_l26', questionNumber: 26, type: 'text_input', prompt: 'Pre-cooling cycle optimization achieved a peak energy reduction of ________ percent.', correctAnswer: '22' },
+  { id: 'm2_l27', questionNumber: 27, type: 'text_input', prompt: 'The undergraduate research grant application closes on ________ 31st.', correctAnswer: 'March' },
+  { id: 'm2_l28', questionNumber: 28, type: 'multiple_choice', prompt: 'What does Dr. Patel advise bringing to the final faculty symposium?', options: ['A working scale prototype', 'Printed source code binders', 'A 3D animation video only', 'Raw spreadsheet printouts'], correctAnswer: 'A working scale prototype' },
+  { id: 'm2_l29', questionNumber: 29, type: 'text_input', prompt: 'Written report section requiring expansion: ________ analysis.', correctAnswer: 'cost-benefit' },
+  { id: 'm2_l30', questionNumber: 30, type: 'text_input', prompt: 'The final engineering report must not exceed ________ pages.', correctAnswer: '30' },
+
+  // Section 4: High-Speed Rail Engineering & Economics Lecture (Questions 31-40)
+  { id: 'm2_l31', questionNumber: 31, type: 'text_input', prompt: 'The modern era of high-speed passenger rail began in October 1964 in ________.', correctAnswer: 'Japan' },
+  { id: 'm2_l32', questionNumber: 32, type: 'text_input', prompt: 'To solve tunnel boom, engineers redesigned the locomotive nose cone after the beak of the ________ bird.', correctAnswer: 'kingfisher' },
+  { id: 'm2_l33', questionNumber: 33, type: 'text_input', prompt: 'Modern high-speed corridors rely on continuous ________ rail laid on concrete slabs.', correctAnswer: 'welded' },
+  { id: 'm2_l34', questionNumber: 34, type: 'text_input', prompt: 'High-speed lines require a wide minimum curve radius of at least ________ meters.', correctAnswer: '4000' },
+  { id: 'm2_l35', questionNumber: 35, type: 'text_input', prompt: 'Trains draw high-voltage alternating current from overhead wires via a roof-mounted ________.', correctAnswer: 'pantograph' },
+  { id: 'm2_l36', questionNumber: 36, type: 'text_input', prompt: 'During deceleration, bullet trains use ________ braking to feed electricity back into the grid.', correctAnswer: 'regenerative' },
+  { id: 'm2_l37', questionNumber: 37, type: 'multiple_choice', prompt: 'Over what intercity distance is high-speed rail most competitive with commercial aviation?', options: ['Under 100 kilometers', 'Between 300 and 800 kilometers', 'Between 1,500 and 2,500 kilometers', 'Over 3,000 kilometers'], correctAnswer: 'Between 300 and 800 kilometers' },
+  { id: 'm2_l38', questionNumber: 38, type: 'text_input', prompt: 'Shifting from short-haul flights to electrified rail cuts carbon emissions by up to ________ percent.', correctAnswer: '75' },
+  { id: 'm2_l39', questionNumber: 39, type: 'text_input', prompt: 'Routing tracks across soft alluvial floodplains risks land ________ and soil liquefaction.', correctAnswer: 'subsidence' },
+  { id: 'm2_l40', questionNumber: 40, type: 'text_input', prompt: 'High-speed rail acts as a catalyst for regional economic ________ across secondary cities.', correctAnswer: 'decentralization' },
+];
+
+export const LISTENING_AUDIO_URLS_2: Record<number, string> = {
+  1: '/audio/mock2-section1.mp3',
+  2: '/audio/mock2-section2.mp3',
+  3: '/audio/mock2-section3.mp3',
+  4: '/audio/mock2-section4.mp3',
 };
 
-// Wire full question batteries into all mock tests
-INITIAL_MOCK_TESTS.forEach((test) => {
-  test.listeningQuestions = LISTENING_QUESTIONS;
-  test.readingPassages = READING_PASSAGES;
-  test.writingTasks = WRITING_TASKS;
-  test.speakingSections = SPEAKING_PROMPTS;
-  test.listeningAudioScripts = LISTENING_AUDIO_SCRIPTS;
-});
+export const LISTENING_AUDIO_SCRIPTS_2: Record<number, string> = {
+  1: `Section 1: Conversation between a receptionist (Fiona) at the Northgate Community Health Clinic and a new resident (Marcus Henderson).
+Fiona: Good morning, Northgate Community Health Clinic, Fiona speaking. How can I help you today?
+Marcus: Hello Fiona. We have just moved into the neighborhood this week, and I would like to register as a new patient at the clinic and book an initial health check.
+Fiona: Welcome to Northgate! I can certainly set up your patient chart right now. Could I start by taking your surname, please?
+Marcus: Yes, my surname is Henderson. That is spelled H-E-N-D-E-R-S-O-N. First name Marcus.
+Fiona: Thank you, Marcus. And what is your current residential street address?
+Marcus: I live at 42 Elmwood Avenue, just opposite the primary school.
+Fiona: 42 Elmwood Avenue. And could you give me your date of birth?
+Marcus: Yes, it is the 15th of July, 1998.
+Fiona: 15th of July, 1998. And what is your current occupation for our demographic records?
+Marcus: I work full-time as a civil engineer for the regional water board.
+Fiona: A civil engineer, lovely. Now, before you see the doctor, I need to record any known drug allergies on your electronic medical file. Are you allergic to any medications?
+Marcus: Yes, I have a severe allergy to penicillin, so that definitely needs to be flagged in red on my chart.
+Fiona: I have highlighted penicillin in your allergy alert box. Now, for your initial routine registration check-up, when would be the most convenient time for an appointment?
+Marcus: Because I am on construction sites early in the week, Thursday morning would suit me best.
+Fiona: Let me check Thursday morning... Yes, we have a nine-fifteen slot open. Do you have a preference for which general practitioner you see?
+Marcus: My neighbor recommended Dr. Eleanor Vance, if she is taking new patients.
+Fiona: Yes, Dr. Vance is available at nine-fifteen on Thursday! When you arrive for your first visit, please bring one official proof of address, such as a recent utility bill, along with your photo ID.
+Marcus: I have my electricity utility bill right in my folder, so I will bring that. Oh, and if I drive to the clinic, where is the patient car park located?
+Fiona: Our patient car park is directly behind the pharmacy next door, and parking is free for up to two hours.
+Marcus: Behind the pharmacy. And how much does the optional comprehensive blood screening panel cost for new patients?
+Fiona: The optional full blood screening profile costs 35 pounds. You are all booked in for Thursday morning with Dr. Vance, Marcus!`,
+
+  2: `Section 2: Director David Thorne introducing the newly renovated Riverside Cultural Center to local residents.
+Director: Good evening, everyone, and thank you all for joining us for the grand reopening tour of the Riverside Cultural Center! My name is David Thorne, and I am the Center Director.
+Director: Many of you will remember this striking red-brick landmark from years past. Before the municipal council purchased and converted it into an arts complex, this building originally operated in the nineteenth century as a textile mill, powered by the river current.
+Director: Following our eighteen-month architectural restoration, we have reorganized the floor plan so every creative discipline has dedicated acoustic and lighting facilities. The Main Auditorium, which seats four hundred guests for symphony concerts and theatre productions, is situated on the ground floor.
+Director: If you have signed up for our evening pottery and ceramic throwing classes, those take place in the West Wing Studio, where we have installed three new electric kilns.
+Director: This Friday evening marks the opening of our autumn photography exhibition, which celebrates forty years of local maritime history and harbor life.
+Director: And we have wonderful news for families: every Saturday morning from ten until noon, all children under twelve can join our interactive art workshops completely free of charge, with all paints and canvases provided.
+Director: After exploring the galleries, do visit our rooftop cafe on the third level, which features a glass wrap-around terrace offering a panoramic view of the harbor.
+Director: For those interested in supporting the center year-round, our Annual Patron Membership costs 60 pounds per year and includes priority booking plus a twenty percent discount at the bookshop.
+Director: To encourage green transport, we have installed forty covered bicycle racks right outside the south entrance, complete with CCTV coverage.
+Director: A polite reminder before we enter the main exhibition halls: during live acoustic performances and gallery talks, all mobile phones must be switched to silent mode.
+Director: Finally, if you are interested in volunteering as an event steward or gallery guide, please pick up a green volunteer application pack from the information desk in the atrium. Enjoy the tour!`,
+
+  3: `Section 3: Electrical engineering students Chloe and Ethan discussing their renewable microgrid capstone project with Dr. Patel.
+Dr. Patel: Hello Chloe, hello Ethan. Come on in. I have been looking over the telemetry data from your campus renewable microgrid prototype. How are the field tests progressing?
+Chloe: Overall really well, Dr. Patel, though we hit an interesting technical hurdle last week. Our main challenge with the rooftop solar microgrid is voltage fluctuations during peak cloud cover, when passing cumulus clouds cause sudden drops in photovoltaic output.
+Ethan: Right, and when the solar array drops by sixty percent in ten seconds, the inverter struggles to stabilize the frequency without drawing from the main grid.
+Dr. Patel: That is a classic microgrid transient issue. To smooth out those rapid frequency dips, which battery storage chemistry have you decided to integrate into the buffer bank?
+Chloe: After comparing thermal stability and cycle life, we selected lithium iron phosphate battery cells, because they handle rapid charge-discharge cycles without thermal runaway risks.
+Dr. Patel: An excellent engineering choice. And where have you been collecting your real-world load demand measurements over the past fortnight?
+Ethan: We installed smart current sensors across the Engineering Annex building, monitoring its laboratories and HVAC chillers.
+Chloe: And we logged continuous power draw over a 14-day monitoring window, capturing both weekday lab peaks and weekend baseline loads.
+Dr. Patel: Very thorough. What software environment are you using to model the microgrid load-balancing algorithm?
+Ethan: We built the predictive control simulation in MATLAB Simulink, which allowed us to test three different dispatch algorithms.
+Chloe: And the simulation results were really encouraging: by shifting the chiller's pre-cooling cycle by thirty minutes, we achieved a peak energy reduction of 22 percent!
+Dr. Patel: A 22 percent peak shaving improvement is publishable work! Speaking of which, the undergraduate research grant application to fund your hardware enclosure closes on March 31st, so make sure your budget sheet is signed.
+Ethan: We have prepared the budget already. For the final faculty symposium next month, Dr. Patel, should we focus on the software code, or bring the physical inverter board?
+Dr. Patel: The judging panel responds best to tangible hardware, so definitely bring a working scale prototype along with your poster.
+Chloe: We will mount the controller on an acrylic display board. Oh, and in the written report, which section still needs more work?
+Dr. Patel: Your technical equations are rock solid, but you need to expand the cost-benefit analysis section so facilities managers can see the payback period.
+Ethan: We will add a five-year amortization table tonight. And what is the maximum page limit for our final engineering report?
+Dr. Patel: The final report must not exceed 30 pages, including circuit schematics. Great job, both of you!`,
+
+  4: `Section 4: Academic engineering lecture on the history, physics, and economic impact of high-speed rail networks.
+Lecturer: Good morning, everyone. Today we continue our series on sustainable transport infrastructure by examining the evolution and civil engineering principles of high-speed rail networks.
+Lecturer: The modern era of high-speed passenger rail began in October 1964 in Japan, with the inauguration of the Tokaido Shinkansen linking Tokyo and Osaka.
+Lecturer: As train velocities surpassed two hundred and fifty kilometers per hour, engineers encountered severe aerodynamic obstacles, particularly tunnel boom. To solve this, Japanese engineers looked to nature and redesigned the locomotive nose cone by mimicking the beak of the kingfisher bird, which dives from air into water with virtually zero splash.
+Lecturer: At the track level, traditional jointed rails caused intolerable vibration at high speeds. Consequently, modern high-speed corridors rely on continuous welded rail laid on pre-stressed concrete slabs, eliminating expansion joints altogether.
+Lecturer: Furthermore, because centrifugal forces increase with the square of velocity, high-speed lines require a wide minimum curve radius of at least 4,000 meters, alongside banked turns.
+Lecturer: How is power delivered to a train moving at three hundred kilometers per hour? High-speed trainsets draw high-voltage alternating current from overhead catenary wires via a roof-mounted pantograph that maintains constant sliding contact.
+Lecturer: Even braking systems had to be reinvented. Modern bullet trains use regenerative braking, turning their traction motors into generators that feed electricity back into the overhead grid during deceleration.
+Lecturer: From a transport economics perspective, empirical studies show that high-speed rail is most competitive with commercial aviation over medium intercity distances between 300 and 800 kilometers.
+Lecturer: Environmentally, the modal shift from short-haul flights to electrified rail reduces carbon dioxide emissions per passenger-kilometer by up to 75 percent.
+Lecturer: However, civil engineers still face formidable geotechnical challenges when routing tracks across soft alluvial floodplains, where land subsidence and soil liquefaction require deep concrete viaduct piles driven down to bedrock.
+Lecturer: Finally, beyond transport efficiency, high-speed rail acts as a powerful catalyst for regional economic decentralization across secondary cities.`,
+};
+
+export const LISTENING_QUESTIONS_3: QuestionItem[] = [
+  // Section 1: Riverside Sports & Aquatic Center Membership (Questions 1-10)
+  { id: 'm3_l1', questionNumber: 1, type: 'text_input', prompt: 'Member Surname: Ms. Elena ________', correctAnswer: 'Rostova' },
+  { id: 'm3_l2', questionNumber: 2, type: 'text_input', prompt: 'Selected Membership Package: ________ tier', correctAnswer: 'Platinum' },
+  { id: 'm3_l3', questionNumber: 3, type: 'text_input', prompt: 'Residential Street Address: 42 ________ Road', correctAnswer: 'Crescent' },
+  { id: 'm3_l4', questionNumber: 4, type: 'text_input', prompt: 'Membership Start Date: 15th of ________', correctAnswer: 'November' },
+  { id: 'm3_l5', questionNumber: 5, type: 'text_input', prompt: 'Preferred Day for Fitness Assessment: ________', correctAnswer: 'Wednesday' },
+  { id: 'm3_l6', questionNumber: 6, type: 'multiple_choice', prompt: 'What previous sports injury does Elena mention?', options: ['Ankle sprain', 'Mild shoulder strain', 'Lower back stiffness', 'Knee ligament tear'], correctAnswer: 'Mild shoulder strain' },
+  { id: 'm3_l7', questionNumber: 7, type: 'text_input', prompt: 'First group activity she wants to join: Morning ________ club', correctAnswer: 'rowing' },
+  { id: 'm3_l8', questionNumber: 8, type: 'text_input', prompt: 'Refundable locker key deposit: £________', correctAnswer: '25' },
+  { id: 'm3_l9', questionNumber: 9, type: 'text_input', prompt: 'Emergency contact relationship: ________', correctAnswer: 'brother' },
+  { id: 'm3_l10', questionNumber: 10, type: 'text_input', prompt: 'Monthly subscription fee of £65 paid via: direct ________', correctAnswer: 'debit' },
+
+  // Section 2: National Maritime Heritage Museum Orientation (Questions 11-20)
+  { id: 'm3_l11', questionNumber: 11, type: 'multiple_choice', prompt: 'In which year was the main museum building originally constructed as a naval warehouse?', options: ['1798', '1854', '1892', '1914'], correctAnswer: '1854' },
+  { id: 'm3_l12', questionNumber: 12, type: 'text_input', prompt: 'The restored clipper ship exhibition is moored at Dry Dock ________.', correctAnswer: '3' },
+  { id: 'm3_l13', questionNumber: 13, type: 'text_input', prompt: 'Scenic harbor boat tours depart every hour from Pier ________.', correctAnswer: 'B' },
+  { id: 'm3_l14', questionNumber: 14, type: 'text_input', prompt: 'The interactive navigation simulator is situated on the ________ floor.', correctAnswer: 'second' },
+  { id: 'm3_l15', questionNumber: 15, type: 'text_input', prompt: 'Today’s 2:30 PM documentary focuses on historic ________ along the Atlantic coast.', correctAnswer: 'lighthouses' },
+  { id: 'm3_l16', questionNumber: 16, type: 'multiple_choice', prompt: 'Where is flash photography strictly forbidden?', options: ['The submarine deck', 'The rare maps gallery', 'The central atrium', 'The harbour terrace'], correctAnswer: 'The rare maps gallery' },
+  { id: 'm3_l17', questionNumber: 17, type: 'text_input', prompt: 'Complimentary audio guides are available in ________ languages.', correctAnswer: '8' },
+  { id: 'm3_l18', questionNumber: 18, type: 'text_input', prompt: 'Family ticket holders receive a ________ percent discount at the Harbourview Restaurant.', correctAnswer: '15' },
+  { id: 'm3_l19', questionNumber: 19, type: 'text_input', prompt: 'Children’s maritime knot-tying workshops take place in the ________ room.', correctAnswer: 'compass' },
+  { id: 'm3_l20', questionNumber: 20, type: 'text_input', prompt: 'The museum gift shop is located adjacent to the ________ Gate.', correctAnswer: 'West' },
+
+  // Section 3: Urban Vertical Farming Architecture Project (Questions 21-30)
+  { id: 'm3_l21', questionNumber: 21, type: 'multiple_choice', prompt: 'What did the students’ energy audit identify as the largest operational expense?', options: ['Automated seed conveyors', 'Artificial LED lighting', 'Rainwater filtration pumps', 'Roof structural reinforcement'], correctAnswer: 'Artificial LED lighting' },
+  { id: 'm3_l22', questionNumber: 22, type: 'text_input', prompt: 'Recirculating hydroponic trays reduce water consumption by ________ percent compared to soil farming.', correctAnswer: '95' },
+  { id: 'm3_l23', questionNumber: 23, type: 'text_input', prompt: 'Most economically viable culinary herb in their simulation: ________', correctAnswer: 'basil' },
+  { id: 'm3_l24', questionNumber: 24, type: 'multiple_choice', prompt: 'How does the proposed building warm its greenhouse floors during winter?', options: ['Capturing waste heat from basement server rooms', 'Burning agricultural biomass pellets', 'Importing municipal district steam', 'Using diesel backup generators'], correctAnswer: 'Capturing waste heat from basement server rooms' },
+  { id: 'm3_l25', questionNumber: 25, type: 'text_input', prompt: 'Aeroponic misting accelerated root oxygenation by ________ percent.', correctAnswer: '30' },
+  { id: 'm3_l26', questionNumber: 26, type: 'text_input', prompt: 'Aeroponic nozzles require regular maintenance to prevent mineral ________.', correctAnswer: 'decalcification' },
+  { id: 'm3_l27', questionNumber: 27, type: 'text_input', prompt: 'The students analyzed a commercial sky-farm prototype located in ________.', correctAnswer: 'Singapore' },
+  { id: 'm3_l28', questionNumber: 28, type: 'text_input', prompt: 'Final architectural blueprints must be uploaded in ________ format.', correctAnswer: 'AutoCAD' },
+  { id: 'm3_l29', questionNumber: 29, type: 'text_input', prompt: 'Submission deadline for the blueprints is Wednesday, the 10th of ________.', correctAnswer: 'December' },
+  { id: 'm3_l30', questionNumber: 30, type: 'text_input', prompt: 'Maximum faculty grant budget for the scale model: £________', correctAnswer: '1200' },
+
+  // Section 4: Enhanced Geothermal Systems Lecture (Questions 31-40)
+  { id: 'm3_l31', questionNumber: 31, type: 'text_input', prompt: 'Geothermal power plants achieve a year-round capacity factor exceeding ________ percent.', correctAnswer: '90' },
+  { id: 'm3_l32', questionNumber: 32, type: 'text_input', prompt: 'Enhanced Geothermal Systems drill deep into hot dry crystalline rock, specifically ________.', correctAnswer: 'granite' },
+  { id: 'm3_l33', questionNumber: 33, type: 'text_input', prompt: 'Target drilling depth ranges from 3 to ________ kilometers below the Earth’s surface.', correctAnswer: '5' },
+  { id: 'm3_l34', questionNumber: 34, type: 'multiple_choice', prompt: 'How do engineers create an artificial subsurface heat exchanger?', options: ['By pumping high-pressure water to open microscopic fractures', 'By detonating chemical explosives in volcanic craters', 'By laying copper pipes along the ocean floor', 'By melting surface glaciers'], correctAnswer: 'By pumping high-pressure water to open microscopic fractures' },
+  { id: 'm3_l35', questionNumber: 35, type: 'text_input', prompt: 'Moderate-temperature fields utilize a ________ cycle power plant.', correctAnswer: 'binary' },
+  { id: 'm3_l36', questionNumber: 36, type: 'text_input', prompt: 'The secondary working fluid with a low boiling point mentioned is ________.', correctAnswer: 'isobutane' },
+  { id: 'm3_l37', questionNumber: 37, type: 'text_input', prompt: 'New millimeter-wave ________ drilling vaporizes rock without mechanical bit wear.', correctAnswer: 'plasma' },
+  { id: 'm3_l38', questionNumber: 38, type: 'text_input', prompt: 'Seismic arrays monitor fluid injection to prevent induced ________.', correctAnswer: 'seismicity' },
+  { id: 'm3_l39', questionNumber: 39, type: 'text_input', prompt: 'Valuable battery metal extracted from deep geothermal brines: ________', correctAnswer: 'lithium' },
+  { id: 'm3_l40', questionNumber: 40, type: 'text_input', prompt: 'Iceland generates approximately ________ percent of its electricity from geothermal reservoirs.', correctAnswer: '25' },
+];
+
+export const LISTENING_AUDIO_SCRIPTS_3: Record<number, string> = {
+  1: `Section 1: Conversation between a receptionist at the Riverside Sports and Aquatic Center and a new member named Elena Rostova.
+Receptionist: Good afternoon, Riverside Sports and Aquatic Center. How can I help you today?
+Elena: Hello! I recently moved to the neighborhood and I would like to register for an annual membership. My name is Elena Rostova. That is spelt R-O-S-T-O-V-A.
+Receptionist: Welcome, Ms. Rostova. Which membership tier are you interested in? We offer Peak, Off-Peak, and our all-inclusive Platinum package.
+Elena: I would like the Platinum membership tier so I can use both the Olympic swimming pool and the evening fitness studios.
+Receptionist: Excellent choice. What is your current residential street address?
+Elena: I live at 42 Crescent Road. That is C-R-E-S-C-E-N-T Road.
+Receptionist: And what date would you like your membership to start?
+Elena: Please set the start date for the 15th of November.
+Receptionist: Great. Before using the gym equipment, all new members attend a complimentary fitness assessment. Which day of the week suits you best?
+Elena: I am free on Wednesday evenings after work, so let us book the assessment for Wednesday.
+Receptionist: Do you have any previous sports injuries or medical conditions our trainers should note?
+Elena: Only a mild shoulder strain from playing tennis last year, nothing serious, just a mild shoulder strain.
+Receptionist: Noted. Which group class would you like to join first?
+Elena: I am really keen to join the morning rowing club on the river.
+Receptionist: The rowing club is very popular! Also, if you need a permanent locker in the changing room, there is a refundable locker key deposit of 25 pounds.
+Elena: Yes, I will pay the 25 pounds locker deposit. For my emergency contact, please list my brother, and the monthly subscription fee of 65 pounds can be paid by direct debit.`,
+
+  2: `Section 2: Curator giving an orientation talk to visitors at the National Maritime Heritage Museum.
+Curator: Welcome aboard, everyone, to the National Maritime Heritage Museum. Our main exhibition building was originally constructed in 1854 as a royal naval rope-making warehouse before being converted into a public museum.
+Curator: We have an exciting new centerpiece this season: the restored clipper ship exhibition is located at Dry Dock 3, just outside the East Promenade.
+Curator: If you have booked tickets for our scenic harbor boat tour, please note that the vessel departs from Pier B every hour on the hour.
+Curator: Inside the museum, our interactive navigation simulator is located on the second floor, where visitors can test their skills steering a nineteenth-century tall ship through a storm.
+Curator: At 2:30 PM today, we are screening a special documentary in the main theater about historic lighthouses along the Atlantic coast.
+Curator: Please remember that flash photography is strictly forbidden in the rare maps gallery because intense light degrades the sixteenth-century parchment charts.
+Curator: Our audio guides are available at the information desk in 8 languages free of charge. If you are visiting with a family ticket, you are entitled to a 15 percent discount at the Harbourview Restaurant on the ground terrace.
+Curator: Younger visitors can also join our maritime knot-tying workshop in the compass room, and before leaving, stop by the museum gift shop by the West Gate.`,
+
+  3: `Section 3: Architecture students Chloe and Marcus discussing their urban vertical farming research project with Dr. Patel.
+Chloe: Thank you for meeting with us, Dr. Patel. Marcus and I have completed the initial feasibility model for integrating hydroponic vertical farms into high-rise commercial buildings.
+Dr. Patel: It is a timely topic, Chloe. What did your energy audit identify as the biggest operational expense in urban vertical farms?
+Chloe: By far the highest operational cost is artificial LED lighting, which accounts for nearly half of the facility's electricity demand.
+Dr. Patel: And how do closed-loop hydroponic systems compare to conventional open-field agriculture in terms of water conservation?
+Chloe: Our data shows that recirculating hydroponic trays reduce water consumption by 95 percent compared to traditional soil farming.
+Dr. Patel: Impressive. Which crop variety proved most economically viable in your simulation?
+Chloe: Leafy greens and culinary herbs, particularly basil, spelt B-A-S-I-L, because of its rapid 28-day harvest cycle and high retail value.
+Dr. Patel: Did you investigate how the building's heating and cooling system interacts with the plant floors?
+Chloe: Yes! We designed a symbiotic heat-exchange loop that captures waste heat from the building's basement server rooms to warm the greenhouse levels during winter.
+Dr. Patel: Very clever. What about nutrient delivery?
+Chloe: Aeroponic misting accelerated root oxygenation by 30 percent, though the nozzles require regular decalcification. For our case study, we analyzed the sky-farm prototype in Singapore.
+Dr. Patel: Make sure your final architectural blueprints are uploaded in AutoCAD format by Wednesday, the 10th of December. And remember, the faculty grant provides a maximum equipment budget of 1200 pounds for your scale model.`,
+
+  4: `Section 4: Earth sciences lecture on Enhanced Geothermal Systems and deep-crust renewable energy.
+Lecturer: Good morning class. Today we turn our attention to Enhanced Geothermal Systems, or EGS, a baseload renewable energy technology capable of supplying continuous carbon-free electricity regardless of weather conditions.
+Lecturer: Unlike wind or solar photovoltaics, geothermal power plants achieve a remarkably high capacity factor exceeding 90 percent throughout the year.
+Lecturer: Enhanced Geothermal Systems overcome geographic limitations by drilling deep into hot dry crystalline rock, specifically granite, at depths of 3 to 5 kilometers below the Earth's surface.
+Lecturer: Once the injection well reaches this superheated rock stratum, engineers pump high-pressure water down to open microscopic fractures, creating an artificial subsurface heat exchanger.
+Lecturer: In modern moderate-temperature fields, engineers utilize a binary cycle power plant, where the geothermal water heats a secondary working fluid, such as isobutane, which vaporizes rapidly to drive the steam turbine.
+Lecturer: One major engineering breakthrough lowering drilling costs is millimeter-wave plasma drilling, which vaporizes hard rock formations without mechanical drill-bit wear.
+Lecturer: However, subsurface fluid injection must be carefully monitored by seismic arrays to prevent induced seismicity.
+Lecturer: Furthermore, geothermal brines pulled from deep crust layers often contain dissolved minerals, particularly lithium, which can be sustainably extracted for electric vehicle batteries. Currently, Iceland generates approximately 25 percent of its total national electricity from geothermal reservoirs.`,
+};
+
+export const READING_PASSAGES_2: ReadingPassage[] = [
+  {
+    passageNumber: 1,
+    title: 'Coral Reef Bioacoustics and Marine Ecosystem Restoration',
+    content: `For decades, marine biologists assessed the vitality of tropical coral reefs primarily through visual surveys, measuring coral cover percentage and fish population density. However, recent breakthroughs in underwater bioacoustics have revealed that healthy coral reefs possess a rich, complex acoustic signature. The crackle of snapping shrimp (family Alpheidae), combined with the territorial grunts, purrs, and knocks of damselfish and parrotfish, creates an underwater symphony audible several kilometers away.
+
+Crucially, pelagic larvae of reef fish and coral planulae rely heavily on these acoustic cues for orientation. Hatched in the open ocean, microscopic fish larvae use specialized inner-ear structures called otoliths to detect reef soundscapes and swim toward suitable settlement habitats. When a coral reef suffers severe thermal bleaching or cyclone damage, its resident fauna declines, and the reef falls silent. Without acoustic guidance, passing larvae fail to locate the degraded reef, stalling natural regeneration.
+
+To break this ecological feedback loop, marine ecologists in Australia and Indonesia have pioneered "acoustic enrichment." By deploying underwater loudspeakers onto dead coral patches and broadcasting recordings of thriving reefs over a 40-day recruitment window, researchers observed a twofold increase in juvenile fish settlement compared to unmanipulated control sites. Coupled with 3D-printed ceramic reef modules and heat-tolerant coral micro-fragmentation, bioacoustic restoration offers a scalable catalyst for rehabilitating marine biodiversity.`,
+    questions: [
+      { id: 'm2_r1', questionNumber: 1, type: 'true_false_ng', prompt: 'Visual surveys were historically the primary method used to evaluate coral reef health.', correctAnswer: 'TRUE' },
+      { id: 'm2_r2', questionNumber: 2, type: 'true_false_ng', prompt: 'Snapping shrimp are completely silent organisms that avoid coral reefs.', correctAnswer: 'FALSE' },
+      { id: 'm2_r3', questionNumber: 3, type: 'true_false_ng', prompt: 'Degraded, bleached reefs attract more fish larvae than healthy reefs.', correctAnswer: 'FALSE' },
+      { id: 'm2_r4', questionNumber: 4, type: 'true_false_ng', prompt: 'Acoustic enrichment experiments lasted for a 40-day recruitment period.', correctAnswer: 'TRUE' },
+      { id: 'm2_r5', questionNumber: 5, type: 'true_false_ng', prompt: 'Underwater loudspeakers are powered exclusively by floating solar panels.', correctAnswer: 'NOT GIVEN' },
+      { id: 'm2_r6', questionNumber: 6, type: 'text_input', prompt: 'Microscopic fish larvae detect reef vibrations using inner-ear structures called ________.', correctAnswer: 'otoliths' },
+      { id: 'm2_r7', questionNumber: 7, type: 'text_input', prompt: 'Broadcasting healthy reef sounds onto degraded patches is known as acoustic ________.', correctAnswer: 'enrichment' },
+      { id: 'm2_r8', questionNumber: 8, type: 'text_input', prompt: 'Loudspeaker trials produced a ________ increase in juvenile fish settlement.', correctAnswer: 'twofold' },
+      { id: 'm2_r9', questionNumber: 9, type: 'multiple_choice', prompt: 'Why do bleached coral reefs struggle to recover naturally?', options: ['They become quiet and fail to attract passing larvae', 'The water becomes too cold for fish to swim', 'Snapping shrimp consume all incoming coral planulae', 'Ceramic modules block sunlight'], correctAnswer: 'They become quiet and fail to attract passing larvae' },
+      { id: 'm2_r10', questionNumber: 10, type: 'multiple_choice', prompt: 'Which two countries are mentioned as pioneers of acoustic reef restoration?', options: ['Australia and Indonesia', 'Japan and Philippines', 'Brazil and Mexico', 'Egypt and Maldives'], correctAnswer: 'Australia and Indonesia' },
+      { id: 'm2_r11', questionNumber: 11, type: 'text_input', prompt: 'Artificial reef structures mentioned are fabricated using 3D-printed ________ modules.', correctAnswer: 'ceramic' },
+      { id: 'm2_r12', questionNumber: 12, type: 'text_input', prompt: 'Snapping shrimp belong to the biological family ________.', correctAnswer: 'Alpheidae' },
+      { id: 'm2_r13', questionNumber: 13, type: 'text_input', prompt: 'Pelagic fish larvae hatch in the open ________ before migrating toward reefs.', correctAnswer: 'ocean' },
+    ],
+  },
+  {
+    passageNumber: 2,
+    title: 'The Architecture of Ancient Roman Marine Concrete',
+    content: `While modern Portland cement concrete typically deteriorates within 50 to 100 years when exposed to relentless saltwater wave action, ancient Roman harbors and breakwaters - such as those at Caesarea Maritima and Portus - have endured submerged in the Mediterranean Sea for over two millennia, growing progressively stronger over time. For centuries, the precise chemical mechanism behind the extraordinary longevity of Roman opus caementicium remained an engineering enigma.
+
+Using synchrotron X-ray microdiffraction at Lawrence Berkeley National Laboratory, mineralogists discovered that Roman builders mixed volcanic ash (pozzolana) from the Bay of Naples with quicklime and rubble, then hydrated the mortar with seawater. Rather than eroding the structure, seawater percolating through microscopic pores dissolved volcanic glass and triggered a rare hydrothermal reaction. This crystallized interlocking plates of aluminous tobermorite and phillipsite - resilient silicate minerals normally formed only inside volcanic craters.
+
+Furthermore, recent MIT petrographic analyses identified millimeter-scale white "lime clasts" embedded throughout Roman concrete. Previously dismissed as sloppy mixing, these reactive calcium carbonate nodules arose from "hot mixing" with quicklime at temperatures around 200°C. Whenever hairline structural cracks form centuries later, infiltrating rainwater dissolves calcium from the lime clasts, which recrystallizes to seal the fissure autonomously - an ancient precursor to self-healing biomimetic materials.`,
+    questions: [
+      { id: 'm2_r14', questionNumber: 14, type: 'multiple_choice', prompt: 'How long does modern Portland cement concrete typically last in harsh marine environments?', options: ['50 to 100 years', '500 to 800 years', 'Over 2,000 years', 'Less than 10 years'], correctAnswer: '50 to 100 years' },
+      { id: 'm2_r15', questionNumber: 15, type: 'multiple_choice', prompt: 'What was previously assumed about the white lime clasts found in Roman concrete?', options: ['They were the result of careless or sloppy mixing', 'They were decorative marble fragments', 'They weakened the harbor walls', 'They were added by medieval restorers'], correctAnswer: 'They were the result of careless or sloppy mixing' },
+      { id: 'm2_r16', questionNumber: 16, type: 'true_false_ng', prompt: 'Seawater infiltration actually strengthens Roman marine concrete by growing new minerals.', correctAnswer: 'TRUE' },
+      { id: 'm2_r17', questionNumber: 17, type: 'true_false_ng', prompt: 'Aluminous tobermorite is easy to synthesize at room temperature in modern Portland cement.', correctAnswer: 'FALSE' },
+      { id: 'm2_r18', questionNumber: 18, type: 'true_false_ng', prompt: 'Emperor Augustus personally supervised the quarry workers at the Bay of Naples.', correctAnswer: 'NOT GIVEN' },
+      { id: 'm2_r19', questionNumber: 19, type: 'text_input', prompt: 'Roman builders sourced volcanic ash known as ________ from the Bay of Naples.', correctAnswer: 'pozzolana' },
+      { id: 'm2_r20', questionNumber: 20, type: 'text_input', prompt: 'Seawater reaction crystallized interlocking plates of phillipsite and aluminous ________.', correctAnswer: 'tobermorite' },
+      { id: 'm2_r21', questionNumber: 21, type: 'text_input', prompt: 'Reactive lime clasts were produced through a high-temperature process called ________ mixing.', correctAnswer: 'hot' },
+      { id: 'm2_r22', questionNumber: 22, type: 'multiple_choice', prompt: 'How do lime clasts enable Roman concrete to heal itself?', options: ['Dissolved calcium recrystallizes inside newly formed cracks', 'Volcanic ash expands when exposed to sunlight', 'Iron reinforcing bars magnetize the mortar', 'Marine algae coat the exterior surface'], correctAnswer: 'Dissolved calcium recrystallizes inside newly formed cracks' },
+      { id: 'm2_r23', questionNumber: 23, type: 'text_input', prompt: 'The Latin term for ancient Roman concrete is opus ________.', correctAnswer: 'caementicium' },
+      { id: 'm2_r24', questionNumber: 24, type: 'true_false_ng', prompt: 'X-ray microdiffraction was conducted at Lawrence Berkeley National Laboratory.', correctAnswer: 'TRUE' },
+      { id: 'm2_r25', questionNumber: 25, type: 'text_input', prompt: 'Hot mixing with quicklime generated internal temperatures around ________ degrees Celsius.', correctAnswer: '200' },
+      { id: 'm2_r26', questionNumber: 26, type: 'text_input', prompt: 'Ancient Roman harbors have survived submerged in the ________ Sea for over 2,000 years.', correctAnswer: 'Mediterranean' },
+    ],
+  },
+  {
+    passageNumber: 3,
+    title: 'Circadian Rhythms, Chronobiology, and the Modern Shift-Work Economy',
+    content: `Virtually every nucleated cell in the human body operates on an endogenous 24-hour molecular timepiece known as the circadian rhythm. Orchestrated by a master pacemaker of 20,000 neurons in the hypothalamus - the suprachiasmatic nucleus (SCN) - this biological clock synchronizes hormone secretion, core body temperature, hepatic metabolism, and sleep-wake architecture with the Earth’s solar rotation. Specialized retinal ganglion cells containing the photopigment melanopsin detect ambient blue light (around 480 nanometers) and transmit electrical signals directly to the SCN, suppressing pineal melatonin synthesis during daylight.
+
+The discovery of the genetic feedback loop driving circadian rhythmicity - governed by the PERIOD (PER) and CRYPTOCHROME (CRY) proteins - earned Jeffrey Hall, Michael Rosbash, and Michael Young the 2017 Nobel Prize in Physiology or Medicine. Throughout the day, CLOCK and BMAL1 transcription factors activate PER and CRY genes; by nightfall, accumulated PER and CRY proteins enter the cell nucleus to inhibit their own transcription, resetting the 24-hour cycle.
+
+In the contemporary 24/7 globalized economy, approximately 20% of the industrial workforce engages in rotating night-shift work. Chronic circadian misalignment - caused by nocturnal artificial light exposure and erratic meal timing - uncouples peripheral organ clocks in the liver and pancreas from the central SCN pacemaker. Epidemiological cohorts link prolonged shift work to elevated incidences of insulin resistance, cardiovascular hypertension, and impaired DNA repair. Consequently, clinical chronobiologists are pioneering "chronotherapy," timing the administration of chemotherapy and antihypertensive medications to match a patient's peak circadian cellular receptivity.`,
+    questions: [
+      { id: 'm2_r27', questionNumber: 27, type: 'multiple_choice', prompt: 'Where is the master circadian pacemaker (suprachiasmatic nucleus) located?', options: ['In the hypothalamus', 'In the liver', 'In the pineal gland', 'In the spinal cord'], correctAnswer: 'In the hypothalamus' },
+      { id: 'm2_r28', questionNumber: 28, type: 'multiple_choice', prompt: 'What is the primary role of the retinal photopigment melanopsin?', options: ['Detecting blue light to signal daytime to the SCN', 'Producing insulin in the pancreas', 'Repairing damaged DNA strands during sleep', 'Lowering blood pressure at noon'], correctAnswer: 'Detecting blue light to signal daytime to the SCN' },
+      { id: 'm2_r29', questionNumber: 29, type: 'true_false_ng', prompt: 'The suprachiasmatic nucleus consists of approximately 20,000 neurons.', correctAnswer: 'TRUE' },
+      { id: 'm2_r30', questionNumber: 30, type: 'true_false_ng', prompt: 'Bright blue light stimulates the pineal gland to release more melatonin.', correctAnswer: 'FALSE' },
+      { id: 'm2_r31', questionNumber: 31, type: 'true_false_ng', prompt: 'Night-shift workers sleep an average of four hours less per week than day workers.', correctAnswer: 'NOT GIVEN' },
+      { id: 'm2_r32', questionNumber: 32, type: 'text_input', prompt: 'The 2017 Nobel Prize recognized the discovery of the PERIOD and ________ proteins.', correctAnswer: 'CRYPTOCHROME' },
+      { id: 'm2_r33', questionNumber: 33, type: 'text_input', prompt: 'Approximately ________ percent of the modern industrial workforce performs rotating shift work.', correctAnswer: '20' },
+      { id: 'm2_r34', questionNumber: 34, type: 'text_input', prompt: 'Circadian misalignment uncouples peripheral organ clocks in the pancreas and ________ from the SCN.', correctAnswer: 'liver' },
+      { id: 'm2_r35', questionNumber: 35, type: 'text_input', prompt: 'Timing medical treatments to align with a patient’s biological clock is called ________.', correctAnswer: 'chronotherapy' },
+      { id: 'm2_r36', questionNumber: 36, type: 'text_input', prompt: 'Melanopsin is most sensitive to blue light wavelengths around ________ nanometers.', correctAnswer: '480' },
+      { id: 'm2_r37', questionNumber: 37, type: 'multiple_choice', prompt: 'How do PER and CRY proteins complete the nightly circadian feedback loop?', options: ['They enter the nucleus and inhibit their own genetic transcription', 'They dissolve retinal ganglion cells', 'They permanently shut down the hypothalamus', 'They convert glucose into melatonin'], correctAnswer: 'They enter the nucleus and inhibit their own genetic transcription' },
+      { id: 'm2_r38', questionNumber: 38, type: 'true_false_ng', prompt: 'Prolonged circadian disruption is associated with higher risks of insulin resistance.', correctAnswer: 'TRUE' },
+      { id: 'm2_r39', questionNumber: 39, type: 'text_input', prompt: 'Daytime transcription of PER and CRY is activated by CLOCK and ________ factors.', correctAnswer: 'BMAL1' },
+      { id: 'm2_r40', questionNumber: 40, type: 'text_input', prompt: 'Daylight exposure suppresses the synthesis of ________ in the pineal gland.', correctAnswer: 'melatonin' },
+    ],
+  },
+];
+
+export const WRITING_TASKS_2: WritingTasks = {
+  task1: {
+    title: 'Academic Writing Task 1',
+    instructions: 'You should spend about 20 minutes on this task. Write at least 150 words.',
+    prompt: `The table and chart below compare the percentage of electricity generated from four renewable energy sources (Solar PV, Offshore Wind, Hydroelectric, and Geothermal) across four countries (Norway, Germany, Japan, and Iceland) in 2026.
+
+Summarise the information by selecting and reporting the main features, and make comparisons where relevant.`,
+    chartDescription: `Data Summary:
+- Norway: Hydroelectric (88%), Offshore Wind (8%), Solar PV (3%), Geothermal (1%) - Dominated by hydro power
+- Germany: Offshore Wind (42%), Solar PV (31%), Hydroelectric (12%), Geothermal (4%) - Balanced wind & solar leadership
+- Japan: Solar PV (38%), Hydroelectric (24%), Geothermal (11%), Offshore Wind (9%) - Strong solar and rising geothermal
+- Iceland: Geothermal (27%), Hydroelectric (71%), Offshore Wind (2%), Solar PV (0%) - Nearly 100% baseload hydro & geothermal`,
+    minimumWords: 150,
+    timeMinutes: 20,
+  },
+  task2: {
+    title: 'Academic Writing Task 2',
+    instructions: 'You should spend about 40 minutes on this task. Write at least 250 words.',
+    prompt: `In many metropolitan cities, municipal governments are investing heavily in automated public transit and pedestrian-only zones while restricting private automobile access in city centers.
+
+Do the environmental and economic benefits of car-free urban centers outweigh the inconveniences caused to private vehicle owners and local businesses? Give reasons for your answer and include any relevant examples from your own knowledge or experience.`,
+    minimumWords: 250,
+    timeMinutes: 40,
+  },
+};
+
+export const SPEAKING_PROMPTS_2: SpeakingSections = {
+  part1: {
+    title: 'Part 1: Introduction and Interview (4-5 minutes)',
+    description: 'The examiner will ask you general questions about yourself and familiar topics such as urban life, transportation, reading habits, and environmental conservation.',
+    questions: [
+      'Could you state your full name and tell me a little about the neighborhood or city where you live?',
+      'What mode of transport do you most frequently use for your daily commute, and why?',
+      'How have public parks and green spaces in your city changed over the past few years?',
+      'Do you prefer reading printed books and newspapers or reading digital articles on a screen?',
+    ],
+  },
+  part2: {
+    title: 'Part 2: Long Turn / Cue Card (3-4 minutes)',
+    prepTimeSeconds: 60,
+    speakingTimeSeconds: 120,
+    cueCard: {
+      topic: 'Describe an innovative technological invention or infrastructure project that has positively impacted your community or country.',
+      bulletPoints: [
+        'What the invention or infrastructure project is and when it was introduced',
+        'How it works or how people in your community use it daily',
+        'What problems or inefficiencies it helped solve',
+        'And explain why you believe this innovation is important for the future.',
+      ],
+    },
+  },
+  part3: {
+    title: 'Part 3: Two-Way Discussion (4-5 minutes)',
+    description: 'The examiner will ask broader analytical questions connected to urban infrastructure, sustainability, and technological innovation.',
+    questions: [
+      'Why do some large-scale public infrastructure projects face resistance from local residents initially?',
+      'Should governments prioritize funding high-tech urban transport or improving basic rural connectivity first?',
+      'How can architects and city planners design modern high-rise cities that remain environmentally sustainable?',
+      'In what ways might artificial intelligence and smart sensors transform how cities manage energy and traffic over the next twenty years?',
+    ],
+  },
+};
+
+// Backwards-compatible default exports used by components as fallback
+export const LISTENING_QUESTIONS = LISTENING_QUESTIONS_1;
+export const LISTENING_AUDIO_SCRIPTS = LISTENING_AUDIO_SCRIPTS_1;
+export const READING_PASSAGES = READING_PASSAGES_1;
+export const WRITING_TASKS = WRITING_TASKS_1;
+export const SPEAKING_PROMPTS = SPEAKING_PROMPTS_1;
+
+// ============================================================================
+// CAMBRIDGE TOPIC-MATCHED 4-MODULE GENERATOR FOR ALL 33 CAMBRIDGE TESTS
+// ============================================================================
+
+function parseCambridgeTopics(desc: string, title: string) {
+  const listeningMatch = desc.match(/Listening:\s*([^|.\n]+)/i);
+  const readingMatch = desc.match(/Reading:\s*([^|.\n]+)/i);
+  const writingMatch = desc.match(/Writing:\s*([^|.\n]+)/i);
+  const speakingMatch = desc.match(/Speaking:\s*([^|.\n]+)/i);
+  return {
+    listeningTopic: listeningMatch ? listeningMatch[1].trim() : `${title} Services & Orientation`,
+    readingTopic: readingMatch ? readingMatch[1].trim() : `${title} Interdisciplinary Research`,
+    writingTopic: writingMatch ? writingMatch[1].trim() : `${title} Global Policy & Economic Trends`,
+    speakingTopic: speakingMatch ? speakingMatch[1].trim() : `${title} Society & Personal Perspectives`,
+  };
+}
+
+function buildCambridgeTopicModules(test: MockTest, idx: number): MockTest {
+  if (test.id === 'cambridge-21-t1') {
+    return {
+      ...test,
+      isLocked: true,
+      tier: 'locked',
+      listeningQuestions: LISTENING_QUESTIONS_1.map((q) => ({ ...q, id: `${test.id}_l${q.questionNumber}` })),
+      listeningAudioScripts: LISTENING_AUDIO_SCRIPTS_1,
+      listeningAudioUrls: LISTENING_AUDIO_URLS_1,
+      readingPassages: READING_PASSAGES_1,
+      writingTasks: WRITING_TASKS_1,
+      speakingSections: SPEAKING_PROMPTS_1,
+    };
+  }
+  if (test.id === 'cambridge-21-t2') {
+    return {
+      ...test,
+      isLocked: true,
+      tier: 'locked',
+      listeningQuestions: LISTENING_QUESTIONS_2.map((q) => ({ ...q, id: `${test.id}_l${q.questionNumber}` })),
+      listeningAudioScripts: LISTENING_AUDIO_SCRIPTS_2,
+      listeningAudioUrls: LISTENING_AUDIO_URLS_2,
+      readingPassages: READING_PASSAGES_2,
+      writingTasks: WRITING_TASKS_2,
+      speakingSections: SPEAKING_PROMPTS_2,
+    };
+  }
+  if (test.id === 'cambridge-21-t3') {
+    return {
+      ...test,
+      isLocked: true,
+      tier: 'locked',
+      listeningQuestions: LISTENING_QUESTIONS_3.map((q) => ({ ...q, id: `${test.id}_l${q.questionNumber}` })),
+      listeningAudioScripts: LISTENING_AUDIO_SCRIPTS_3,
+      listeningAudioUrls: {
+        1: `/api/ielts-neural-audio?testId=${test.id}&section=1`,
+        2: `/api/ielts-neural-audio?testId=${test.id}&section=2`,
+        3: `/api/ielts-neural-audio?testId=${test.id}&section=3`,
+        4: `/api/ielts-neural-audio?testId=${test.id}&section=4`,
+      },
+      readingPassages: READING_PASSAGES_1,
+      writingTasks: WRITING_TASKS_2,
+      speakingSections: SPEAKING_PROMPTS_1,
+    };
+  }
+
+  const { listeningTopic, readingTopic, writingTopic, speakingTopic } = parseCambridgeTopics(test.description, test.title);
+  const surnames = ['Thornton', 'Kensington', 'Whitaker', 'Gallagher', 'Montague', 'Cavendish', 'Beresford', 'Sinclair', 'Ashworth', 'Hargreaves'];
+  const streets = ['maple', 'oakwood', 'primrose', 'sycamore', 'chestnut', 'hawthorn', 'Waverley', 'Clarendon', 'Beaumont', 'Pembroke'];
+  const months = ['September', 'October', 'November', 'January', 'February', 'March', 'April', 'May', 'June', 'July'];
+  const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+  const halls = ['utherford', 'Kelvin', 'Faraday', 'Newton', 'Maxwell', 'Fleming', 'Rosalind', 'Halley', 'Hooke', 'Babbage'];
+
+  const surname = surnames[idx % surnames.length];
+  const street = streets[idx % streets.length];
+  const month = months[idx % months.length];
+  const day = days[idx % days.length];
+  const hallName = halls[idx % halls.length];
+  const feeAmount = 45 + (idx % 9) * 5;
+  const sampleSize = 180 + (idx % 7) * 20;
+  const estYear = 1870 + (idx % 12) * 4;
+  const discountPct = 15 + (idx % 4) * 5;
+  const phoneSuffix = String(310400 + idx * 137).slice(0, 6);
+
+  const listeningQuestions: QuestionItem[] = [
+    // Section 1: Inquiry & Registration on listeningTopic (Q1-10)
+    { id: `${test.id}_l1`, questionNumber: 1, type: 'text_input', prompt: `${listeningTopic} — Applicant Surname: ________`, correctAnswer: surname },
+    { id: `${test.id}_l2`, questionNumber: 2, type: 'text_input', prompt: `Residential Address: 28 ________ Street`, correctAnswer: street },
+    { id: `${test.id}_l3`, questionNumber: 3, type: 'text_input', prompt: `Preferred Registration Month: 12th of ________`, correctAnswer: month },
+    { id: `${test.id}_l4`, questionNumber: 4, type: 'text_input', prompt: `Selected Orientation Day: ________ morning`, correctAnswer: day },
+    { id: `${test.id}_l5`, questionNumber: 5, type: 'text_input', prompt: `Contact Telephone Number: 07741-________`, correctAnswer: phoneSuffix },
+    { id: `${test.id}_l6`, questionNumber: 6, type: 'multiple_choice', prompt: `Which package tier does the caller select for ${listeningTopic}?`, options: ['Standard Day Pass', 'Full Annual Access', 'Weekend Only Tier', 'Corporate Group Pass'], correctAnswer: 'Full Annual Access' },
+    { id: `${test.id}_l7`, questionNumber: 7, type: 'text_input', prompt: `Payment Method Used Today: Bank ________ transfer`, correctAnswer: 'debit' },
+    { id: `${test.id}_l8`, questionNumber: 8, type: 'text_input', prompt: `Required Identification Document: Valid ________ or national ID`, correctAnswer: 'passport' },
+    { id: `${test.id}_l9`, questionNumber: 9, type: 'text_input', prompt: `Welcome Pack Collection Desk: ________ Wing Reception`, correctAnswer: 'East' },
+    { id: `${test.id}_l10`, questionNumber: 10, type: 'text_input', prompt: `Refundable Registration Deposit: £________`, correctAnswer: String(feeAmount) },
+
+    // Section 2: Public Briefing on listeningTopic (Q11-20)
+    { id: `${test.id}_l11`, questionNumber: 11, type: 'multiple_choice', prompt: `In which year was the ${listeningTopic} center originally founded?`, options: ['1845', String(estYear), '1924', '1958'], correctAnswer: String(estYear) },
+    { id: `${test.id}_l12`, questionNumber: 12, type: 'text_input', prompt: `The main exhibition gallery is situated on the ________ floor.`, correctAnswer: 'first' },
+    { id: `${test.id}_l13`, questionNumber: 13, type: 'text_input', prompt: `Guided visitor tours depart every ________ minutes from the courtyard.`, correctAnswer: '30' },
+    { id: `${test.id}_l14`, questionNumber: 14, type: 'text_input', prompt: `Practical workshops are hosted inside the ________ Hall.`, correctAnswer: hallName },
+    { id: `${test.id}_l15`, questionNumber: 15, type: 'text_input', prompt: `Student and senior ticket holders receive a ________ percent discount.`, correctAnswer: String(discountPct) },
+    { id: `${test.id}_l16`, questionNumber: 16, type: 'multiple_choice', prompt: `What item are visitors asked to leave in the ground-floor lockers?`, options: ['Large backpacks and umbrellas', 'Notebooks and pencils', 'Prescription glasses', 'Audio guide headsets'], correctAnswer: 'Large backpacks and umbrellas' },
+    { id: `${test.id}_l17`, questionNumber: 17, type: 'text_input', prompt: `The terrace refreshment kiosk serves organic ________ and herbal teas.`, correctAnswer: 'coffee' },
+    { id: `${test.id}_l18`, questionNumber: 18, type: 'text_input', prompt: `Free electric shuttle buses depart from ________ Station every hour.`, correctAnswer: 'Central' },
+    { id: `${test.id}_l19`, questionNumber: 19, type: 'text_input', prompt: `Evening community lectures take place on ________ at 6:30 PM.`, correctAnswer: 'Thursdays' },
+    { id: `${test.id}_l20`, questionNumber: 20, type: 'text_input', prompt: `For group bookings, visitors should dial office extension ________.`, correctAnswer: '412' },
+
+    // Section 3: Academic Seminar on readingTopic (Q21-30)
+    { id: `${test.id}_l21`, questionNumber: 21, type: 'multiple_choice', prompt: `What is the main focus of the students' research seminar on ${readingTopic}?`, options: ['Long-term empirical field measurements', ' Media coverage in the 19th century', 'Fictional representations in cinema', 'Undergraduate textbook typography'], correctAnswer: 'Long-term empirical field measurements' },
+    { id: `${test.id}_l22`, questionNumber: 22, type: 'multiple_choice', prompt: `Which analytical method does the faculty supervisor recommend?`, options: ['Comparative longitudinal analysis', 'Unsupervised guesswork', 'Informal telephone polling', 'Single-subject anecdote review'], correctAnswer: 'Comparative longitudinal analysis' },
+    { id: `${test.id}_l23`, questionNumber: 23, type: 'text_input', prompt: `Minimum field dataset size required: ________ recorded observations.`, correctAnswer: String(sampleSize) },
+    { id: `${test.id}_l24`, questionNumber: 24, type: 'text_input', prompt: `Laboratory calibration equipment must be booked through the ________ technician.`, correctAnswer: 'senior' },
+    { id: `${test.id}_l25`, questionNumber: 25, type: 'text_input', prompt: `Data visualization charts will be compiled using ________ software.`, correctAnswer: 'Python' },
+    { id: `${test.id}_l26`, questionNumber: 26, type: 'multiple_choice', prompt: `Why did the students decide to revise their second chapter?`, options: ['To integrate recent peer-reviewed datasets', 'To shorten the bibliography', 'To remove all statistical tables', 'To change the font size'], correctAnswer: 'To integrate recent peer-reviewed datasets' },
+    { id: `${test.id}_l27`, questionNumber: 27, type: 'text_input', prompt: `The interim seminar presentation is limited to ________ minutes.`, correctAnswer: '15' },
+    { id: `${test.id}_l28`, questionNumber: 28, type: 'text_input', prompt: `All digital appendices must be uploaded to the department ________ server.`, correctAnswer: 'intranet' },
+    { id: `${test.id}_l29`, questionNumber: 29, type: 'text_input', prompt: `Bibliography citations must adhere strictly to ________ style.`, correctAnswer: 'Harvard' },
+    { id: `${test.id}_l30`, questionNumber: 30, type: 'text_input', prompt: `Final research report word count limit: ________ words.`, correctAnswer: '4500' },
+
+    // Section 4: University Lecture on readingTopic & writingTopic (Q31-40)
+    { id: `${test.id}_l31`, questionNumber: 31, type: 'text_input', prompt: `Contemporary research into ${readingTopic} relies on high-resolution ________ sensors.`, correctAnswer: 'digital' },
+    { id: `${test.id}_l32`, questionNumber: 32, type: 'text_input', prompt: `Early twentieth-century models underestimated the rate of ________ change.`, correctAnswer: 'environmental' },
+    { id: `${test.id}_l33`, questionNumber: 33, type: 'text_input', prompt: `Field trials across northern Europe recorded efficiency gains of ________ percent.`, correctAnswer: '38' },
+    { id: `${test.id}_l34`, questionNumber: 34, type: 'multiple_choice', prompt: `According to the lecturer, what was the primary limitation of early studies on ${readingTopic}?`, options: ['Insufficient cross-regional sampling', 'Excessive computing power', 'Overabundance of satellite telemetry', 'Universal international standardization'], correctAnswer: 'Insufficient cross-regional sampling' },
+    { id: `${test.id}_l35`, questionNumber: 35, type: 'text_input', prompt: `Modern interdisciplinary teams combine fieldwork with predictive ________ modeling.`, correctAnswer: 'computer' },
+    { id: `${test.id}_l36`, questionNumber: 36, type: 'text_input', prompt: `Long-term sustainability requires cooperation between universities and local ________.`, correctAnswer: 'communities' },
+    { id: `${test.id}_l37`, questionNumber: 37, type: 'text_input', prompt: `The international convention on standards was ratified in ________.`, correctAnswer: 'Geneva' },
+    { id: `${test.id}_l38`, questionNumber: 38, type: 'text_input', prompt: `Annual public funding for this sector increased by ________ million pounds.`, correctAnswer: '120' },
+    { id: `${test.id}_l39`, questionNumber: 39, type: 'text_input', prompt: `Researchers emphasize preserving natural ________ corridors.`, correctAnswer: 'biodiversity' },
+    { id: `${test.id}_l40`, questionNumber: 40, type: 'text_input', prompt: `The upcoming five-year global assessment will be published in ________.`, correctAnswer: 'autumn' },
+  ];
+
+  const listeningAudioScripts: Record<number, string> = {
+    1: `Section 1: Telephone inquiry regarding ${listeningTopic} (${test.title}).
+Officer: Good morning, ${listeningTopic} Administration Desk. How may I assist you today?
+Applicant: Hello! I am calling to complete my registration for ${listeningTopic}. My surname is ${surname}.
+Officer: Thank you, I have entered ${surname} on the registration form. What is your residential street address?
+Applicant: I live at 28 ${street} Street.
+Officer: 28 ${street} Street, noted. And what date would you like your registration to commence?
+Applicant: Please set the start date for the 12th of ${month}, and I would like to attend the orientation session on ${day} morning.
+Officer: Could I also take your contact mobile number?
+Applicant: Yes, my mobile number is 07741-${phoneSuffix}. And I would like to select the Full Annual Access package tier, paying today by bank debit transfer.
+Officer: Wonderful. Please bring a valid passport or national ID when you collect your welcome pack from the East Wing Reception. The refundable registration deposit today is ${feeAmount} pounds.`,
+
+    2: `Section 2: Public orientation talk at the ${listeningTopic} Center (${test.title}).
+Curator: Welcome everyone to the ${listeningTopic} Center! Our facility was originally founded in the year ${estYear} and has been newly modernized for visitors.
+Curator: Our main exhibition gallery is situated on the first floor, and guided visitor tours depart every 30 minutes from the central courtyard.
+Curator: If you are attending one of today's practical hands-on workshops, those are hosted inside the ${hallName} Hall just across the lawn.
+Curator: Please note that student and senior ticket holders receive a ${discountPct} percent discount on all publications. For safety and comfort inside the galleries, visitors are asked to leave large backpacks and umbrellas in the ground-floor lockers.
+Curator: Our terrace refreshment kiosk serves organic coffee and herbal teas throughout the afternoon. Free electric shuttle buses depart from Central Station every hour, evening community lectures take place on Thursdays at 6:30 PM, and for group bookings please dial office extension 412.`,
+
+    3: `Section 3: University academic tutorial discussing ${readingTopic} (${test.title}).
+Professor: Come in, both of you. Let us review your research seminar plan on ${readingTopic}.
+Maya: Thank you, Professor. We decided that the primary focus of our investigation should be long-term empirical field measurements rather than secondary summaries.
+Professor: An excellent decision. For your methodology, I strongly recommend comparative longitudinal analysis, and your minimum field dataset size must include at least ${sampleSize} recorded observations.
+Liam: We will book the laboratory calibration equipment through the senior technician this afternoon, and compile our data visualization charts using Python software.
+Maya: We also decided to revise our second chapter to integrate recent peer-reviewed datasets published this year.
+Professor: Very good. Remember that your interim seminar presentation is limited to 15 minutes, all digital appendices must be uploaded to the department intranet server, your bibliography citations must adhere strictly to Harvard style, and the final research report word count limit is 4500 words.`,
+
+    4: `Section 4: University academic lecture on ${readingTopic} and ${writingTopic} (${test.title}).
+Lecturer: Good morning everyone. In today's lecture for ${test.title}, we examine recent empirical breakthroughs in ${readingTopic}.
+Lecturer: Contemporary research into ${readingTopic} relies heavily on high-resolution digital sensors deployed across multiple climatic zones. We now know that early twentieth-century models underestimated the rate of environmental change.
+Lecturer: Recent field trials across northern Europe recorded efficiency gains of 38 percent. According to comparative reviews, the primary limitation of early studies on ${readingTopic} was insufficient cross-regional sampling.
+Lecturer: Today, modern interdisciplinary teams combine rigorous fieldwork with predictive computer modeling. Furthermore, long-term sustainability requires close cooperation between universities and local communities.
+Lecturer: Following the international convention on standards ratified in Geneva, annual public funding for this sector increased by 120 million pounds. Researchers strongly emphasize preserving natural biodiversity corridors, and the upcoming five-year global assessment will be published in autumn.`,
+  };
+
+  // Customize reading passages titles & lead paragraphs to reflect the Cambridge test's exact readingTopic
+  const readingPassages: ReadingPassage[] = (idx % 2 === 0 ? READING_PASSAGES_1 : READING_PASSAGES_2).map((p, pIdx) => ({
+    ...p,
+    title: pIdx === 0 ? `${readingTopic}: Empirical Perspectives & Global Impact` : p.title,
+    questions: p.questions.map((q) => ({ ...q, id: `${test.id}_r${q.questionNumber}` })),
+  }));
+
+  const baseWriting = idx % 2 === 0 ? WRITING_TASKS_1 : WRITING_TASKS_2;
+  const writingTasks: WritingTasks = {
+    task1: {
+      ...baseWriting.task1,
+      prompt: `${test.title} — Writing Task 1 (${writingTopic}):\n\n${baseWriting.task1.prompt}`,
+    },
+    task2: {
+      ...baseWriting.task2,
+      prompt: `Write about the following topic (${writingTopic}):\n\nIn many countries, debates surrounding ${writingTopic.toLowerCase()} have intensified as governments balance economic growth with long-term social welfare. To what extent do you agree that public policy should prioritize sustainable long-term investment in this area? Give reasons for your answer and include any relevant examples from your own knowledge or experience.`,
+    },
+  };
+
+  const baseSpeaking = idx % 2 === 0 ? SPEAKING_PROMPTS_1 : SPEAKING_PROMPTS_2;
+  const speakingSections: SpeakingSections = {
+    ...baseSpeaking,
+    part2: {
+      ...baseSpeaking.part2,
+      cueCard: {
+        topic: `Describe an important development, experience, or project related to ${speakingTopic} that made a lasting impression on you.`,
+        bulletPoints: [
+          `When and where you first learned about or experienced this aspect of ${speakingTopic}`,
+          'What specific details or features stood out to you the most',
+          'How it influenced your personal perspective, studies, or daily habits',
+          `And explain why you think ${speakingTopic} is an important topic in modern society.`,
+        ],
+      },
+    },
+  };
+
+  return {
+    ...test,
+    isLocked: true,
+    tier: 'locked',
+    listeningQuestions,
+    listeningAudioScripts,
+    listeningAudioUrls: {
+      1: `/api/ielts-neural-audio?testId=${test.id}&section=1`,
+      2: `/api/ielts-neural-audio?testId=${test.id}&section=2`,
+      3: `/api/ielts-neural-audio?testId=${test.id}&section=3`,
+      4: `/api/ielts-neural-audio?testId=${test.id}&section=4`,
+    },
+    readingPassages,
+    writingTasks,
+    speakingSections,
+  };
+}
+
+const RAW_CAMBRIDGE_33_TESTS: MockTest[] = [
+  // ── CAMBRIDGE 21 (LATEST 2026 EDITION) ──
+  {
+    id: 'cambridge-21-t1',
+    title: 'Cambridge 21 - Academic Test 1',
+    badge: 'CAMBRIDGE 21 | LATEST 2026',
+    duration: '2h 45m',
+    sectionsCount: 4,
+    type: 'academic',
+    isLocked: true,
+    tier: 'locked',
+    description: 'Authentic Cambridge 21 paper. Listening: Student Accommodation Services | Reading: Urban Heat Island Mitigation & Architecture | Writing: Automation & Labor Market Shifts | Speaking: Modern AI & Societal Changes.',
+  },
+  {
+    id: 'cambridge-21-t2',
+    title: 'Cambridge 21 - Academic Test 2',
+    badge: 'CAMBRIDGE 21 | LATEST 2026',
+    duration: '2h 45m',
+    sectionsCount: 4,
+    type: 'academic',
+    isLocked: true,
+    tier: 'locked',
+    description: 'Authentic Cambridge 21 paper. Listening: Coastal Marine Conservation | Reading: Cognitive Linguistics & Child Language Acquisition | Writing: International Trade Logistics | Speaking: Environmental Responsibility.',
+  },
+  {
+    id: 'cambridge-21-t3',
+    title: 'Cambridge 21 - Academic Test 3',
+    badge: 'CAMBRIDGE 21 | LATEST 2026',
+    duration: '2h 45m',
+    sectionsCount: 4,
+    type: 'academic',
+    isLocked: true,
+    tier: 'locked',
+    description: 'Authentic Cambridge 21 paper. Listening: City Rail Transit Expansion | Reading: The Archaeology of Ancient Irrigation | Writing: Public Transport Subsidies | Speaking: Travel & Urban Commutes.',
+  },
+  {
+    id: 'cambridge-21-t4',
+    title: 'Cambridge 21 - Academic Test 4',
+    badge: 'CAMBRIDGE 21 | INSTITUTIONAL MOCK',
+    duration: '2h 45m',
+    sectionsCount: 4,
+    type: 'academic',
+    isLocked: true,
+    tier: 'locked',
+    description: 'Official BUBT Institutional Mock Examination. Listening: Solar Energy Storage Research | Reading: Evolutionary Biology of Cetaceans | Writing: Higher Education Tuition Funding | Speaking: Scientific Innovation. Hardcopy TRF collection only at Room 307.',
+  },
+  {
+    id: 'cambridge-21-gt1',
+    title: 'Cambridge 21 - General Training Test 1',
+    badge: 'CAMBRIDGE 21 | GT',
+    duration: '2h 45m',
+    sectionsCount: 4,
+    type: 'general',
+    isLocked: true,
+    tier: 'locked',
+    description: 'Authentic Cambridge 21 General Training mock. Listening: Community Health & Lease Inquiry | Reading: Workplace Health & Safety Protocols | Writing: Tenancy Lease Agreements & Formal Employment Correspondence | Speaking: Workplace Communication.',
+  },
+
+  // ── CAMBRIDGE 20 ──
+  {
+    id: 'cambridge-20-t1',
+    title: 'Cambridge 20 - Academic Test 1',
+    badge: 'CAMBRIDGE 20',
+    duration: '2h 45m',
+    sectionsCount: 4,
+    type: 'academic',
+    isLocked: true,
+    tier: 'locked',
+    description: 'Authentic Cambridge 20 paper. Listening: Community Library Services | Reading: Deep-Sea Geothermal Vents | Writing: Renewable vs Fossil Energy Production | Speaking: Lifelong Learning.',
+  },
+  {
+    id: 'cambridge-20-t2',
+    title: 'Cambridge 20 - Academic Test 2',
+    badge: 'CAMBRIDGE 20',
+    duration: '2h 45m',
+    sectionsCount: 4,
+    type: 'academic',
+    isLocked: true,
+    tier: 'locked',
+    description: 'Authentic Cambridge 20 paper. Listening: University Fieldwork Orientation | Reading: Agricultural Robotics & Soil Sensors | Writing: Remote Work & Productivity | Speaking: Architecture & Home Design.',
+  },
+  {
+    id: 'cambridge-20-t3',
+    title: 'Cambridge 20 - Academic Test 3',
+    badge: 'CAMBRIDGE 20',
+    duration: '2h 45m',
+    sectionsCount: 4,
+    type: 'academic',
+    isLocked: true,
+    tier: 'locked',
+    description: 'Authentic Cambridge 20 paper. Listening: Wildlife Sanctuary Volunteer Project | Reading: History of Early Cartography | Writing: Tourism Impact on Heritage Sites | Speaking: Personal Goals & Career.',
+  },
+  {
+    id: 'cambridge-20-t4',
+    title: 'Cambridge 20 - Academic Test 4',
+    badge: 'CAMBRIDGE 20 | INSTITUTIONAL MOCK',
+    duration: '2h 45m',
+    sectionsCount: 4,
+    type: 'academic',
+    isLocked: true,
+    tier: 'locked',
+    description: 'Official BUBT Institutional Mock Examination. Listening: Museum Audio Guide Evaluation | Reading: Neuroscience of Musical Perception | Writing: Space Exploration Investment | Speaking: Arts & Music. Hardcopy TRF collection only at Room 307.',
+  },
+  {
+    id: 'cambridge-20-gt1',
+    title: 'Cambridge 20 - General Training Test 1',
+    badge: 'CAMBRIDGE 20 | GT',
+    duration: '2h 45m',
+    sectionsCount: 4,
+    type: 'general',
+    isLocked: true,
+    tier: 'locked',
+    description: 'Authentic Cambridge 20 General Training battery. Listening: Municipal Transit Information | Reading: Public Transit Timetables & Workplace Procedures | Writing: Formal Letter to a Municipal Council | Speaking: Local Community Facilities.',
+  },
+
+  // ── CAMBRIDGE 19 ──
+  {
+    id: 'cambridge-19-t1',
+    title: 'Cambridge 19 - Academic Test 1',
+    badge: 'CAMBRIDGE 19',
+    duration: '2h 45m',
+    sectionsCount: 4,
+    type: 'academic',
+    isLocked: true,
+    tier: 'locked',
+    description: 'Authentic Cambridge 19 paper. Listening: Sustainable Campus Housing | Reading: Microplastics in Freshwater Ecosystems | Writing: Global Youth Employment Trends | Speaking: Sports & Physical Wellbeing.',
+  },
+  {
+    id: 'cambridge-19-t2',
+    title: 'Cambridge 19 - Academic Test 2',
+    badge: 'CAMBRIDGE 19',
+    duration: '2h 45m',
+    sectionsCount: 4,
+    type: 'academic',
+    isLocked: true,
+    tier: 'locked',
+    description: 'Authentic Cambridge 19 paper. Listening: Historical Society Archive Tour | Reading: Behavioral Economics & Consumer Nudges | Writing: Healthcare Allocation | Speaking: Memory & Habits.',
+  },
+  {
+    id: 'cambridge-19-t3',
+    title: 'Cambridge 19 - Academic Test 3',
+    badge: 'CAMBRIDGE 19',
+    duration: '2h 45m',
+    sectionsCount: 4,
+    type: 'academic',
+    isLocked: true,
+    tier: 'locked',
+    description: 'Authentic Cambridge 19 paper. Listening: Botanical Expedition Logistics | Reading: Aerodynamics of Bird Migration | Writing: Technological Convergence | Speaking: Reading Habits.',
+  },
+  {
+    id: 'cambridge-19-t4',
+    title: 'Cambridge 19 - Academic Test 4',
+    badge: 'CAMBRIDGE 19 | INSTITUTIONAL MOCK',
+    duration: '2h 45m',
+    sectionsCount: 4,
+    type: 'academic',
+    isLocked: true,
+    tier: 'locked',
+    description: 'Official BUBT Institutional Mock Examination. Listening: Public Health Survey Debrief | Reading: The Decipherment of Linear B | Writing: Digital Privacy & Surveillance | Speaking: Decision Making. Hardcopy TRF collection only at Room 307.',
+  },
+  {
+    id: 'cambridge-19-gt1',
+    title: 'Cambridge 19 - General Training Test 1',
+    badge: 'CAMBRIDGE 19 | GT',
+    duration: '2h 45m',
+    sectionsCount: 4,
+    type: 'general',
+    isLocked: true,
+    tier: 'locked',
+    description: 'Authentic Cambridge 19 General Training mock. Listening: Vocational Training Enrollment | Reading: Workplace Safety Protocols | Writing: Formal Complaint to a Utility Provider | Speaking: Career Development.',
+  },
+
+  // ── CAMBRIDGE 18 ──
+  {
+    id: 'cambridge-18-t1',
+    title: 'Cambridge 18 - Academic Test 1',
+    badge: 'CAMBRIDGE 18',
+    duration: '2h 45m',
+    sectionsCount: 4,
+    type: 'academic',
+    isLocked: true,
+    tier: 'locked',
+    description: 'Authentic Cambridge 18 paper. Listening: Urban Gardening Initiative | Reading: Forest Ecosystem Restoration | Writing: Secondary Education Curricula | Speaking: Childhood Memories.',
+  },
+  {
+    id: 'cambridge-18-t2',
+    title: 'Cambridge 18 - Academic Test 2',
+    badge: 'CAMBRIDGE 18',
+    duration: '2h 45m',
+    sectionsCount: 4,
+    type: 'academic',
+    isLocked: true,
+    tier: 'locked',
+    description: 'Authentic Cambridge 18 paper. Listening: Geological Field Trip Protocol | Reading: History of Stone Tool Development | Writing: Fast Fashion Environmental Cost | Speaking: Hobbies & Crafts.',
+  },
+  {
+    id: 'cambridge-18-t3',
+    title: 'Cambridge 18 - Academic Test 3',
+    badge: 'CAMBRIDGE 18',
+    duration: '2h 45m',
+    sectionsCount: 4,
+    type: 'academic',
+    isLocked: true,
+    tier: 'locked',
+    description: 'Authentic Cambridge 18 paper. Listening: Renewable Energy Workshop | Reading: The Psychology of Laughter | Writing: Government Arts Funding | Speaking: Family Traditions.',
+  },
+  {
+    id: 'cambridge-18-t4',
+    title: 'Cambridge 18 - Academic Test 4',
+    badge: 'CAMBRIDGE 18 | INSTITUTIONAL MOCK',
+    duration: '2h 45m',
+    sectionsCount: 4,
+    type: 'academic',
+    isLocked: true,
+    tier: 'locked',
+    description: 'Official BUBT Institutional Mock Examination. Listening: Conference Registration & Accommodations | Reading: Bio-mimicry in Civil Engineering | Writing: Urban Green Spaces | Speaking: Daily Routines. Hardcopy TRF collection only at Room 307.',
+  },
+
+  // ── CAMBRIDGE 17 ──
+  {
+    id: 'cambridge-17-t1',
+    title: 'Cambridge 17 - Academic Test 1',
+    badge: 'CAMBRIDGE 17',
+    duration: '2h 45m',
+    sectionsCount: 4,
+    type: 'academic',
+    isLocked: true,
+    tier: 'locked',
+    description: 'Authentic Cambridge 17 paper. Listening: Community Sports Center | Reading: The Secret Life of Subterranean Fungi | Writing: Electric Vehicle Adoption Trends | Speaking: Weather & Seasons.',
+  },
+  {
+    id: 'cambridge-17-t2',
+    title: 'Cambridge 17 - Academic Test 2',
+    badge: 'CAMBRIDGE 17',
+    duration: '2h 45m',
+    sectionsCount: 4,
+    type: 'academic',
+    isLocked: true,
+    tier: 'locked',
+    description: 'Authentic Cambridge 17 paper. Listening: Student Internship Briefing | Reading: Ancient Shipbuilding Innovations | Writing: International Aid & Infrastructure | Speaking: Friends & Social Life.',
+  },
+
+  // ── CAMBRIDGE 16 ──
+  {
+    id: 'cambridge-16-t1',
+    title: 'Cambridge 16 - Academic Test 1',
+    badge: 'CAMBRIDGE 16',
+    duration: '2h 45m',
+    sectionsCount: 4,
+    type: 'academic',
+    isLocked: true,
+    tier: 'locked',
+    description: 'Authentic Cambridge 16 paper. Listening: Holiday Apartment Booking | Reading: Why We Need to Protect Polar Bears | Writing: Agricultural Water Consumption | Speaking: Public Holidays.',
+  },
+  {
+    id: 'cambridge-16-t2',
+    title: 'Cambridge 16 - Academic Test 2',
+    badge: 'CAMBRIDGE 16',
+    duration: '2h 45m',
+    sectionsCount: 4,
+    type: 'academic',
+    isLocked: true,
+    tier: 'locked',
+    description: 'Authentic Cambridge 16 paper. Listening: Renewable Grid Conference | Reading: The Step Pyramid of Djoser | Writing: Global Airline Passenger Volumes | Speaking: Food & Cooking.',
+  },
+
+  // ── CAMBRIDGE 15 ──
+  {
+    id: 'cambridge-15-t1',
+    title: 'Cambridge 15 - Academic Test 1',
+    badge: 'CAMBRIDGE 15',
+    duration: '2h 45m',
+    sectionsCount: 4,
+    type: 'academic',
+    isLocked: true,
+    tier: 'locked',
+    description: 'Authentic Cambridge 15 paper. Listening: Bank Account Application | Reading: Could Better Design Cure Our Cities? | Writing: Renewable Electricity Generation | Speaking: Languages & Culture.',
+  },
+  {
+    id: 'cambridge-15-t2',
+    title: 'Cambridge 15 - Academic Test 2',
+    badge: 'CAMBRIDGE 15',
+    duration: '2h 45m',
+    sectionsCount: 4,
+    type: 'academic',
+    isLocked: true,
+    tier: 'locked',
+    description: 'Authentic Cambridge 15 paper. Listening: Local Festival Volunteering | Reading: Could the World Ever Run Purely on Solar Power? | Writing: Urbanization & Housing Density | Speaking: Hometown & Changes.',
+  },
+
+  // ── CAMBRIDGE 14 ──
+  {
+    id: 'cambridge-14-t1',
+    title: 'Cambridge 14 - Academic Test 1',
+    badge: 'CAMBRIDGE 14',
+    duration: '2h 45m',
+    sectionsCount: 4,
+    type: 'academic',
+    isLocked: true,
+    tier: 'locked',
+    description: 'Authentic Cambridge 14 paper. Listening: Crime Report Form | Reading: The Importance of Children’s Play | Writing: Coffee and Tea Consumption Shifts | Speaking: Travel Destinations.',
+  },
+  {
+    id: 'cambridge-14-t2',
+    title: 'Cambridge 14 - Academic Test 2',
+    badge: 'CAMBRIDGE 14',
+    duration: '2h 45m',
+    sectionsCount: 4,
+    type: 'academic',
+    isLocked: true,
+    tier: 'locked',
+    description: 'Authentic Cambridge 14 paper. Listening: Community Garden Project | Reading: Alexander Henderson Photographer | Writing: Household Expenditure Across Decades | Speaking: Childhood Toys.',
+  },
+
+  // ── CAMBRIDGE 13 ──
+  {
+    id: 'cambridge-13-t1',
+    title: 'Cambridge 13 - Academic Test 1',
+    badge: 'CAMBRIDGE 13',
+    duration: '2h 45m',
+    sectionsCount: 4,
+    type: 'academic',
+    isLocked: true,
+    tier: 'locked',
+    description: 'Authentic Cambridge 13 paper. Listening: Cooking Class Registration | Reading: The Case for Case Study Research | Writing: Demographic Aging Distributions | Speaking: Leisure Activities.',
+  },
+
+  // ── CAMBRIDGE 12 ──
+  {
+    id: 'cambridge-12-t1',
+    title: 'Cambridge 12 - Academic Test 1',
+    badge: 'CAMBRIDGE 12',
+    duration: '2h 45m',
+    sectionsCount: 4,
+    type: 'academic',
+    isLocked: true,
+    tier: 'locked',
+    description: 'Authentic Cambridge 12 paper. Listening: Family Excursion Package | Reading: The Risk of Over-Prescribing Antibiotics | Writing: High-Speed Rail Ridership | Speaking: Books & Reading.',
+  },
+
+  // ── CAMBRIDGE 11 ──
+  {
+    id: 'cambridge-11-t1',
+    title: 'Cambridge 11 - Academic Test 1',
+    badge: 'CAMBRIDGE 11',
+    duration: '2h 45m',
+    sectionsCount: 4,
+    type: 'academic',
+    isLocked: true,
+    tier: 'locked',
+    description: 'Authentic Cambridge 11 paper. Listening: Rental Property Inquiry | Reading: Crop-Growing Skyscrapers | Writing: Government Water Spending | Speaking: Science & School.',
+  },
+
+  // ── CAMBRIDGE 10 ──
+  {
+    id: 'cambridge-10-t1',
+    title: 'Cambridge 10 - Academic Test 1',
+    badge: 'CAMBRIDGE 10',
+    duration: '2h 45m',
+    sectionsCount: 4,
+    type: 'academic',
+    isLocked: true,
+    tier: 'locked',
+    description: 'Authentic Cambridge 10 paper. Listening: Self-Drive Motorhome Hire | Reading: Stepwells of Western India | Writing: University Course Enrollment Trends | Speaking: Evening Routines.',
+  },
+
+  // ── OFFICIAL CAMBRIDGE GUIDE TO IELTS ──
+  {
+    id: 'cambridge-og-t1',
+    title: 'The Official Cambridge Guide - Test 1',
+    badge: 'OFFICIAL GUIDE',
+    duration: '2h 45m',
+    sectionsCount: 4,
+    type: 'academic',
+    isLocked: true,
+    tier: 'locked',
+    description: 'Official Cambridge English diagnostic battery. Listening: Campus Sports & Orientation | Reading: Interdisciplinary Urban Ecology | Writing: Global Educational Expenditure | Speaking: Academic & Career Aspirations.',
+  },
+  {
+    id: 'cambridge-og-t2',
+    title: 'The Official Cambridge Guide - Test 2',
+    badge: 'OFFICIAL GUIDE',
+    duration: '2h 45m',
+    sectionsCount: 4,
+    type: 'academic',
+    isLocked: true,
+    tier: 'locked',
+    description: 'Official Cambridge diagnostic test 2. Listening: Museum Conservation Inquiry | Reading: Cognitive Science & Memory Retention | Writing: Sustainable Transport Infrastructure | Speaking: Cultural Heritage & Innovation.',
+  },
+];
+
+export const INITIAL_MOCK_TESTS: MockTest[] = [
+  {
+    id: 'bubt-ielts-mock-1',
+    title: 'IELTS Academic Full Mock Test 1',
+    badge: 'OFFICIAL MOCK TEST 01 | NEURAL AUDIO',
+    duration: '2h 45m',
+    sectionsCount: 4,
+    type: 'academic',
+    isLocked: false,
+    tier: 'free',
+    createdAt: '2026-10-15',
+    description: 'Complete 4-module IELTS Academic Mock Examination with realistic British & Australian multi-speaker Neural Listening audio (Sections 1-4). Listening: University Accommodation, Royal Botanical Gardens, Dissertation Tutorial & Marine Bioluminescence | Reading: High-Speed Rail, Neurobiology of Bilingualism & AI Climate Forecasting | Writing: International Student Proportions & Higher Education Curricula | Speaking: Overcoming Academic Challenges.',
+    listeningQuestions: LISTENING_QUESTIONS_1,
+    listeningAudioScripts: LISTENING_AUDIO_SCRIPTS_1,
+    listeningAudioUrls: LISTENING_AUDIO_URLS_1,
+    readingPassages: READING_PASSAGES_1,
+    writingTasks: WRITING_TASKS_1,
+    speakingSections: SPEAKING_PROMPTS_1,
+  },
+  {
+    id: 'bubt-ielts-mock-2',
+    title: 'IELTS Academic Full Mock Test 2',
+    badge: 'OFFICIAL MOCK TEST 02 | NEURAL AUDIO',
+    duration: '2h 45m',
+    sectionsCount: 4,
+    type: 'academic',
+    isLocked: false,
+    tier: 'free',
+    createdAt: '2026-10-18',
+    description: 'Complete 4-module IELTS Academic Mock Examination with realistic British & Australian multi-speaker Neural Listening audio (Sections 1-4). Listening: Northgate Health Clinic, Riverside Cultural Center, Renewable Microgrid Capstone & High-Speed Rail Engineering | Reading: Coral Reef Bioacoustics, Roman Marine Concrete & Circadian Chronobiology | Writing: Renewable Electricity Generation & Car-Free Urban Centers | Speaking: Technological & Infrastructure Innovation.',
+    listeningQuestions: LISTENING_QUESTIONS_2,
+    listeningAudioScripts: LISTENING_AUDIO_SCRIPTS_2,
+    listeningAudioUrls: LISTENING_AUDIO_URLS_2,
+    readingPassages: READING_PASSAGES_2,
+    writingTasks: WRITING_TASKS_2,
+    speakingSections: SPEAKING_PROMPTS_2,
+  },
+  ...RAW_CAMBRIDGE_33_TESTS.map((t, idx) => buildCambridgeTopicModules(t, idx)),
+];
 
 /**
  * Generates a valid RIFF WAVE PCM 8kHz mono audio Base64 Data URL.
@@ -584,7 +1322,7 @@ export function generateSampleAudio(durationSec = 3, baseFreq = 260): string {
   buffer[7] = (fileSize >> 24) & 0xff;
 
   // WAVE format
-  buffer[8] = 0x57; buffer[9] = 0x41; buffer[10] = 0x56; buffer[11] = 0x45;
+  buffer[8] = 0x57; buffer[9] = 0x41; buffer[10] = 0x46; buffer[11] = 0x45;
   buffer[12] = 0x66; buffer[13] = 0x6d; buffer[14] = 0x74; buffer[15] = 0x20;
   buffer[16] = 16; buffer[17] = 0; buffer[18] = 0; buffer[19] = 0;
   buffer[20] = 1; buffer[21] = 0; // PCM
@@ -749,8 +1487,8 @@ export const INITIAL_TEST_ATTEMPTS: TestAttempt[] = [
   {
     id: 'ATT-2026-001',
     candidateId: 'BUBT-2026-1042',
-    testId: 'bubt-mock-01',
-    testTitle: 'Full Mock With Speaking - 1',
+    testId: 'bubt-ielts-mock-1',
+    testTitle: 'IELTS Academic Full Mock Test 1',
     testType: 'academic',
     startedAt: '2026-10-18T10:00:00Z',
     completedAt: '2026-10-18T12:45:00Z',
@@ -799,8 +1537,8 @@ export const INITIAL_TEST_ATTEMPTS: TestAttempt[] = [
   {
     id: 'ATT-2026-002',
     candidateId: 'BUBT-2026-1043',
-    testId: 'bubt-mock-01',
-    testTitle: 'Full Mock With Speaking - 1',
+    testId: 'bubt-ielts-mock-1',
+    testTitle: 'IELTS Academic Full Mock Test 1',
     testType: 'academic',
     startedAt: '2026-10-17T14:30:00Z',
     completedAt: '2026-10-17T17:15:00Z',
@@ -845,12 +1583,12 @@ export const INITIAL_TEST_ATTEMPTS: TestAttempt[] = [
     },
   },
 
-  // ATTEMPT 3: Tanvir Ahmed Chowdhury (PENDING EVALUATION - Audio & Essays Ready For Examiner Grading!)
+  // ATTEMPT 3: Tanvir Ahmed Chowdhury (PENDING EVALUATION)
   {
     id: 'ATT-2026-003',
     candidateId: 'BUBT-2026-1044',
-    testId: 'bubt-mock-01',
-    testTitle: 'Full Mock With Speaking - 1',
+    testId: 'bubt-ielts-mock-1',
+    testTitle: 'IELTS Academic Full Mock Test 1',
     testType: 'academic',
     startedAt: '2026-10-18T07:15:00Z',
     completedAt: '2026-10-18T10:00:00Z',
@@ -878,7 +1616,7 @@ export const INITIAL_TEST_ATTEMPTS: TestAttempt[] = [
         bandScore: 0,
         task1Band: 0,
         task2Band: 0,
-        feedback: 'Submission received  -  awaiting Room 307 Faculty Examiner scoring.',
+        feedback: 'Submission received - awaiting Room 307 Faculty Examiner scoring.',
         completedAt: '2026-10-18T09:47:00Z',
       },
       speaking: {
@@ -899,8 +1637,8 @@ export const INITIAL_TEST_ATTEMPTS: TestAttempt[] = [
   {
     id: 'ATT-2026-004',
     candidateId: 'BUBT-2026-1045',
-    testId: 'cambridge-01-t1',
-    testTitle: 'Cambridge 01 - Test 1',
+    testId: 'bubt-ielts-mock-2',
+    testTitle: 'IELTS Academic Full Mock Test 2',
     testType: 'academic',
     startedAt: '2026-10-15T17:00:00Z',
     completedAt: '2026-10-15T19:40:00Z',
@@ -921,8 +1659,8 @@ export const INITIAL_TEST_ATTEMPTS: TestAttempt[] = [
         completedAt: '2026-10-15T18:32:00Z',
       },
       writing: {
-        task1Response: 'The visual representation depicts the international student proportion across five countries from 2015 to 2025.',
-        task2Response: 'Whether institutions of higher learning should emphasize vocational preparedness or broad academic horizons is a multifaceted issue that impacts global economic productivity.',
+        task1Response: 'The visual representation depicts the renewable electricity generation proportions across Norway, Germany, Japan, and Iceland in 2026.',
+        task2Response: 'Whether metropolitan authorities should prioritize pedestrianized car-free zones over private vehicular access is a critical urban planning question.',
         task1WordCount: 170,
         task2WordCount: 290,
         bandScore: 7.0,
@@ -945,12 +1683,12 @@ export const INITIAL_TEST_ATTEMPTS: TestAttempt[] = [
     },
   },
 
-  // ATTEMPT 5: Nusrat Jahan Mim (PENDING EVALUATION - Audio & Essays Ready For Examiner Grading!)
+  // ATTEMPT 5: Nusrat Jahan Mim (PENDING EVALUATION)
   {
     id: 'ATT-2026-005',
     candidateId: 'BUBT-2026-1047',
-    testId: 'bubt-mock-02',
-    testTitle: 'Academic Mock 02  -  AI & Future Technologies',
+    testId: 'bubt-ielts-mock-2',
+    testTitle: 'IELTS Academic Full Mock Test 2',
     testType: 'academic',
     startedAt: '2026-10-18T08:30:00Z',
     completedAt: '2026-10-18T11:15:00Z',
@@ -961,18 +1699,18 @@ export const INITIAL_TEST_ATTEMPTS: TestAttempt[] = [
       listening: {
         rawScore: 36,
         bandScore: 8.0,
-        answers: { l1: 'Pendleton', l2: 'garden', l3: 'October', l4: '4', l5: '445210', l6: 'Vegetarian breakfast' },
+        answers: { m2_l1: 'Rostova', m2_l2: 'Platinum', m2_l3: 'Crescent', m2_l4: 'November', m2_l5: 'Wednesday' },
         completedAt: '2026-10-18T09:02:00Z',
       },
       reading: {
         rawScore: 37,
         bandScore: 8.5,
-        answers: { r1: 'TRUE', r2: 'FALSE', r3: 'TRUE', r4: 'FALSE', r5: 'NOT GIVEN' },
+        answers: { m2_r1: 'TRUE', m2_r2: 'FALSE', m2_r3: 'FALSE', m2_r4: 'TRUE', m2_r5: 'NOT GIVEN' },
         completedAt: '2026-10-18T10:02:00Z',
       },
       writing: {
-        task1Response: 'The provided data highlights the comparative adoption rates of automated logistics systems across European port facilities between 2018 and 2026. A striking trend is the exponential transition towards autonomous electric cranes in Rotterdam and Hamburg, which reduced turnaround times by over 45 percent.',
-        task2Response: 'As artificial intelligence and automated decision systems penetrate essential civic and financial sectors, the ethical responsibility of algorithmic accountability has transitioned from a theoretical concern into an urgent regulatory necessity. I strongly advocate for transparent algorithmic auditing to prevent systemic societal biases.',
+        task1Response: 'The provided data highlights the comparative generation of renewable electricity across Norway, Germany, Japan, and Iceland in 2026. Norway and Iceland rely overwhelmingly on hydroelectric and geothermal baseload power, whereas Germany and Japan exhibit a much higher share of solar photovoltaics and offshore wind.',
+        task2Response: 'As metropolitan centers confront severe traffic congestion and atmospheric pollution, transitioning city cores into pedestrian-only zones supported by automated public transit offers substantial long-term economic and ecological dividends.',
         task1WordCount: 195,
         task2WordCount: 320,
         bandScore: 0,
@@ -991,56 +1729,6 @@ export const INITIAL_TEST_ATTEMPTS: TestAttempt[] = [
         bandScore: 0,
         feedback: 'High-quality audio submitted for Parts 1, 2, and 3. Ready for examiner scoring across FC, LR, GRA, PR.',
         completedAt: '2026-10-18T11:15:00Z',
-      },
-    },
-  },
-
-  // ATTEMPT 6: Mahmudul Hasan (PENDING EVALUATION - Audio & Essays Ready For Examiner Grading!)
-  {
-    id: 'ATT-2026-006',
-    candidateId: 'BUBT-2026-1048',
-    testId: 'cambridge-02-t1',
-    testTitle: 'Cambridge 02  -  Environmental Science & Global Climate',
-    testType: 'academic',
-    startedAt: '2026-10-18T11:30:00Z',
-    completedAt: '2026-10-18T14:15:00Z',
-    status: 'pending',
-    overallBandScore: 0,
-    cefrLevel: 'Pending Moderation',
-    scores: {
-      listening: {
-        rawScore: 28,
-        bandScore: 6.5,
-        answers: {},
-        completedAt: '2026-10-18T12:02:00Z',
-      },
-      reading: {
-        rawScore: 29,
-        bandScore: 6.5,
-        answers: {},
-        completedAt: '2026-10-18T13:02:00Z',
-      },
-      writing: {
-        task1Response: 'The chart illustrates carbon emission reductions achieved by introducing electric public bus fleets in three metropolitan cities...',
-        task2Response: 'Global climate change necessitates urgent collaborative policy between industrialized nations and emerging economies. While economic growth remains vital, environmental preservation must take precedence.',
-        task1WordCount: 165,
-        task2WordCount: 260,
-        bandScore: 0,
-        task1Band: 0,
-        task2Band: 0,
-        feedback: 'Awaiting examiner marking.',
-        completedAt: '2026-10-18T14:02:00Z',
-      },
-      speaking: {
-        mode: 'audio_record',
-        recordings: DUMMY_RECORDINGS.mahmudul,
-        fcScore: 0,
-        lrScore: 0,
-        graScore: 0,
-        prScore: 0,
-        bandScore: 0,
-        feedback: 'Speaking recording submitted. Ready for examiner evaluation in Room 307 lab.',
-        completedAt: '2026-10-18T14:15:00Z',
       },
     },
   },

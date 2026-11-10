@@ -55,6 +55,7 @@ import {
   loadSampleDemoData,
   getMockTests,
   toggleMockTestLock,
+  setAllCambridgeTestsLockState,
   getVisitCount,
   getInstitutionalUnlockCode,
   setInstitutionalUnlockCode,
@@ -81,6 +82,7 @@ export default function AdminPage() {
   // Archive filtering & search
   const [archiveSearch, setArchiveSearch] = useState('');
   const [archiveFilter, setArchiveFilter] = useState<'all' | 'locked' | 'free'>('all');
+  const [builderEditTestId, setBuilderEditTestId] = useState<string | null>(null);
 
   // Institutional Mock Unlock Passcode Control
   const [unlockCode, setUnlockCode] = useState<string>('BUBT-2026');
@@ -112,6 +114,11 @@ export default function AdminPage() {
       }
     }
     loadData();
+    const handleSync = () => loadData();
+    if (typeof window !== 'undefined') {
+      window.addEventListener('bubt_ielts_synced', handleSync);
+      return () => window.removeEventListener('bubt_ielts_synced', handleSync);
+    }
   }, []);
 
   const loadData = () => {
@@ -809,9 +816,9 @@ export default function AdminPage() {
                         <Layers className="w-5 h-5" />
                       </div>
                       <div>
-                        <h3 className="font-bold text-slate-900 text-sm">Cambridge Mock Test Bank</h3>
+                        <h3 className="font-bold text-slate-900 text-sm">Official IELTS Mock Test Bank</h3>
                         <p className="text-[11px] text-slate-500">
-                          33 Authentic IELTS Exams (Cambridge 18 to 21)
+                          {mockTests.length} Complete 4-Module IELTS Mock Exams with Original Audio
                         </p>
                       </div>
                     </div>
@@ -1167,10 +1174,10 @@ export default function AdminPage() {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <h2 className="text-xl sm:text-2xl font-black text-[#0b2860] tracking-tight">
-                    Cambridge Official Test Archive
+                    Official IELTS Mock Test Bank &amp; Access Control
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-                    Catalog of 33 Authentic Cambridge Tests (Vols 18–21). 1-Click toggle between Open Practice and Locked Institutional Mock.
+                    Manage all {mockTests.length} Complete IELTS Mock Exams. Edit questions &amp; audio, or toggle between Open Practice and Locked Institutional Mock.
                   </p>
                 </div>
                 <button
@@ -1274,31 +1281,58 @@ export default function AdminPage() {
                   <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
                 </div>
 
-                <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl shrink-0">
+                <div className="flex items-center flex-wrap gap-2 shrink-0">
                   <button
-                    onClick={() => setArchiveFilter('all')}
-                    className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${
-                      archiveFilter === 'all' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-800'
-                    }`}
+                    onClick={() => {
+                      const updated = setAllCambridgeTestsLockState(true);
+                      setMockTests(updated);
+                      setCodeNotice('Locked all 33 Cambridge tests for Institutional Mock sessions.');
+                      setTimeout(() => setCodeNotice(null), 3500);
+                    }}
+                    className="px-3 py-1.5 text-xs font-bold rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 flex items-center gap-1.5 transition-all"
                   >
-                    All ({mockTests.length})
+                    <Lock className="w-3.5 h-3.5 text-amber-700" />
+                    <span>Lock All Cambridge</span>
                   </button>
                   <button
-                    onClick={() => setArchiveFilter('locked')}
-                    className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${
-                      archiveFilter === 'locked' ? 'bg-white text-amber-800 shadow-2xs' : 'text-slate-500 hover:text-slate-800'
-                    }`}
+                    onClick={() => {
+                      const updated = setAllCambridgeTestsLockState(false);
+                      setMockTests(updated);
+                      setCodeNotice('Unlocked all 33 Cambridge tests for Open Practice.');
+                      setTimeout(() => setCodeNotice(null), 3500);
+                    }}
+                    className="px-3 py-1.5 text-xs font-bold rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border border-emerald-300 flex items-center gap-1.5 transition-all"
                   >
-                    Locked Mocks ({lockedMockCount})
+                    <Unlock className="w-3.5 h-3.5 text-emerald-700" />
+                    <span>Unlock All Cambridge</span>
                   </button>
-                  <button
-                    onClick={() => setArchiveFilter('free')}
-                    className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${
-                      archiveFilter === 'free' ? 'bg-white text-emerald-800 shadow-2xs' : 'text-slate-500 hover:text-slate-800'
-                    }`}
-                  >
-                    Open Practice ({freeMockCount})
-                  </button>
+
+                  <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl shrink-0">
+                    <button
+                      onClick={() => setArchiveFilter('all')}
+                      className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${
+                        archiveFilter === 'all' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-800'
+                      }`}
+                    >
+                      All ({mockTests.length})
+                    </button>
+                    <button
+                      onClick={() => setArchiveFilter('locked')}
+                      className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${
+                        archiveFilter === 'locked' ? 'bg-white text-amber-800 shadow-2xs' : 'text-slate-500 hover:text-slate-800'
+                      }`}
+                    >
+                      Locked Mocks ({lockedMockCount})
+                    </button>
+                    <button
+                      onClick={() => setArchiveFilter('free')}
+                      className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${
+                        archiveFilter === 'free' ? 'bg-white text-emerald-800 shadow-2xs' : 'text-slate-500 hover:text-slate-800'
+                      }`}
+                    >
+                      Open Practice ({freeMockCount})
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -1351,14 +1385,17 @@ export default function AdminPage() {
                       </div>
 
                       {/* Bottom Toggle Bar */}
-                      <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-                        <div className="text-[10px] text-slate-400">
-                          {isLocked ? (
-                            <span className="text-amber-700 font-semibold">Results sealed for Room 307</span>
-                          ) : (
-                            <span className="text-emerald-700 font-semibold">Automated score on finish</span>
-                          )}
-                        </div>
+                      <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap">
+                        <button
+                          onClick={() => {
+                            setBuilderEditTestId(test.id);
+                            setAdminSection('builder');
+                          }}
+                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-[#0b2860] hover:bg-blue-900 text-white transition-all shadow-2xs"
+                        >
+                          <Edit3 className="w-3.5 h-3.5 text-amber-300" />
+                          <span>Edit Test &amp; Audio</span>
+                        </button>
 
                         <button
                           onClick={() => handleToggleLock(test.id)}
@@ -1771,7 +1808,10 @@ export default function AdminPage() {
               TAB 4: MOCK TEST QUESTION BUILDER
              ══════════════════════════════════════════════════════════════════════════ */}
           {adminSection === 'builder' && (
-            <MockTestBuilder onTestPublished={loadData} />
+            <MockTestBuilder
+              onTestPublished={loadData}
+              initialEditTestId={builderEditTestId}
+            />
           )}
 
           {/* ══════════════════════════════════════════════════════════════════════════

@@ -8,20 +8,23 @@ import {
   Play,
   Pause,
   RotateCcw,
-  CheckCircle2,
   ArrowRight,
   Clock,
-  Sparkles,
   FileText,
-  Sliders,
   BellRing,
+  Radio,
 } from 'lucide-react';
 import { QuestionItem } from '@/ielts-portal/types';
-import { LISTENING_QUESTIONS, LISTENING_AUDIO_SCRIPTS } from '@/ielts-portal/lib/mock-data';
+import {
+  LISTENING_QUESTIONS,
+  LISTENING_AUDIO_SCRIPTS,
+  LISTENING_AUDIO_URLS_1,
+} from '@/ielts-portal/lib/mock-data';
 
 interface ListeningSectionProps {
   questions?: QuestionItem[];
   audioScripts?: Record<number, string>;
+  audioUrls?: Record<number, string>;
   answers: Record<string, string>;
   onAnswerChange: (questionId: string, val: string) => void;
   onComplete: () => void;
@@ -30,24 +33,27 @@ interface ListeningSectionProps {
 export const ListeningSection: React.FC<ListeningSectionProps> = ({
   questions = LISTENING_QUESTIONS,
   audioScripts = LISTENING_AUDIO_SCRIPTS,
+  audioUrls = LISTENING_AUDIO_URLS_1,
   answers,
   onAnswerChange,
   onComplete,
 }) => {
   const [currentPart, setCurrentPart] = useState<number>(1);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
-  const [playbackTime, setPlaybackTime] = useState<number>(0);
+  const [currentTime, setCurrentTime] = useState<number>(0);
+  const [duration, setDuration] = useState<number>(0);
   const [volume, setVolume] = useState<number>(1);
   const [isMuted, setIsMuted] = useState<boolean>(false);
   const [playbackSpeed, setPlaybackSpeed] = useState<number>(1.0);
   const [showTranscript, setShowTranscript] = useState<boolean>(false);
   const [soundChecked, setSoundChecked] = useState<boolean>(false);
 
-  const totalDuration = 1800; // 30 minutes in seconds
+  const audioRef = useRef<HTMLAudioElement | null>(null);
   const synthRef = useRef<SpeechSynthesis | null>(null);
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
 
-  // Initialize SpeechSynthesis reference
+  const activeAudioUrl = audioUrls?.[currentPart] || LISTENING_AUDIO_URLS_1[currentPart] || '';
+
   useEffect(() => {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       synthRef.current = window.speechSynthesis;
@@ -56,14 +62,42 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
       if (synthRef.current) {
         synthRef.current.cancel();
       }
+      if (audioRef.current) {
+        audioRef.current.pause();
+      }
     };
   }, []);
+
+  // Sync volume & playbackRate to HTML5 <audio> element
+  useEffect(() => {
+    if (audioRef.current) {
+      audioRef.current.volume = isMuted ? 0 : volume;
+      audioRef.current.muted = isMuted;
+      audioRef.current.playbackRate = playbackSpeed;
+    }
+  }, [volume, isMuted, playbackSpeed]);
+
+  // Reset player state when switching section part or audio URL
+  useEffect(() => {
+    if (synthRef.current) {
+      synthRef.current.cancel();
+    }
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+      audioRef.current.load();
+    }
+    setIsPlaying(false);
+    setCurrentTime(0);
+  }, [currentPart, activeAudioUrl]);
 
   // Play examination chime tone via Web Audio API
   const playChime = () => {
     try {
       if (typeof window === 'undefined') return;
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       const ctx = new AudioCtx();
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
@@ -89,29 +123,11 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
   const handleSoundCheck = () => {
     playChime();
     setSoundChecked(true);
-
-    if (synthRef.current) {
-      synthRef.current.cancel();
-      const text = 'Audio check passed. BUBT TAFE IELTS Listening audio stream is loud and clear.';
-      const testUtterance = new SpeechSynthesisUtterance(text);
-      testUtterance.rate = 1.0;
-      testUtterance.volume = isMuted ? 0 : volume;
-
-      const voices = synthRef.current.getVoices();
-      const engVoice = voices.find((v) => v.lang.startsWith('en-GB') || v.lang.startsWith('en-US')) || voices[0];
-      if (engVoice) testUtterance.voice = engVoice;
-
-      synthRef.current.speak(testUtterance);
-    }
   };
 
-  // Start reading the active section audio script
-  const startSectionAudio = () => {
-    if (!synthRef.current) {
-      alert('Speech synthesis audio is not supported in this browser. Please use Google Chrome or Microsoft Edge.');
-      return;
-    }
-
+  // Fallback TTS if no audio file URL is configured for the section
+  const startFallbackTts = () => {
+    if (!synthRef.current) return;
     synthRef.current.cancel();
     playChime();
 
@@ -123,75 +139,80 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
     utterance.volume = isMuted ? 0 : volume;
 
     const voices = synthRef.current.getVoices();
-    const britishVoice = voices.find((v) => v.lang.includes('en-GB') || v.name.includes('British') || v.name.includes('UK'));
     const englishVoice = voices.find((v) => v.lang.startsWith('en-')) || voices[0];
-    utterance.voice = britishVoice || englishVoice || null;
+    utterance.voice = englishVoice || null;
 
-    utterance.onstart = () => {
-      setIsPlaying(true);
-    };
-
-    utterance.onend = () => {
-      setIsPlaying(false);
-    };
-
-    utterance.onerror = () => {
-      setIsPlaying(false);
-    };
+    utterance.onstart = () => setIsPlaying(true);
+    utterance.onend = () => setIsPlaying(false);
+    utterance.onerror = () => setIsPlaying(false);
 
     synthRef.current.speak(utterance);
     setIsPlaying(true);
   };
 
-  const handleTogglePlay = () => {
-    if (!synthRef.current) return;
+  const handleTogglePlay = async () => {
+    if (activeAudioUrl && audioRef.current) {
+      if (isPlaying) {
+        audioRef.current.pause();
+        setIsPlaying(false);
+      } else {
+        try {
+          audioRef.current.playbackRate = playbackSpeed;
+          audioRef.current.volume = isMuted ? 0 : volume;
+          await audioRef.current.play();
+          setIsPlaying(true);
+        } catch {
+          startFallbackTts();
+        }
+      }
+      return;
+    }
 
+    // Fallback TTS
+    if (!synthRef.current) return;
     if (isPlaying) {
       synthRef.current.pause();
       setIsPlaying(false);
+    } else if (synthRef.current.paused) {
+      synthRef.current.resume();
+      setIsPlaying(true);
     } else {
-      if (synthRef.current.paused) {
-        synthRef.current.resume();
+      startFallbackTts();
+    }
+  };
+
+  const handleRestartAudio = async () => {
+    if (activeAudioUrl && audioRef.current) {
+      audioRef.current.currentTime = 0;
+      setCurrentTime(0);
+      try {
+        audioRef.current.playbackRate = playbackSpeed;
+        await audioRef.current.play();
         setIsPlaying(true);
-      } else {
-        startSectionAudio();
+      } catch {
+        setIsPlaying(false);
       }
+      return;
+    }
+    startFallbackTts();
+  };
+
+  const handleSeek = (newSeconds: number) => {
+    setCurrentTime(newSeconds);
+    if (audioRef.current) {
+      audioRef.current.currentTime = newSeconds;
     }
   };
 
-  const handleRestartAudio = () => {
-    startSectionAudio();
-  };
-
-  // Switch part -> update audio
   const handlePartChange = (partNumber: number) => {
-    if (synthRef.current) {
-      synthRef.current.cancel();
-    }
-    setIsPlaying(false);
     setCurrentPart(partNumber);
   };
 
-  // Timer interval
-  useEffect(() => {
-    let interval: NodeJS.Timeout;
-    if (isPlaying) {
-      interval = setInterval(() => {
-        setPlaybackTime((prev) => {
-          if (prev >= totalDuration) {
-            setIsPlaying(false);
-            return totalDuration;
-          }
-          return prev + 1;
-        });
-      }, 1000);
-    }
-    return () => clearInterval(interval);
-  }, [isPlaying]);
-
   const formatTime = (secs: number) => {
-    const mins = Math.floor(secs / 60);
-    const s = secs % 60;
+    if (!Number.isFinite(secs) || secs < 0) return '00:00';
+    const totalSecs = Math.floor(secs);
+    const mins = Math.floor(totalSecs / 60);
+    const s = totalSecs % 60;
     return `${mins.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
   };
 
@@ -203,34 +224,53 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
     return q.questionNumber >= 31 && q.questionNumber <= 40;
   });
 
-  const totalAnswered = Object.keys(answers).filter((k) => k.startsWith('l') && answers[k]?.trim().length > 0).length;
+  const totalAnswered = questions.filter((q) => (answers[q.id] || '').trim().length > 0).length;
 
   return (
     <div className="space-y-6">
+      {/* Hidden native HTML5 Audio Element for original recorded audio playback */}
+      {activeAudioUrl && (
+        <audio
+          ref={audioRef}
+          src={activeAudioUrl}
+          preload="metadata"
+          onLoadedMetadata={(e) => {
+            const d = e.currentTarget.duration;
+            if (Number.isFinite(d)) setDuration(d);
+          }}
+          onTimeUpdate={(e) => {
+            setCurrentTime(e.currentTarget.currentTime);
+          }}
+          onPlay={() => setIsPlaying(true)}
+          onPause={() => setIsPlaying(false)}
+          onEnded={() => setIsPlaying(false)}
+        />
+      )}
+
       {/* Listening Audio Control Header Bar */}
       <div className="bg-gradient-to-r from-slate-950 via-[#0b2860] to-slate-900 text-white rounded-3xl p-5 sm:p-6 shadow-xl border border-slate-800 space-y-4">
         <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
           {/* Audio status & Info */}
           <div className="flex items-center gap-3">
-            <div className={`w-12 h-12 rounded-2xl flex items-center justify-center font-bold text-lg shadow-md transition-all ${
-              isPlaying ? 'bg-[#df5647] text-white animate-pulse' : 'bg-white/10 text-white'
-            }`}>
+            <div
+              className={`w-12 h-12 rounded-2xl flex items-center justify-center font-bold text-lg shadow-md transition-all ${
+                isPlaying ? 'bg-[#df5647] text-white animate-pulse' : 'bg-white/10 text-white'
+              }`}
+            >
               <Headphones className="w-6 h-6" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-xs font-black uppercase tracking-wider text-[#df5647] bg-red-950/80 px-2.5 py-0.5 rounded-full border border-red-800/60">
-                  {isPlaying ? 'Audio Actively Playing' : 'Audio Paused / Ready'}
+                  {isPlaying ? 'Original Audio Playing' : 'Original Audio Ready'}
                 </span>
-                {isPlaying && (
-                  <span className="flex items-center gap-1 text-[11px] text-emerald-400 font-bold">
-                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-                    Narrating Section {currentPart}
-                  </span>
-                )}
+                <span className="inline-flex items-center gap-1 text-[11px] text-sky-300 font-bold bg-sky-950/60 px-2.5 py-0.5 rounded-full border border-sky-800/50">
+                  <Radio className="w-3 h-3" />
+                  Master Recording • Section {currentPart}
+                </span>
               </div>
               <h2 className="text-base sm:text-lg font-black text-white mt-1">
-                BUBT TAFE Cambridge Listening Stream  -  Section {currentPart}
+                Official IELTS Listening Audio Stream — Section {currentPart} (Questions {currentPart * 10 - 9}–{currentPart * 10})
               </h2>
             </div>
           </div>
@@ -248,7 +288,7 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
               title="Test speaker or headphone output"
             >
               <BellRing className="w-3.5 h-3.5 text-amber-300" />
-              <span>{soundChecked ? 'Sound Verified ✓' : '🔊 Test Speaker'}</span>
+              <span>{soundChecked ? 'Sound Verified ✓' : 'Test Speaker'}</span>
             </button>
 
             <button
@@ -275,10 +315,29 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
 
             <div className="flex items-center gap-2 bg-black/40 px-3 py-2 rounded-xl text-xs font-mono text-slate-300 border border-white/10">
               <Clock className="w-3.5 h-3.5 text-slate-400" />
-              <span>{formatTime(playbackTime)}</span>
+              <span>{formatTime(currentTime)}</span>
               <span className="text-slate-600">/</span>
-              <span>{formatTime(totalDuration)}</span>
+              <span>{formatTime(duration || 160)}</span>
             </div>
+          </div>
+        </div>
+
+        {/* Interactive Audio Seek / Scrub Bar */}
+        <div className="space-y-1.5 pt-1">
+          <input
+            type="range"
+            min={0}
+            max={duration > 0 ? duration : 160}
+            step={0.5}
+            value={currentTime}
+            onChange={(e) => handleSeek(parseFloat(e.target.value))}
+            className="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-[#df5647]"
+            title="Seek through section audio"
+          />
+          <div className="flex items-center justify-between text-[11px] text-slate-400 font-mono">
+            <span>Elapsed: {formatTime(currentTime)}</span>
+            <span>Track: {activeAudioUrl || 'Synthesized Stream'}</span>
+            <span>Duration: {formatTime(duration || 160)}</span>
           </div>
         </div>
 
@@ -295,7 +354,7 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
                     isPlaying ? 'bg-[#df5647] animate-pulse' : 'bg-slate-700'
                   }`}
                   style={{
-                    height: isPlaying ? `${(h * (volume || 1)) / 100 * 20}px` : '4px',
+                    height: isPlaying ? `${((h * (volume || 1)) / 100) * 20}px` : '4px',
                   }}
                 />
               ))}
@@ -306,14 +365,11 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
           <div className="flex items-center gap-4 flex-wrap">
             {/* Speed Toggle */}
             <div className="flex items-center gap-1.5 bg-black/30 p-1 rounded-xl border border-white/10">
-              {[0.9, 1.0, 1.15].map((s) => (
+              {[0.75, 1.0, 1.25, 1.5].map((s) => (
                 <button
                   key={s}
                   type="button"
-                  onClick={() => {
-                    setPlaybackSpeed(s);
-                    if (isPlaying) startSectionAudio();
-                  }}
+                  onClick={() => setPlaybackSpeed(s)}
                   className={`px-2 py-0.5 rounded-lg text-[11px] font-bold transition-all ${
                     playbackSpeed === s ? 'bg-[#df5647] text-white shadow-xs' : 'text-slate-400 hover:text-white'
                   }`}
@@ -330,7 +386,11 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
                 onClick={() => setIsMuted(!isMuted)}
                 className="text-slate-300 hover:text-white"
               >
-                {isMuted || volume === 0 ? <VolumeX className="w-3.5 h-3.5 text-red-400" /> : <Volume2 className="w-3.5 h-3.5 text-slate-300" />}
+                {isMuted || volume === 0 ? (
+                  <VolumeX className="w-3.5 h-3.5 text-red-400" />
+                ) : (
+                  <Volume2 className="w-3.5 h-3.5 text-slate-300" />
+                )}
               </button>
               <input
                 type="range"
@@ -363,7 +423,7 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
           <div className="mt-3 p-4 rounded-2xl bg-black/60 border border-white/10 text-xs text-slate-200 space-y-2 animate-in fade-in duration-200">
             <div className="flex items-center justify-between font-bold text-amber-300 border-b border-white/10 pb-1.5">
               <span>Section {currentPart} Official Dialogue / Narration Script:</span>
-              <span className="text-[10px] text-slate-400">Authentic Cambridge IELTS Dialogue</span>
+              <span className="text-[10px] text-slate-400">Authentic IELTS Recording Transcript</span>
             </div>
             <p className="whitespace-pre-line leading-relaxed text-slate-300 font-serif text-[13px]">
               {audioScripts[currentPart] || LISTENING_AUDIO_SCRIPTS[currentPart]}
@@ -374,7 +434,7 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
 
       {/* Section Navigation Tabs & Progress */}
       <div className="flex items-center justify-between border-b border-slate-200 pb-3 flex-wrap gap-3">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           {[1, 2, 3, 4].map((part) => (
             <button
               key={part}
@@ -387,9 +447,11 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
               }`}
             >
               <span>Section {part}</span>
-              <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
-                currentPart === part ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
-              }`}>
+              <span
+                className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
+                  currentPart === part ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
+                }`}
+              >
                 Qs {part * 10 - 9}-{part * 10}
               </span>
             </button>
@@ -398,13 +460,14 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
 
         <div className="flex items-center gap-3">
           <div className="bg-emerald-50 text-emerald-800 border border-emerald-200 px-3 py-1.5 rounded-xl text-xs font-bold">
-            {totalAnswered}/40 Answered
+            {totalAnswered}/{questions.length || 40} Answered
           </div>
 
           <button
             type="button"
             onClick={() => {
               if (synthRef.current) synthRef.current.cancel();
+              if (audioRef.current) audioRef.current.pause();
               onComplete();
             }}
             className="flex items-center gap-2 px-5 py-2.5 bg-[#df5647] hover:bg-red-600 text-white text-xs font-bold rounded-xl shadow-md transition-all active:scale-95"
@@ -420,14 +483,14 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
         <div className="pb-4 border-b border-slate-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div>
             <h3 className="font-black text-slate-900 text-lg">
-              Section {currentPart}  -  Questions {currentPart * 10 - 9} to {currentPart * 10}
+              Section {currentPart} — Questions {currentPart * 10 - 9} to {currentPart * 10}
             </h3>
             <p className="text-xs text-slate-500 mt-1 font-medium">
-              Listen to the audio track above and write <strong>NO MORE THAN TWO WORDS AND/OR A NUMBER</strong> for each answer.
+              Listen to the original audio recording above and write <strong>NO MORE THAN TWO WORDS AND/OR A NUMBER</strong> for each answer.
             </p>
           </div>
           <span className="text-xs font-bold text-[#0b2860] bg-blue-50 border border-blue-200 px-3 py-1 rounded-full">
-            Cambridge 40-Q Battery
+            Official 40-Q Battery
           </span>
         </div>
 
@@ -446,9 +509,7 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
                   </span>
 
                   <div className="flex-1 space-y-3">
-                    <p className="text-xs sm:text-sm font-bold text-slate-900">
-                      {q.prompt}
-                    </p>
+                    <p className="text-xs sm:text-sm font-bold text-slate-900">{q.prompt}</p>
 
                     {q.type === 'multiple_choice' && q.options ? (
                       <div className="space-y-2 pt-1">

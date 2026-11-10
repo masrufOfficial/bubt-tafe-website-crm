@@ -48,7 +48,7 @@ export const IELTSNexaPortal: React.FC<IELTSNexaPortalProps> = ({
   const [mockTests, setMockTests] = useState<MockTest[]>(INITIAL_MOCK_TESTS);
   const [attempts, setAttempts] = useState<TestAttempt[]>([]);
   const [selectedSkillFilter, setSelectedSkillFilter] = useState<'all' | 'listening' | 'reading' | 'writing' | 'speaking'>('all');
-  const [selectedVolumeFilter, setSelectedVolumeFilter] = useState<'all' | 'c20-21' | 'c18-19' | 'c14-17' | 'c10-13' | 'og' | 'general'>('all');
+  const [selectedVolumeFilter, setSelectedVolumeFilter] = useState<'all' | 'free' | 'c20-21' | 'c18-19' | 'c14-17' | 'c10-13' | 'og' | 'general'>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
   const scrollToCatalog = () => {
@@ -96,8 +96,13 @@ export const IELTSNexaPortal: React.FC<IELTSNexaPortalProps> = ({
   const [isChecking, setIsChecking] = useState(false);
 
   useEffect(() => {
-    setMockTests(getMockTests());
-    setAttempts(getTestAttempts());
+    const syncState = () => {
+      setMockTests(getMockTests());
+      setAttempts(getTestAttempts());
+    };
+    syncState();
+    window.addEventListener('bubt_ielts_synced', syncState);
+    return () => window.removeEventListener('bubt_ielts_synced', syncState);
   }, []);
 
   // Time-based greeting in English
@@ -177,8 +182,11 @@ export const IELTSNexaPortal: React.FC<IELTSNexaPortalProps> = ({
   };
 
   const filteredTests = mockTests.filter((test) => {
-    // 1. Volume filter
-    if (selectedVolumeFilter === 'c20-21') {
+    // 1. Volume / Tier filter
+    const isLocked = Boolean(test.isLocked || test.tier === 'locked');
+    if (selectedVolumeFilter === 'free') {
+      if (isLocked) return false;
+    } else if (selectedVolumeFilter === 'c20-21') {
       if (!test.id.startsWith('cambridge-20') && !test.id.startsWith('cambridge-21')) return false;
     } else if (selectedVolumeFilter === 'c18-19') {
       if (!test.id.startsWith('cambridge-18') && !test.id.startsWith('cambridge-19')) return false;
@@ -1022,6 +1030,7 @@ export const IELTSNexaPortal: React.FC<IELTSNexaPortalProps> = ({
                   We have cataloged all {mockTests.length} authentic test batteries covering recent Cambridge exam sittings. Access modular practice, instant automated band scoring, and physical TRF certification.
                 </p>
                 <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2 pt-2 text-[11px] font-mono text-slate-300">
+                  <Link href="/ielts-portal/tests?volume=free" className="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 transition-colors">Open Practice Mocks</Link>
                   <Link href="/ielts-portal/tests?volume=c20-21" className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 transition-colors">Cambridge 20-21 (Latest)</Link>
                   <Link href="/ielts-portal/tests?volume=c18-19" className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 transition-colors">Cambridge 18-19</Link>
                   <Link href="/ielts-portal/tests?volume=c14-17" className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 transition-colors">Cambridge 14-17</Link>
@@ -1195,6 +1204,7 @@ export const IELTSNexaPortal: React.FC<IELTSNexaPortalProps> = ({
               <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs font-medium">
                 {[
                   { id: 'all', label: `All (${mockTests.length})` },
+                  { id: 'free', label: 'Open Practice' },
                   { id: 'c20-21', label: 'C20-21 (Latest)' },
                   { id: 'c18-19', label: 'C18-19' },
                   { id: 'c14-17', label: 'C14-17' },

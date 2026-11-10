@@ -143,6 +143,7 @@ export interface MockTest {
   // Full question bank for tests:
   listeningQuestions?: QuestionItem[];
   listeningAudioScripts?: Record<number, string>;
+  listeningAudioUrls?: Record<number, string>;
   readingPassages?: ReadingPassage[];
   writingTasks?: WritingTasks;
   speakingSections?: SpeakingSections;

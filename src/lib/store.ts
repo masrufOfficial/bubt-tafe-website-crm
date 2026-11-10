@@ -844,6 +844,9 @@ const INITIAL_LANDING_SETTINGS: LandingPageSettings = {
 };
 
 const STORAGE_KEY = "bubt_tafe_crm_data_v5";
+const CMS_SETTINGS_KEY = "bubt_tafe_cms_settings_v6";
+const COURSES_STORAGE_KEY = "bubt_tafe_courses_v6";
+const NOTICES_STORAGE_KEY = "bubt_tafe_notices_v6";
 
 interface StoredData {
   courses: Course[];
@@ -861,6 +864,20 @@ interface StoredData {
   certificates: Certificate[];
 }
 
+function normalizeNotices(rawNotices?: any[] | null): NoticeItem[] {
+  if (!Array.isArray(rawNotices) || rawNotices.length === 0) return INITIAL_NOTICES;
+  return rawNotices.map((n: any) => ({
+    id: String(n.id || generateUUID()),
+    title: n.title || "",
+    content: n.content || n.description || "",
+    date: n.date ? String(n.date).split("T")[0] : new Date().toISOString().split("T")[0],
+    category: (["ADMISSION", "EXAM", "GENERAL", "EVENT"].includes(n.category) ? n.category : "GENERAL") as any,
+    isActive: n.is_active !== undefined ? Boolean(n.is_active) : n.isActive !== false,
+    isPinned: n.is_pinned !== undefined ? Boolean(n.is_pinned) : Boolean(n.isPinned),
+    link: n.link || undefined,
+  }));
+}
+
 function mergeLandingSettings(stored?: Partial<LandingPageSettings> | null): LandingPageSettings {
   if (!stored) return INITIAL_LANDING_SETTINGS;
   const coverImage =
@@ -874,25 +891,25 @@ function mergeLandingSettings(stored?: Partial<LandingPageSettings> | null): Lan
     aboutTrainingCenter: {
       ...INITIAL_LANDING_SETTINGS.aboutTrainingCenter,
       ...(stored.aboutTrainingCenter || {}),
-      facilities: stored.aboutTrainingCenter?.facilities?.length
-        ? stored.aboutTrainingCenter.facilities
+      facilities: Array.isArray(stored.aboutTrainingCenter?.facilities) && stored.aboutTrainingCenter!.facilities.length > 0
+        ? stored.aboutTrainingCenter!.facilities
         : INITIAL_LANDING_SETTINGS.aboutTrainingCenter.facilities,
-      stats: stored.aboutTrainingCenter?.stats?.length
-        ? stored.aboutTrainingCenter.stats
+      stats: Array.isArray(stored.aboutTrainingCenter?.stats) && stored.aboutTrainingCenter!.stats.length > 0
+        ? stored.aboutTrainingCenter!.stats
         : INITIAL_LANDING_SETTINGS.aboutTrainingCenter.stats,
     },
     team: {
       ...INITIAL_LANDING_SETTINGS.team!,
       ...(stored.team || {}),
-      members: stored.team?.members?.length
-        ? stored.team.members
+      members: Array.isArray(stored.team?.members) && stored.team!.members.length > 0
+        ? stored.team!.members
         : INITIAL_LANDING_SETTINGS.team!.members,
     },
     showcase: {
       ...INITIAL_LANDING_SETTINGS.showcase!,
       ...(stored.showcase || {}),
-      slides: stored.showcase?.slides?.length
-        ? stored.showcase.slides
+      slides: Array.isArray(stored.showcase?.slides) && stored.showcase!.slides.length > 0
+        ? stored.showcase!.slides
         : INITIAL_LANDING_SETTINGS.showcase!.slides,
     },
   };
@@ -957,10 +974,11 @@ class CRMStore {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
+        const legacyDemoCodes = ["FSD-02", "UIUX-04", "GD-05", "TAFE-NEW-387"];
         const hasOutdatedCourses =
           !Array.isArray(parsed.courses) ||
-          parsed.courses.length < 13 ||
-          parsed.courses.some((c: any) => c.code && (c.code.startsWith("TAFE-") || c.code === "FSD-02" || c.code === "UIUX-04" || c.code === "GD-05" || c.code === "TAFE-NEW-387"));
+          parsed.courses.length === 0 ||
+          parsed.courses.some((c: any) => c.code && legacyDemoCodes.includes(c.code));
 
         const hasTestApplications = (parsed.applications || []).some((a: any) =>
           ["TAFE-2026-8812", "TAFE-2026-8813", "TAFE-2026-8814", "TAFE-2026-5802", "TAFE-2026-3356", "TAFE-2026-6557"].includes(a.applicationNo) ||
@@ -979,18 +997,11 @@ class CRMStore {
           applications: hasTestApplications ? [] : (parsed.applications || []),
           invoices: hasTestInvoices ? [] : (parsed.invoices || []),
           workLogs: parsed.workLogs?.length ? parsed.workLogs : INITIAL_WORK_LOGS,
-          currentLanguage: "EN",
+          currentLanguage: parsed.currentLanguage === "BN" ? "BN" : "EN",
           landingSettings: mergeLandingSettings(parsed.landingSettings),
-          notices:
-            parsed.notices?.length &&
-            !parsed.notices.some((n: any) => n.title?.includes("ভর্তি চলছে"))
-              ? parsed.notices
-              : INITIAL_NOTICES,
+          notices: normalizeNotices(parsed.notices),
           certificates: parsed.certificates?.length ? parsed.certificates : INITIAL_CERTIFICATES,
         };
-        if (hasOutdatedCourses || hasTestApplications || hasTestInvoices) {
-          this.save();
-        }
       } else {
         // Migration support from v4 or v3
         const oldRaw = localStorage.getItem("bubt_tafe_crm_data_v4") || localStorage.getItem("bubt_tafe_crm_data_v3");
@@ -1002,30 +1013,51 @@ class CRMStore {
             courses: INITIAL_COURSES,
             workLogs: parsedOld.workLogs?.length ? parsedOld.workLogs : INITIAL_WORK_LOGS,
             landingSettings: mergeLandingSettings(parsedOld.landingSettings),
-            notices: parsedOld.notices?.length ? parsedOld.notices : INITIAL_NOTICES,
+            notices: normalizeNotices(parsedOld.notices),
             certificates: parsedOld.certificates?.length ? parsedOld.certificates : INITIAL_CERTIFICATES,
           };
         }
-        this.save();
       }
 
-      // Guarantee official 13 courses are present and obsolete courses are removed
+      // Overlay dedicated CMS / Courses / Notices keys if available (prevents quota loss)
+      try {
+        const cmsRaw = localStorage.getItem(CMS_SETTINGS_KEY);
+        if (cmsRaw) {
+          this.data.landingSettings = mergeLandingSettings(JSON.parse(cmsRaw));
+        }
+        const coursesRaw = localStorage.getItem(COURSES_STORAGE_KEY);
+        if (coursesRaw) {
+          const parsedCourses = JSON.parse(coursesRaw);
+          if (Array.isArray(parsedCourses) && parsedCourses.length > 0) {
+            this.data.courses = parsedCourses;
+          }
+        }
+        const noticesRaw = localStorage.getItem(NOTICES_STORAGE_KEY);
+        if (noticesRaw) {
+          const parsedNotices = JSON.parse(noticesRaw);
+          if (Array.isArray(parsedNotices) && parsedNotices.length > 0) {
+            this.data.notices = normalizeNotices(parsedNotices);
+          }
+        }
+      } catch {
+        // ignore dedicated key parse errors
+      }
+
+      // Guarantee courses exist and obsolete demo courses are removed
       if (
         !this.data.courses ||
-        this.data.courses.length < 13 ||
-        this.data.courses.some((c: any) => c.code && (c.code.startsWith("TAFE-") || c.code === "FSD-02" || c.code === "UIUX-04" || c.code === "GD-05"))
+        this.data.courses.length === 0 ||
+        this.data.courses.some((c: any) => c.code && ["FSD-02", "UIUX-04", "GD-05", "TAFE-NEW-387"].includes(c.code))
       ) {
         this.data.courses = INITIAL_COURSES;
-        this.save();
       }
 
-      // User request: remove all test applications & invoices
+      // Remove legacy test applications & invoices
       if (this.data.applications && this.data.applications.some((a) =>
         ["TAFE-2026-8812", "TAFE-2026-8813", "TAFE-2026-8814", "TAFE-2026-5802", "TAFE-2026-3356", "TAFE-2026-6557"].includes(a.applicationNo) ||
         ["arpita", "SCK", "Masruf Rahman", "Tahmid Hasan Joy", "Farhana Yasmin", "Md. Samiul Karim"].includes(a.fullName)
       )) {
         this.data.applications = [];
-        this.save();
       }
 
       if (this.data.invoices && this.data.invoices.some((inv) =>
@@ -1033,41 +1065,33 @@ class CRMStore {
         ["arpita", "Masruf Rahman", "Tahmid Hasan Joy", "Farhana Yasmin", "Md. Samiul Karim"].includes(inv.studentName)
       )) {
         this.data.invoices = [];
-        this.save();
       }
 
       // Ensure admin user exists
       if (this.data.users) {
-        let addedUsers = false;
         for (const u of INITIAL_USERS) {
           const exists = this.data.users.some(
             (existing) => existing.id === u.id || existing.email.toLowerCase() === u.email.toLowerCase()
           );
           if (!exists) {
             this.data.users.push(u);
-            addedUsers = true;
           }
-        }
-        if (addedUsers) {
-          this.save();
         }
       }
 
-      // Ensure all 13 initial intern certificates are seeded into certificates list
+      // Ensure all initial certificates (332 student + 13 intern) are present in memory
       if (this.data.certificates) {
-        let addedAny = false;
+        const certMap = new Map<string, Certificate>();
+        for (const c of INITIAL_CERTIFICATES) {
+          certMap.set(c.certificateId.toUpperCase(), c);
+        }
         for (const ic of INITIAL_INTERN_CERTIFICATES) {
-          const exists = this.data.certificates.some(
-            (c) => c.certificateId.toUpperCase() === ic.certificateId.toUpperCase()
-          );
-          if (!exists) {
-            this.data.certificates.push(ic);
-            addedAny = true;
-          }
+          certMap.set(ic.certificateId.toUpperCase(), ic);
         }
-        if (addedAny) {
-          this.save();
+        for (const c of this.data.certificates) {
+          certMap.set(c.certificateId.toUpperCase(), c);
         }
+        this.data.certificates = Array.from(certMap.values());
       }
     } catch (e) {
       console.error("Error loading CRM state:", e);
@@ -1077,9 +1101,31 @@ class CRMStore {
   private save() {
     if (typeof window !== "undefined") {
       try {
+        localStorage.setItem(CMS_SETTINGS_KEY, JSON.stringify(this.data.landingSettings));
+      } catch {
+        // ignore quota on large images
+      }
+      try {
+        localStorage.setItem(COURSES_STORAGE_KEY, JSON.stringify(this.data.courses));
+        localStorage.setItem(NOTICES_STORAGE_KEY, JSON.stringify(this.data.notices));
+      } catch {
+        // ignore
+      }
+      try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(this.data));
-      } catch (e) {
-        console.error("Error saving CRM state:", e);
+      } catch {
+        // If STORAGE_KEY exceeds 5MB quota due to 345 static certificates + base64 images,
+        // only persist custom/modified certificates in localStorage while keeping all in memory
+        try {
+          const initialCertIds = new Set(INITIAL_CERTIFICATES.map((c) => c.certificateId.toUpperCase()));
+          const compactData = {
+            ...this.data,
+            certificates: this.data.certificates.filter((c) => !initialCertIds.has(c.certificateId.toUpperCase())),
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(compactData));
+        } catch (e2) {
+          console.warn("Storage quota reached, keeping state in memory & cloud:", e2);
+        }
       }
     }
     this.notify();
@@ -1252,23 +1298,27 @@ class CRMStore {
 
   setCoursesFromSync(courses: Course[]) {
     if (!courses || courses.length === 0) return;
+    const legacyDemoCodes = ["FSD-02", "UIUX-04", "GD-05", "TAFE-NEW-387"];
     const validCloudCourses = courses.filter(
-      (c) => c.code && !c.code.startsWith("TAFE-") && c.code !== "FSD-02" && c.code !== "UIUX-04" && c.code !== "GD-05" && c.code !== "TAFE-NEW-387"
+      (c) => c && c.code && !legacyDemoCodes.includes(c.code)
     );
     if (validCloudCourses.length === 0) return;
 
     const merged: Course[] = validCloudCourses.map((cc) => {
-      const local = INITIAL_COURSES.find((c) => c.code === cc.code) || this.data.courses.find((c) => c.code === cc.code);
+      const local =
+        this.data.courses.find((c) => c.code === cc.code || c.id === cc.id) ||
+        INITIAL_COURSES.find((c) => c.code === cc.code || c.id === cc.id);
       return {
         ...local,
         ...cc,
         description: cc.description || local?.description || "",
         syllabus: cc.syllabus && cc.syllabus.length > 0 ? cc.syllabus : (local?.syllabus || []),
         totalHours: cc.totalHours || local?.totalHours || "",
+        discountFee: cc.discountFee !== undefined ? Number(cc.discountFee) : (local?.discountFee ?? Number(cc.fees) * 0.9),
       };
     });
 
-    this.data.courses = merged.length >= 13 ? merged : INITIAL_COURSES;
+    this.data.courses = merged;
     this.save();
   }
 
@@ -1976,7 +2026,17 @@ class CRMStore {
     this.cloudSyncHandler?.("DELETE_WORK_LOG", { id });
   }
 
-  // Landing Page CMS Management
+  // Hydrate landing settings from Cloud/Broadcast without triggering a write-back loop
+  setLandingSettingsFromSync(settings: Partial<LandingPageSettings> | null) {
+    if (!settings) return;
+    this.data.landingSettings = mergeLandingSettings({
+      ...this.data.landingSettings,
+      ...settings,
+    });
+    this.save();
+  }
+
+  // Landing Page CMS Management (Admin explicit save)
   updateLandingSettings(settings: Partial<LandingPageSettings>) {
     this.data.landingSettings = {
       ...this.data.landingSettings,
@@ -2060,8 +2120,9 @@ class CRMStore {
     }
   }
 
-  setNoticesFromSync(notices: NoticeItem[]) {
-    this.data.notices = notices;
+  setNoticesFromSync(notices: any[]) {
+    if (!notices || notices.length === 0) return;
+    this.data.notices = normalizeNotices(notices);
     this.save();
   }
 
