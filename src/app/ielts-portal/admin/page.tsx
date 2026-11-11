@@ -159,19 +159,8 @@ export default function AdminPage() {
   };
 
   const loadData = () => {
-    let loadedCandidates = getCandidates();
-    let loadedAttempts = getTestAttempts();
-
-    // Auto seed if storage is empty and user has not explicitly wiped it
-    if (
-      loadedCandidates.length === 0 &&
-      typeof window !== 'undefined' &&
-      sessionStorage.getItem('bubt_db_explicitly_cleared') !== 'true'
-    ) {
-      loadSampleDemoData();
-      loadedCandidates = getCandidates();
-      loadedAttempts = getTestAttempts();
-    }
+    const loadedCandidates = getCandidates();
+    const loadedAttempts = getTestAttempts();
 
     setCandidates(loadedCandidates);
     setAttempts(loadedAttempts);

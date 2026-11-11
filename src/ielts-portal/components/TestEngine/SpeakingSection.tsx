@@ -119,16 +119,15 @@ export const SpeakingSection: React.FC<SpeakingSectionProps> = ({
 
   // Listen for mobile audio sync (Server API polling + localStorage + BroadcastChannel)
   useEffect(() => {
-    // 1. StorageEvent for same-browser / same-device testing
+    // 1. StorageEvent for same-browser / same-device testing (listen across all parts)
     const handleStorageChange = (e: StorageEvent) => {
-      const targetKey = `bubt_speaking_upload_${qrSessionId}_${activePart}`;
-      if (e.key === targetKey && e.newValue) {
-        setRecordedAudios((prev) => ({
-          ...prev,
-          [activePart]: e.newValue!,
-        }));
-        setMobileSyncNotice(`✓ Mobile voice recording received for ${activePart.toUpperCase()}!`);
-        setIsQrModalOpen(false);
+      for (const p of ['part1', 'part2', 'part3'] as const) {
+        const targetKey = `bubt_speaking_upload_${qrSessionId}_${p}`;
+        if (e.key === targetKey && e.newValue) {
+          setRecordedAudios((prev) => ({ ...prev, [p]: e.newValue! }));
+          setMobileSyncNotice(`✓ Mobile voice recording received for ${p.toUpperCase()}!`);
+          setIsQrModalOpen(false);
+        }
       }
     };
     window.addEventListener('storage', handleStorageChange);
@@ -139,55 +138,51 @@ export const SpeakingSection: React.FC<SpeakingSectionProps> = ({
       try {
         bc = new BroadcastChannel('bubt_ielts_speaking_sync');
         bc.onmessage = (ev) => {
-          if (ev.data && ev.data.sessionId === qrSessionId && ev.data.part === activePart && ev.data.audioData) {
+          const p = ev.data?.part as 'part1' | 'part2' | 'part3' | undefined;
+          if (ev.data && ev.data.sessionId === qrSessionId && p && ev.data.audioData) {
             setRecordedAudios((prev) => ({
               ...prev,
-              [activePart]: ev.data.audioData,
+              [p]: ev.data.audioData,
             }));
-            setMobileSyncNotice(`✓ Mobile voice recording received for ${activePart.toUpperCase()}!`);
+            setMobileSyncNotice(`✓ Mobile voice recording received for ${p.toUpperCase()}!`);
             setIsQrModalOpen(false);
           }
         };
-      } catch (e) {
+      } catch {
         // BroadcastChannel unavailable
       }
     }
 
-    // 3. Real cross-device server polling (/api/speaking-sync)
+    // 3. Real cross-device server polling (/api/speaking-sync) across all 3 parts
     const pollInterval = setInterval(async () => {
-      // Check local storage first
-      if (typeof window !== 'undefined') {
-        const targetKey = `bubt_speaking_upload_${qrSessionId}_${activePart}`;
-        const stored = localStorage.getItem(targetKey);
-        if (stored && (!recordedAudios[activePart] || recordedAudios[activePart] !== stored)) {
-          setRecordedAudios((prev) => ({
-            ...prev,
-            [activePart]: stored,
-          }));
-          setMobileSyncNotice(`✓ Mobile voice recording received for ${activePart.toUpperCase()}!`);
-          setIsQrModalOpen(false);
-          return;
-        }
-      }
-
-      // Query cross-network server endpoint
-      try {
-        const res = await fetch(`/api/speaking-sync?session=${qrSessionId}&part=${activePart}`);
-        if (res.ok) {
-          const data = await res.json();
-          if (data.exists && data.audioData && (!recordedAudios[activePart] || recordedAudios[activePart] !== data.audioData)) {
-            setRecordedAudios((prev) => ({
-              ...prev,
-              [activePart]: data.audioData,
-            }));
-            setMobileSyncNotice(`✓ Mobile voice recording received for ${activePart.toUpperCase()}!`);
+      const partsToCheck: Array<'part1' | 'part2' | 'part3'> = ['part1', 'part2', 'part3'];
+      for (const p of partsToCheck) {
+        if (typeof window !== 'undefined') {
+          const targetKey = `bubt_speaking_upload_${qrSessionId}_${p}`;
+          const stored = localStorage.getItem(targetKey);
+          if (stored && (!recordedAudios[p] || recordedAudios[p] !== stored)) {
+            setRecordedAudios((prev) => ({ ...prev, [p]: stored }));
+            setMobileSyncNotice(`✓ Mobile voice recording received for ${p.toUpperCase()}!`);
             setIsQrModalOpen(false);
+            continue;
           }
         }
-      } catch (err) {
-        // network polling silent error handling
+
+        try {
+          const res = await fetch(`/api/speaking-sync?session=${qrSessionId}&part=${p}`);
+          if (res.ok) {
+            const data = await res.json();
+            if (data.exists && data.audioData && (!recordedAudios[p] || recordedAudios[p] !== data.audioData)) {
+              setRecordedAudios((prev) => ({ ...prev, [p]: data.audioData }));
+              setMobileSyncNotice(`✓ Mobile voice recording received for ${p.toUpperCase()}!`);
+              setIsQrModalOpen(false);
+            }
+          }
+        } catch {
+          // network polling silent error handling
+        }
       }
-    }, 1500);
+    }, 1800);
 
     return () => {
       window.removeEventListener('storage', handleStorageChange);
@@ -293,29 +288,21 @@ export const SpeakingSection: React.FC<SpeakingSectionProps> = ({
     } catch (err: any) {
       console.warn('Microphone permission or hardware error:', err);
       setMicError(
-        err.message || 'Microphone access denied. You can allow mic permissions or use the Audio Upload / Mobile QR options below.'
+        err?.message ||
+          'Microphone access was blocked or unavailable. Allow mic permission in browser settings, upload an audio file, or connect your phone via QR.'
       );
-      // Fallback mode
-      setIsRecording(true);
-      setRecordingSeconds(0);
-      setIsFallbackMode(true);
+      setIsRecording(false);
+      setIsFallbackMode(false);
     }
   };
 
-  const stopActualRecording = (part: 'part1' | 'part2' | 'part3') => {
+  const stopActualRecording = (_part: 'part1' | 'part2' | 'part3') => {
     if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
       try {
         mediaRecorderRef.current.stop();
       } catch (e) {
         console.error('Error stopping recorder:', e);
       }
-    } else if (isFallbackMode) {
-      const simulatedDataUri = `data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=`;
-      setRecordedAudios((prev) => ({
-        ...prev,
-        [part]: simulatedDataUri,
-      }));
-      setMobileSyncNotice(`✓ Simulated audio response recorded for ${part.toUpperCase()}!`);
     }
 
     setIsRecording(false);
@@ -358,13 +345,48 @@ export const SpeakingSection: React.FC<SpeakingSectionProps> = ({
   };
 
   const handleFinish = () => {
+    if (isRecording) {
+      alert('Please click "Stop Recording" first so your current spoken response is saved before submitting.');
+      return;
+    }
+
+    const hasAnyAudio = Boolean(
+      recordedAudios.part1 || recordedAudios.part2 || recordedAudios.part3
+    );
+
     if (speakingMode === 'examiner_interview') {
+      if (
+        typeof window !== 'undefined' &&
+        !window.confirm(
+          hasAnyAudio
+            ? 'Submit exam with In-Person Interview (Room 307)? Any recorded clips will still be attached.'
+            : 'No voice audio is recorded. Confirm In-Person Speaking Interview at Room 307 instead of voice recording?'
+        )
+      ) {
+        return;
+      }
       onCompleteTest({
         mode: 'examiner_interview',
+        recordings: hasAnyAudio
+          ? {
+              part1AudioUrl: recordedAudios.part1 || undefined,
+              part2AudioUrl: recordedAudios.part2 || undefined,
+              part3AudioUrl: recordedAudios.part3 || undefined,
+            }
+          : undefined,
         bandScore: 0,
-        feedback: 'Candidate completed in-person examiner interview at BUBT TAFE Language Assessment Office (Room 307, Building 01).',
+        feedback: 'Candidate selected in-person examiner interview at BUBT TAFE Language Assessment Office (Room 307, Building 01).',
       });
     } else {
+      if (
+        !hasAnyAudio &&
+        typeof window !== 'undefined' &&
+        !window.confirm(
+          'You have not recorded or uploaded any Speaking audio (Part 1, 2, or 3) yet.\n\nClick Cancel to record your voice first, or OK to submit without Speaking audio.'
+        )
+      ) {
+        return;
+      }
       onCompleteTest({
         mode: 'audio_record',
         recordings: {
@@ -373,7 +395,9 @@ export const SpeakingSection: React.FC<SpeakingSectionProps> = ({
           part3AudioUrl: recordedAudios.part3 || undefined,
         },
         bandScore: 0, // 0 signifies pending faculty examiner assessment at Room 307
-        feedback: 'Candidate spoken voice recording captured. Transmitted to Room 307 certified examiner board for manual rubric evaluation.',
+        feedback: hasAnyAudio
+          ? 'Candidate spoken voice recording captured. Transmitted to Room 307 certified examiner board for manual rubric evaluation.'
+          : 'Submitted without voice recording; pending Room 307 examiner follow-up.',
       });
     }
   };

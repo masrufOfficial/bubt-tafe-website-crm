@@ -354,48 +354,46 @@ export async function syncIeltsFromServer(force = false): Promise<void> {
 
       const explicitlyCleared = sessionStorage.getItem('bubt_db_explicitly_cleared') === 'true';
       if (!explicitlyCleared) {
-        if (Array.isArray(data.candidates) && data.candidates.length > 0) {
-          const localCands = getCandidatesLocalOnly();
-          const mergedMap = new Map<string, Candidate>();
-          localCands.forEach((c) => mergedMap.set(c.id, c));
-          data.candidates.forEach((row: any) => {
-            const existing = mergedMap.get(row.id);
-            mergedMap.set(row.id, {
-              id: row.id,
-              name: row.name,
-              email: row.email,
-              mobile: row.mobile || existing?.mobile || '',
-              university: row.university || existing?.university || 'BUBT',
-              address: row.address || existing?.address || 'Dhaka, Bangladesh',
-              targetBand: Number(row.targetBand ?? row.target_band) || existing?.targetBand || 7.0,
-              registeredAt: row.registeredAt || row.registered_at || existing?.registeredAt || new Date().toISOString(),
-              avatarUrl: row.avatarUrl || row.avatar || existing?.avatarUrl || undefined,
+        if (lastAttemptMutationAt <= syncStartTime) {
+          if (Array.isArray(data.candidates)) {
+            const localCands = getCandidatesLocalOnly();
+            const localMap = new Map<string, Candidate>();
+            localCands.forEach((c) => localMap.set(c.id, c));
+            const serverCandidates: Candidate[] = data.candidates.map((row: any) => {
+              const existing = localMap.get(row.id);
+              return {
+                id: row.id,
+                name: row.name,
+                email: row.email,
+                mobile: row.mobile || existing?.mobile || '',
+                university: row.university || existing?.university || 'BUBT',
+                address: row.address || existing?.address || 'Dhaka, Bangladesh',
+                targetBand: Number(row.targetBand ?? row.target_band) || existing?.targetBand || 7.0,
+                registeredAt: row.registeredAt || row.registered_at || existing?.registeredAt || new Date().toISOString(),
+                avatarUrl: row.avatarUrl || row.avatar || existing?.avatarUrl || undefined,
+              };
             });
-          });
-          const mergedCandidates = sortCandidatesNewestFirst(Array.from(mergedMap.values()));
-          memCandidates = mergedCandidates;
-          void idbSet(CANDIDATES_KEY, mergedCandidates);
-          safeWriteLocalStorage(CANDIDATES_KEY, mergedCandidates);
-          changed = true;
-        }
+            const sortedCandidates = sortCandidatesNewestFirst(serverCandidates);
+            memCandidates = sortedCandidates;
+            void idbSet(CANDIDATES_KEY, sortedCandidates);
+            safeWriteLocalStorage(CANDIDATES_KEY, sortedCandidates);
+            changed = true;
+          }
 
-        if (Array.isArray(data.attempts) && data.attempts.length > 0) {
-          // Do not overwrite freshly saved local evaluation/submission while request was in flight
-          if (lastAttemptMutationAt <= syncStartTime) {
+          if (Array.isArray(data.attempts)) {
             const localAttempts = getTestAttemptsLocalOnly();
-            const mergedAttempts = new Map<string, TestAttempt>();
-            localAttempts.forEach((a) => mergedAttempts.set(a.id, a));
-            data.attempts.forEach((row: any) => {
-              const existing = mergedAttempts.get(row.id);
+            const localAttMap = new Map<string, TestAttempt>();
+            localAttempts.forEach((a) => localAttMap.set(a.id, a));
+            const serverAttempts: TestAttempt[] = data.attempts.map((row: any) => {
+              const existing = localAttMap.get(row.id);
               const parsedScores = typeof row.scores === 'string' ? JSON.parse(row.scores) : row.scores;
-              // Clean legacy placeholder strings like 'simulated-part2.wav' if empty
               const rec = parsedScores?.speaking?.recordings || {};
               const cleanedRecordings = {
                 part1AudioUrl: rec.part1AudioUrl || existing?.scores?.speaking?.recordings?.part1AudioUrl,
                 part2AudioUrl: rec.part2AudioUrl || existing?.scores?.speaking?.recordings?.part2AudioUrl,
                 part3AudioUrl: rec.part3AudioUrl || existing?.scores?.speaking?.recordings?.part3AudioUrl,
               };
-              mergedAttempts.set(row.id, {
+              return {
                 id: row.id,
                 candidateId: row.candidateId || row.candidate_id,
                 testId: row.testId || row.test_id,
@@ -415,12 +413,12 @@ export async function syncIeltsFromServer(force = false): Promise<void> {
                 },
                 isLockedMock: row.isLockedMock ?? existing?.isLockedMock,
                 requiresPhysicalTRF: row.requiresPhysicalTRF ?? existing?.requiresPhysicalTRF,
-              });
+              };
             });
-            const mergedList = sortAttemptsNewestFirst(Array.from(mergedAttempts.values()));
-            memAttempts = mergedList;
-            void idbSet(ATTEMPTS_KEY, mergedList);
-            safeWriteLocalStorage(ATTEMPTS_KEY, mergedList);
+            const sortedAttempts = sortAttemptsNewestFirst(serverAttempts);
+            memAttempts = sortedAttempts;
+            void idbSet(ATTEMPTS_KEY, sortedAttempts);
+            safeWriteLocalStorage(ATTEMPTS_KEY, sortedAttempts);
             changed = true;
           }
         }
@@ -456,88 +454,69 @@ async function postIeltsAction(action: string, payload?: any): Promise<boolean> 
 }
 
 function getCandidatesLocalOnly(): Candidate[] {
-  if (typeof window === 'undefined') return INITIAL_CANDIDATES;
+  if (typeof window === 'undefined') return [];
   if (memCandidates) return memCandidates;
   const stored = localStorage.getItem(CANDIDATES_KEY);
-  const explicitlyCleared = sessionStorage.getItem('bubt_db_explicitly_cleared');
   if (!stored || stored === '[]' || stored === 'null') {
-    return explicitlyCleared === 'true' ? [] : INITIAL_CANDIDATES;
+    return [];
   }
   try {
     return JSON.parse(stored);
   } catch {
-    return INITIAL_CANDIDATES;
+    return [];
   }
 }
 
 function getTestAttemptsLocalOnly(): TestAttempt[] {
-  if (typeof window === 'undefined') return INITIAL_TEST_ATTEMPTS;
+  if (typeof window === 'undefined') return [];
   if (memAttempts) return memAttempts;
   const stored = localStorage.getItem(ATTEMPTS_KEY);
-  const explicitlyCleared = sessionStorage.getItem('bubt_db_explicitly_cleared');
   if (!stored || stored === '[]' || stored === 'null') {
-    return explicitlyCleared === 'true' ? [] : INITIAL_TEST_ATTEMPTS;
+    return [];
   }
   try {
     return JSON.parse(stored);
   } catch {
-    return INITIAL_TEST_ATTEMPTS;
+    return [];
   }
 }
 
 export function getCandidates(): Candidate[] {
-  if (typeof window === 'undefined') return INITIAL_CANDIDATES;
+  if (typeof window === 'undefined') return [];
   ensureCleanUtf8Storage();
   hydrateIdbCachesInBackground();
   void syncIeltsFromServer();
   const explicitlyCleared = sessionStorage.getItem('bubt_db_explicitly_cleared');
 
-  if (memCandidates && (memCandidates.length > 0 || explicitlyCleared === 'true')) {
+  if (memCandidates) {
     return memCandidates;
+  }
+  if (explicitlyCleared === 'true') {
+    memCandidates = [];
+    return [];
   }
 
   const stored = localStorage.getItem(CANDIDATES_KEY);
   if (!stored || stored === '[]' || stored === 'null') {
-    if (explicitlyCleared === 'true') {
-      memCandidates = [];
-      return [];
-    }
-    memCandidates = INITIAL_CANDIDATES;
-    safeWriteLocalStorage(CANDIDATES_KEY, INITIAL_CANDIDATES);
-    return INITIAL_CANDIDATES;
+    memCandidates = [];
+    return [];
   }
   try {
     const parsed = JSON.parse(stored);
-    if (Array.isArray(parsed) && parsed.length > 0) {
-      if (explicitlyCleared !== 'true') {
-        let updated = false;
-        INITIAL_CANDIDATES.forEach((initCand) => {
-          if (!parsed.some((c: Candidate) => c.id === initCand.id)) {
-            parsed.push(initCand);
-            updated = true;
-          }
-        });
-        if (updated) {
-          safeWriteLocalStorage(CANDIDATES_KEY, parsed);
-        }
-      }
+    if (Array.isArray(parsed)) {
       memCandidates = sortCandidatesNewestFirst(parsed);
       return memCandidates;
     }
-    if (explicitlyCleared === 'true') {
-      memCandidates = [];
-      return [];
-    }
-    memCandidates = INITIAL_CANDIDATES;
-    safeWriteLocalStorage(CANDIDATES_KEY, INITIAL_CANDIDATES);
-    return INITIAL_CANDIDATES;
+    memCandidates = [];
+    return [];
   } catch {
-    return INITIAL_CANDIDATES;
+    return [];
   }
 }
 
 export function saveCandidate(candidate: Candidate): void {
   if (typeof window === 'undefined') return;
+  lastAttemptMutationAt = Date.now();
   const candidates = [...getCandidates()];
   const existingIdx = candidates.findIndex((c) => c.id === candidate.id);
   if (existingIdx >= 0) {
@@ -568,59 +547,35 @@ export function deleteCandidate(candidateId: string): void {
 }
 
 export function getTestAttempts(): TestAttempt[] {
-  if (typeof window === 'undefined') return INITIAL_TEST_ATTEMPTS;
+  if (typeof window === 'undefined') return [];
   ensureCleanUtf8Storage();
   hydrateIdbCachesInBackground();
   void syncIeltsFromServer();
   const explicitlyCleared = sessionStorage.getItem('bubt_db_explicitly_cleared');
 
-  if (memAttempts && (memAttempts.length > 0 || explicitlyCleared === 'true')) {
+  if (memAttempts) {
     return memAttempts;
+  }
+  if (explicitlyCleared === 'true') {
+    memAttempts = [];
+    return [];
   }
 
   const stored = localStorage.getItem(ATTEMPTS_KEY);
   if (!stored || stored === '[]' || stored === 'null') {
-    if (explicitlyCleared === 'true') {
-      memAttempts = [];
-      return [];
-    }
-    memAttempts = sortAttemptsNewestFirst(INITIAL_TEST_ATTEMPTS);
-    safeWriteLocalStorage(ATTEMPTS_KEY, memAttempts);
-    return memAttempts;
+    memAttempts = [];
+    return [];
   }
   try {
     const attempts: TestAttempt[] = JSON.parse(stored);
-    if (!Array.isArray(attempts) || attempts.length === 0) {
-      if (explicitlyCleared === 'true') {
-        memAttempts = [];
-        return [];
-      }
-      memAttempts = sortAttemptsNewestFirst(INITIAL_TEST_ATTEMPTS);
-      safeWriteLocalStorage(ATTEMPTS_KEY, memAttempts);
-      return memAttempts;
-    }
-    if (explicitlyCleared !== 'true') {
-      let updated = false;
-      INITIAL_TEST_ATTEMPTS.forEach((initAttempt) => {
-        const match = attempts.find((a) => a.id === initAttempt.id);
-        if (!match) {
-          attempts.push(initAttempt);
-          updated = true;
-        } else if (!match.scores?.speaking?.recordings || !match.scores.speaking.recordings.part1AudioUrl) {
-          if (!match.scores) match.scores = initAttempt.scores;
-          if (!match.scores.speaking) match.scores.speaking = initAttempt.scores.speaking;
-          match.scores.speaking.recordings = initAttempt.scores.speaking.recordings;
-          updated = true;
-        }
-      });
-      if (updated) {
-        safeWriteLocalStorage(ATTEMPTS_KEY, attempts);
-      }
+    if (!Array.isArray(attempts)) {
+      memAttempts = [];
+      return [];
     }
     memAttempts = sortAttemptsNewestFirst(attempts);
     return memAttempts;
   } catch {
-    return INITIAL_TEST_ATTEMPTS;
+    return [];
   }
 }
 

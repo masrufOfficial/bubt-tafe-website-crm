@@ -2,11 +2,7 @@ import { NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
 import { isPostgresConfigured, queryDb } from "@/lib/db";
-import {
-  INITIAL_MOCK_TESTS,
-  INITIAL_CANDIDATES,
-  INITIAL_TEST_ATTEMPTS,
-} from "@/ielts-portal/lib/mock-data";
+import { INITIAL_MOCK_TESTS } from "@/ielts-portal/lib/mock-data";
 
 export const dynamic = "force-dynamic";
 
@@ -83,12 +79,8 @@ function loadLocalIeltsStore(): LocalIeltsStore {
       const store: LocalIeltsStore = {
         mockTests: mergedMocks,
         portalConfig: parsed.portalConfig || { unlockCode: "BUBT-2026" },
-        candidates: Array.isArray(parsed.candidates)
-          ? parsed.candidates
-          : INITIAL_CANDIDATES,
-        attempts: Array.isArray(parsed.attempts)
-          ? parsed.attempts
-          : INITIAL_TEST_ATTEMPTS,
+        candidates: Array.isArray(parsed.candidates) ? parsed.candidates : [],
+        attempts: Array.isArray(parsed.attempts) ? parsed.attempts : [],
         explicitlyCleared: Boolean(parsed.explicitlyCleared),
         updatedAt: parsed.updatedAt || new Date().toISOString(),
       };
@@ -103,8 +95,8 @@ function loadLocalIeltsStore(): LocalIeltsStore {
   const initialStore: LocalIeltsStore = {
     mockTests: INITIAL_MOCK_TESTS,
     portalConfig: { unlockCode: "BUBT-2026" },
-    candidates: INITIAL_CANDIDATES,
-    attempts: INITIAL_TEST_ATTEMPTS,
+    candidates: [],
+    attempts: [],
     explicitlyCleared: false,
     updatedAt: new Date().toISOString(),
   };
@@ -187,11 +179,9 @@ async function ensureIeltsPostgresSchemaAndSeed(): Promise<void> {
       DELETE FROM public.courses WHERE code LIKE 'TAFE-%' OR code IN ('GD-05', 'FSD-02', 'IELTS-01', 'AI-03', 'UIUX-04', 'TAFE-NEW-387');
     `).catch(() => {});
 
-    const [mockTestsRes, configRes, candCountRes, attCountRes] = await Promise.all([
+    const [mockTestsRes, configRes] = await Promise.all([
       queryDb("SELECT data FROM public.landing_settings WHERE id = 'ielts_mock_tests' LIMIT 1").catch(() => ({ rows: [] })),
       queryDb("SELECT data FROM public.landing_settings WHERE id = 'ielts_portal_config' LIMIT 1").catch(() => ({ rows: [] })),
-      queryDb("SELECT COUNT(*)::int AS cnt FROM public.ielts_candidates").catch(() => ({ rows: [{ cnt: 0 }] })),
-      queryDb("SELECT COUNT(*)::int AS cnt FROM public.ielts_attempts").catch(() => ({ rows: [{ cnt: 0 }] })),
     ]);
 
     const existingDbMocks = mockTestsRes.rows[0]?.data;
@@ -223,47 +213,6 @@ async function ensureIeltsPostgresSchemaAndSeed(): Promise<void> {
          ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_at = EXCLUDED.updated_at`,
         [JSON.stringify(memoryIeltsConfig || { unlockCode: "BUBT-2026" }), new Date().toISOString()]
       ).catch(() => {});
-    }
-
-    if ((candCountRes.rows[0]?.cnt ?? 0) < INITIAL_CANDIDATES.length && !bootIeltsStore.explicitlyCleared) {
-      for (const c of INITIAL_CANDIDATES) {
-        await queryDb(
-          `INSERT INTO public.ielts_candidates (id, name, email, mobile, university, address, target_band, registered_at, data)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-           ON CONFLICT (id) DO NOTHING`,
-          [
-            c.id,
-            c.name || "Candidate",
-            c.email || "",
-            c.mobile || "",
-            c.university || "BUBT",
-            c.address || "",
-            Number(c.targetBand || 7.5),
-            c.registeredAt || new Date().toISOString(),
-            JSON.stringify(c),
-          ]
-        ).catch(() => {});
-      }
-    }
-
-    if ((attCountRes.rows[0]?.cnt ?? 0) < INITIAL_TEST_ATTEMPTS.length && !bootIeltsStore.explicitlyCleared) {
-      for (const a of INITIAL_TEST_ATTEMPTS) {
-        await queryDb(
-          `INSERT INTO public.ielts_attempts (id, candidate_id, test_id, test_title, status, overall_band_score, completed_at, data)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-           ON CONFLICT (id) DO NOTHING`,
-          [
-            a.id,
-            a.candidateId || "",
-            a.testId || "",
-            a.testTitle || "",
-            a.status || "evaluated",
-            Number(a.overallBandScore || 0),
-            a.completedAt || new Date().toISOString(),
-            JSON.stringify(a),
-          ]
-        ).catch(() => {});
-      }
     }
 
     ieltsPgSchemaEnsured = true;

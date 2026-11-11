@@ -207,16 +207,19 @@ function MobileMicContent() {
   };
 
   const handleSubmitAudio = async () => {
-    if (!audioBase64 && !audioBlobUrl) return;
+    if (!audioBase64) {
+      setMicError('Please finish recording or wait a moment for the audio encoding to complete.');
+      return;
+    }
     setIsSubmitting(true);
+    setMicError(null);
 
-    const audioData =
-      audioBase64 ||
-      'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+    const audioData = audioBase64;
 
     // 1. Send to server API endpoint for cross-network desktop synchronization
+    let serverSynced = false;
     try {
-      await fetch('/api/speaking-sync', {
+      const res = await fetch('/api/speaking-sync', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -226,8 +229,20 @@ function MobileMicContent() {
           candidateId,
         }),
       });
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        setMicError(errData.error || `Server upload failed (HTTP ${res.status}). Please try a shorter clip or upload the file directly on the exam computer.`);
+        setIsSubmitting(false);
+        return;
+      }
+      serverSynced = true;
     } catch (apiErr) {
       console.warn('API sync attempt error:', apiErr);
+    }
+
+    if (!serverSynced && typeof window === 'undefined') {
+      setIsSubmitting(false);
+      return;
     }
 
     // 2. Also save to localStorage in case on same origin
