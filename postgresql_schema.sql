@@ -982,3 +982,19 @@ CREATE TABLE IF NOT EXISTS public.ielts_attempts (
 );
 
 CREATE INDEX IF NOT EXISTS idx_ielts_attempts_candidate_id ON public.ielts_attempts(candidate_id);
+
+-- ==============================================================================
+-- 8. WEBSITE VISITOR ANALYTICS TABLE
+-- ==============================================================================
+
+CREATE TABLE IF NOT EXISTS public.site_visits (
+  id BIGSERIAL PRIMARY KEY,
+  path TEXT NOT NULL,
+  session_id TEXT NOT NULL,
+  is_ielts BOOLEAN NOT NULL DEFAULT FALSE,
+  referrer TEXT,
+  visited_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_site_visits_visited_at ON public.site_visits (visited_at DESC);
+CREATE INDEX IF NOT EXISTS idx_site_visits_session_path ON public.site_visits (session_id, path, visited_at DESC);

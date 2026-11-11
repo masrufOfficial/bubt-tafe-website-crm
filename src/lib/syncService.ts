@@ -191,7 +191,10 @@ class GlobalSyncService {
 
     this.activeFetchPromise = (async () => {
       try {
-        const res = await fetch(`/api/db?table=all&_t=${Date.now()}`, {
+        const p = typeof window !== "undefined" ? window.location.pathname : "";
+        const isAdminOrIntern = p.startsWith("/admin") || p.startsWith("/intern");
+        const tableMode = isAdminOrIntern ? "all" : "public";
+        const res = await fetch(`/api/db?table=${tableMode}&_t=${Date.now()}`, {
           cache: "no-store",
           headers: {
             "Cache-Control": "no-cache, no-store, must-revalidate",
@@ -849,6 +852,9 @@ class GlobalSyncService {
         const json = await res.json();
         if (json.landingSettings) {
           crmStore.setLandingSettingsFromSync(json.landingSettings);
+        }
+        if (Array.isArray(json.coursesCatalog) && json.coursesCatalog.length > 0) {
+          crmStore.setCoursesFromSync(json.coursesCatalog);
         }
         if (json.notices && json.notices.length > 0) {
           crmStore.setNoticesFromSync(json.notices);

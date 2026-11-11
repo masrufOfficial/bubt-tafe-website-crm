@@ -274,17 +274,17 @@ export async function GET(req: Request) {
       {
         configured: true,
         storageEngine: "postgresql",
-        candidates: dbCandidates.length > 0 ? dbCandidates : memoryIeltsCandidates,
-        attempts: dbAttempts.length > 0 ? dbAttempts : memoryIeltsAttempts,
+        candidates: dbCandidates,
+        attempts: dbAttempts,
         mockTests: resolvedMockTests,
-        portalConfig: ieltsConfigRes.rows[0]?.data || memoryIeltsConfig,
+        portalConfig: ieltsConfigRes.rows[0]?.data || memoryIeltsConfig || { unlockCode: "BUBT-2026" },
       },
       { headers: NO_CACHE_HEADERS }
     );
   }
 
   if (!isPostgresConfigured) {
-    if (table === "all") {
+    if (table === "all" || table === "public") {
       return NextResponse.json(
         {
           configured: true,
@@ -315,6 +315,28 @@ export async function GET(req: Request) {
   }
 
   try {
+    if (table === "public") {
+      await ensureIeltsPostgresSchemaAndSeed();
+      const [landingRes, coursesCatalogRes, crmSettingsRes, noticesRes, coursesRes] = await Promise.all([
+        queryDb("SELECT data FROM public.landing_settings WHERE id = 'global_settings' LIMIT 1"),
+        queryDb("SELECT data FROM public.landing_settings WHERE id = 'courses_catalog' LIMIT 1"),
+        queryDb("SELECT data FROM public.landing_settings WHERE id = 'crm_system_settings' LIMIT 1"),
+        queryDb("SELECT * FROM public.notices ORDER BY is_pinned DESC, created_at DESC"),
+        queryDb("SELECT * FROM public.courses ORDER BY created_at ASC"),
+      ]);
+      return NextResponse.json(
+        {
+          configured: true,
+          landingSettings: landingRes.rows[0]?.data || null,
+          coursesCatalog: coursesCatalogRes.rows[0]?.data || null,
+          crmSystemSettings: crmSettingsRes.rows[0]?.data || null,
+          notices: noticesRes.rows,
+          courses: coursesRes.rows,
+        },
+        { headers: NO_CACHE_HEADERS }
+      );
+    }
+
     if (table === "all") {
       await ensureIeltsPostgresSchemaAndSeed();
       const [
@@ -895,7 +917,7 @@ export async function POST(req: Request) {
              VALUES ('global_settings', $1, $2)
              ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_at = EXCLUDED.updated_at`,
             [JSON.stringify(payload.data), new Date().toISOString()]
-          ).catch(() => {});
+          );
         }
         return NextResponse.json({ success: true });
       }
@@ -908,7 +930,7 @@ export async function POST(req: Request) {
              VALUES ('crm_system_settings', $1, $2)
              ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_at = EXCLUDED.updated_at`,
             [JSON.stringify(payload.data), new Date().toISOString()]
-          ).catch(() => {});
+          );
         }
         return NextResponse.json({ success: true });
       }

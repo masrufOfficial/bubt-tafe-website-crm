@@ -9,6 +9,7 @@ import CourseModal from "../../components/CourseModal";
 import TaskModal from "../../components/TaskModal";
 import LeaveModal from "../../components/LeaveModal";
 import AiCopilotModal from "../../components/AiCopilotModal";
+import VisitorAnalyticsCard from "../../components/VisitorAnalyticsCard";
 import { crmStore, normalizeCourseHours } from "../../lib/store";
 import { syncService } from "../../lib/syncService";
 import {
@@ -1702,6 +1703,13 @@ export default function AdminDashboardPage() {
                   </div>
                 </div>
               </div>
+
+              {/* Website Visitor Analytics Graph */}
+              <VisitorAnalyticsCard
+                accent="navy"
+                title={lang === "BN" ? "ওয়েবসাইট ভিজিটর ও ট্রাফিক বিশ্লেষণ" : "Website Visitor Traffic"}
+                subtitle="Live visitor traffic & unique sessions recorded in PostgreSQL across BUBT TAFE & IELTS Portal"
+              />
 
               {/* Row 2: Split Section (Left 65% Table, Right 35% Analytics) */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">

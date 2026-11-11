@@ -68,6 +68,7 @@ import {
 import { generateCandidateTRFPdf, generateBatchSummaryPdf, exportBatchSummaryCsv } from '@/ielts-portal/lib/pdf-generator';
 import { SpeakingEvaluationLab } from '@/ielts-portal/components/Admin/SpeakingEvaluationLab';
 import { MockTestBuilder } from '@/ielts-portal/components/Admin/MockTestBuilder';
+import VisitorAnalyticsCard from '@/components/VisitorAnalyticsCard';
 
 const computeBandFromCriteria = (fc: number, lr: number, gra: number, pr: number): number => {
   const avg = (fc + lr + gra + pr) / 4;
@@ -858,6 +859,14 @@ export default function AdminPage() {
                   </div>
                 </div>
               </div>
+
+              {/* Website Visitor Traffic Graph */}
+              <VisitorAnalyticsCard
+                accent="crimson"
+                title="Website & IELTS Portal Visitor Analytics"
+                subtitle="Real-time daily page views & unique visitor sessions stored in PostgreSQL"
+                onAnalyticsLoaded={(analytics) => setVisitCount(analytics.totalVisits)}
+              />
 
               {/* Secondary Operational Cards: Cambridge Distribution & Room 703 Protocol */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

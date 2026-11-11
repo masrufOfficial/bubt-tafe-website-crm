@@ -16,30 +16,27 @@ let serverNotices: any[] = [];
 export async function GET() {
   if (isPostgresConfigured) {
     try {
-      const settingsRes = await queryDb(
-        "SELECT data FROM public.landing_settings WHERE id = 'global_settings' LIMIT 1"
-      );
-      const noticesRes = await queryDb(
-        "SELECT * FROM public.notices ORDER BY is_pinned DESC, created_at DESC"
-      );
-
-      if (settingsRes.rows[0]?.data) {
-        serverLandingSettings = settingsRes.rows[0].data;
-      }
-      if (noticesRes.rows?.length) {
-        serverNotices = noticesRes.rows;
-      }
+      const [settingsRes, coursesCatalogRes, noticesRes] = await Promise.all([
+        queryDb("SELECT data FROM public.landing_settings WHERE id = 'global_settings' LIMIT 1"),
+        queryDb("SELECT data FROM public.landing_settings WHERE id = 'courses_catalog' LIMIT 1"),
+        queryDb("SELECT * FROM public.notices ORDER BY is_pinned DESC, created_at DESC"),
+      ]);
 
       return NextResponse.json(
         {
-          landingSettings: settingsRes.rows[0]?.data || serverLandingSettings,
-          notices: noticesRes.rows || serverNotices,
+          landingSettings: settingsRes.rows[0]?.data || null,
+          coursesCatalog: coursesCatalogRes.rows[0]?.data || null,
+          notices: noticesRes.rows || [],
           source: "postgresql",
         },
         { headers: NO_CACHE_HEADERS }
       );
-    } catch (e) {
-      console.warn("PostgreSQL API error, serving fallback", e);
+    } catch (e: any) {
+      console.error("PostgreSQL CMS GET error:", e);
+      return NextResponse.json(
+        { error: "Database query error", source: "error" },
+        { status: 500, headers: NO_CACHE_HEADERS }
+      );
     }
   }
 

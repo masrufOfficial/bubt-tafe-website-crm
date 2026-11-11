@@ -801,16 +801,12 @@ export function setAllCambridgeTestsLockState(locked: boolean): MockTest[] {
 }
 
 const VISIT_COUNT_KEY = 'bubt_ielts_visit_count';
-const DEFAULT_VISIT_COUNT = 1428;
+const DEFAULT_VISIT_COUNT = 0;
 
 export function getVisitCount(): number {
   if (typeof window === 'undefined') return DEFAULT_VISIT_COUNT;
   const stored = localStorage.getItem(VISIT_COUNT_KEY);
-  if (!stored) {
-    safeWriteLocalStorage(VISIT_COUNT_KEY, DEFAULT_VISIT_COUNT.toString());
-    return DEFAULT_VISIT_COUNT;
-  }
-  return parseInt(stored, 10) || DEFAULT_VISIT_COUNT;
+  return stored ? parseInt(stored, 10) || 0 : 0;
 }
 
 export function incrementVisitCount(): number {
