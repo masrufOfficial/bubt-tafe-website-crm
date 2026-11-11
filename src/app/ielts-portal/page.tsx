@@ -17,6 +17,7 @@ import { RegistrationModal } from '@/ielts-portal/components/RegistrationModal';
 import { InstitutionalUnlockModal } from '@/ielts-portal/components/StudentPortal/InstitutionalUnlockModal';
 
 import { ListeningSection } from '@/ielts-portal/components/TestEngine/ListeningSection';
+import { ExamShell } from '@/ielts-portal/components/TestEngine/ExamShell';
 import { ReadingSection } from '@/ielts-portal/components/TestEngine/ReadingSection';
 import { WritingSection } from '@/ielts-portal/components/TestEngine/WritingSection';
 import { SpeakingSection } from '@/ielts-portal/components/TestEngine/SpeakingSection';
@@ -28,6 +29,7 @@ import {
   rawToReadingBand,
   calculateOverallBand,
   bandToCEFR,
+  isIeltsAnswerCorrect,
 } from '@/ielts-portal/lib/ielts-calculator';
 import { evaluateWritingSubmission } from '@/ielts-portal/lib/writing-evaluator';
 import { Headphones, BookOpen, PenTool, Mic, ArrowLeft } from 'lucide-react';
@@ -191,13 +193,10 @@ export default function StudentHomePage() {
 
     let listeningRaw = 0;
     activeListeningQuestions.forEach((q) => {
-      const userAns = (listeningAnswers[q.id] || '').trim().toLowerCase();
-      const correctAns = q.correctAnswer.trim().toLowerCase();
-      if (userAns && userAns === correctAns) {
+      if (isIeltsAnswerCorrect(listeningAnswers[q.id] || '', q.correctAnswer, q.type)) {
         listeningRaw += 1;
       }
     });
-    if (listeningRaw === 0 && Object.keys(listeningAnswers).length === 0) listeningRaw = 0;
     const listeningBand = rawToListeningBand(listeningRaw);
 
     // 2. Calculate Reading raw score
@@ -208,27 +207,26 @@ export default function StudentHomePage() {
     let readingRaw = 0;
     activeReadingPassages.forEach((p) => {
       p.questions.forEach((q) => {
-        const userAns = (readingAnswers[q.id] || '').trim().toLowerCase();
-        const correctAns = q.correctAnswer.trim().toLowerCase();
-        if (userAns && userAns === correctAns) {
+        if (isIeltsAnswerCorrect(readingAnswers[q.id] || '', q.correctAnswer, q.type)) {
           readingRaw += 1;
         }
       });
     });
-    if (readingRaw === 0 && Object.keys(readingAnswers).length === 0) readingRaw = 0;
     const readingBand = rawToReadingBand(readingRaw, activeTest.type);
 
     // 3. Automated NLP Evaluation for Writing (Task 1 & Task 2)
     const writingEval = evaluateWritingSubmission(task1Text, task2Text, activeTest.type);
-    const writingBand = writingEval.overallBand || 6.5;
+    const writingBand = writingEval.overallBand;
 
     // 4. Speaking score: Audio preserved for human faculty assessment at Room 703
     const speakingBand = speakingData.bandScore || 0; // 0 indicates pending examiner evaluation
-    const provisionalSpeaking = speakingBand > 0 ? speakingBand : 7.0;
 
-    // 5. Calculate overall band (provisional until Speaking faculty evaluation)
-    const overallBand = calculateOverallBand(listeningBand, readingBand, writingBand, provisionalSpeaking);
-    const cefr = bandToCEFR(overallBand);
+    // 5. Calculate overall band only once all 4 modules (including Speaking) are scored
+    const overallBand =
+      speakingBand > 0
+        ? calculateOverallBand(listeningBand, readingBand, writingBand, speakingBand)
+        : 0;
+    const cefr = overallBand > 0 ? bandToCEFR(overallBand) : 'Pending Speaking';
 
     const nowIso = new Date().toISOString();
     const isLocked = Boolean(activeTest.isLocked || activeTest.tier === 'locked');
@@ -240,7 +238,7 @@ export default function StudentHomePage() {
       testType: activeTest.type,
       startedAt: nowIso,
       completedAt: nowIso,
-      status: 'pending', // Sealed for human examiner scoring at Room 703
+      status: speakingBand > 0 ? 'evaluated' : 'pending', // Sealed for human examiner scoring at Room 703
       overallBandScore: overallBand,
       cefrLevel: cefr,
       isLockedMock: isLocked,
@@ -328,143 +326,80 @@ export default function StudentHomePage() {
         </div>
       ) : isExamActive && activeTest && currentCandidate ? (
         /* VIEW 2: Fullscreen Computer-Delivered Examination Mode */
-        <div className="min-h-screen bg-white">
-          <div className="max-w-7xl mx-auto px-4 sm:px-8 py-6 space-y-6">
-            {/* Exam Header */}
-            <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <button
-                  onClick={() => {
-                    if (confirm('Are you sure you want to exit the exam? Your progress will be discarded.')) {
-                      if (typeof window !== 'undefined') {
-                        sessionStorage.removeItem('bubt_ielts_active_exam_state');
-                      }
-                      setIsExamActive(false);
-                    }
-                  }}
-                  className="p-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600"
-                  title="Exit Examination"
-                >
-                  <ArrowLeft className="w-4 h-4" />
-                </button>
-                <div>
-                  <span className="text-[10px] font-black uppercase tracking-wider text-[#df5647] bg-red-50 px-2 py-0.5 rounded">
-                    {activeTest.badge}
-                  </span>
-                  <h2 className="text-base sm:text-lg font-bold text-[#0b2860] mt-0.5">{activeTest.title}</h2>
-                  <p className="text-xs text-slate-500">
-                    Candidate: <strong>{currentCandidate.name}</strong> ({currentCandidate.id})
-                  </p>
-                </div>
-              </div>
+        <ExamShell
+          testBadge={activeTest.badge}
+          testTitle={activeTest.title}
+          candidateId={currentCandidate.id}
+          candidateName={currentCandidate.name}
+          currentModule={currentModule}
+          onSelectModule={setCurrentModule}
+          onExitExam={() => {
+            if (confirm('Are you sure you want to exit the exam? Your progress will be discarded.')) {
+              if (typeof window !== 'undefined') {
+                sessionStorage.removeItem('bubt_ielts_active_exam_state');
+              }
+              setIsExamActive(false);
+            }
+          }}
+        >
+          {/* Test Sections */}
+          {currentModule === 'listening' && (
+            <ListeningSection
+              testId={activeTest.id}
+              testTitle={activeTest.title}
+              candidateId={currentCandidate.id}
+              candidateName={currentCandidate.name}
+              questions={activeTest.listeningQuestions}
+              audioScripts={activeTest.listeningAudioScripts}
+              audioUrls={activeTest.listeningAudioUrls}
+              answers={listeningAnswers}
+              onAnswerChange={(id, val) =>
+                setListeningAnswers((prev) => ({ ...prev, [id]: val }))
+              }
+              onComplete={() => {
+                setCurrentModule('reading');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            />
+          )}
 
-              {/* Progress Steps */}
-              <div className="flex items-center gap-2 overflow-x-auto pb-1 max-w-full">
-                <button
-                  onClick={() => setCurrentModule('listening')}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                    currentModule === 'listening'
-                      ? 'bg-[#0b2860] text-white shadow-xs'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                  }`}
-                >
-                  <Headphones className="w-3.5 h-3.5" />
-                  1. Listening
-                </button>
+          {currentModule === 'reading' && (
+            <ReadingSection
+              passages={activeTest.readingPassages}
+              answers={readingAnswers}
+              onAnswerChange={(id, val) =>
+                setReadingAnswers((prev) => ({ ...prev, [id]: val }))
+              }
+              onComplete={() => {
+                setCurrentModule('writing');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            />
+          )}
 
-                <button
-                  onClick={() => setCurrentModule('reading')}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                    currentModule === 'reading'
-                      ? 'bg-[#0b2860] text-white shadow-xs'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                  }`}
-                >
-                  <BookOpen className="w-3.5 h-3.5" />
-                  2. Reading
-                </button>
+          {currentModule === 'writing' && (
+            <WritingSection
+              tasks={activeTest.writingTasks}
+              task1Text={task1Text}
+              task2Text={task2Text}
+              onTask1Change={setTask1Text}
+              onTask2Change={setTask2Text}
+              onComplete={() => {
+                setCurrentModule('speaking');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            />
+          )}
 
-                <button
-                  onClick={() => setCurrentModule('writing')}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                    currentModule === 'writing'
-                      ? 'bg-[#0b2860] text-white shadow-xs'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                  }`}
-                >
-                  <PenTool className="w-3.5 h-3.5" />
-                  3. Writing
-                </button>
-
-                <button
-                  onClick={() => setCurrentModule('speaking')}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                    currentModule === 'speaking'
-                      ? 'bg-[#df5647] text-white shadow-xs'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                  }`}
-                >
-                  <Mic className="w-3.5 h-3.5" />
-                  4. Speaking
-                </button>
-              </div>
-            </div>
-
-            {/* Test Sections */}
-            {currentModule === 'listening' && (
-              <ListeningSection
-                questions={activeTest.listeningQuestions}
-                audioScripts={activeTest.listeningAudioScripts}
-                audioUrls={activeTest.listeningAudioUrls}
-                answers={listeningAnswers}
-                onAnswerChange={(id, val) =>
-                  setListeningAnswers((prev) => ({ ...prev, [id]: val }))
-                }
-                onComplete={() => {
-                  setCurrentModule('reading');
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-              />
-            )}
-
-            {currentModule === 'reading' && (
-              <ReadingSection
-                passages={activeTest.readingPassages}
-                answers={readingAnswers}
-                onAnswerChange={(id, val) =>
-                  setReadingAnswers((prev) => ({ ...prev, [id]: val }))
-                }
-                onComplete={() => {
-                  setCurrentModule('writing');
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-              />
-            )}
-
-            {currentModule === 'writing' && (
-              <WritingSection
-                tasks={activeTest.writingTasks}
-                task1Text={task1Text}
-                task2Text={task2Text}
-                onTask1Change={setTask1Text}
-                onTask2Change={setTask2Text}
-                onComplete={() => {
-                  setCurrentModule('speaking');
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-              />
-            )}
-
-            {currentModule === 'speaking' && (
-              <SpeakingSection
-                prompts={activeTest.speakingSections}
-                candidateId={currentCandidate.id}
-                candidateName={currentCandidate.name}
-                onCompleteTest={handleFinishExam}
-              />
-            )}
-          </div>
-        </div>
+          {currentModule === 'speaking' && (
+            <SpeakingSection
+              prompts={activeTest.speakingSections}
+              candidateId={currentCandidate.id}
+              candidateName={currentCandidate.name}
+              onCompleteTest={handleFinishExam}
+            />
+          )}
+        </ExamShell>
       ) : (
         /* VIEW 3: Reverse-Engineered IELTSNexa UI/UX with Living Soffit WebGL2 Background */
         <IELTSNexaPortal

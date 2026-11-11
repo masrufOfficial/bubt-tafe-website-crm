@@ -258,8 +258,38 @@ function analyzeText(text: string, isTask1: boolean): WritingCriteriaScores {
     gra = 5.5;
   }
 
-  // Calculate task band as average of the 4 criteria
-  const rawAvg = (tr + cc + lr + gra) / 4;
+  // Calculate task band as average of the 4 criteria with strict minimum-sample & repetition guards
+  const spamRatio = wordCount >= 30 ? uniqueWords / wordCount : 1;
+  let adjustedTr = tr;
+  let adjustedCc = cc;
+  let adjustedLr = lr;
+  let adjustedGra = gra;
+
+  if (wordCount < 20) {
+    adjustedTr = 1.5;
+    adjustedCc = 1.5;
+    adjustedLr = 1.5;
+    adjustedGra = 1.5;
+  } else if (wordCount < minWords * 0.35) {
+    adjustedTr = Math.min(adjustedTr, 3.0);
+    adjustedCc = Math.min(adjustedCc, 3.5);
+    adjustedLr = Math.min(adjustedLr, 3.5);
+    adjustedGra = Math.min(adjustedGra, 3.5);
+  } else if (wordCount < minWords * 0.6) {
+    adjustedTr = Math.min(adjustedTr, 4.5);
+    adjustedCc = Math.min(adjustedCc, 5.0);
+    adjustedLr = Math.min(adjustedLr, 5.0);
+    adjustedGra = Math.min(adjustedGra, 5.0);
+  }
+
+  if (spamRatio < 0.22) {
+    adjustedTr = Math.min(adjustedTr, 3.0);
+    adjustedCc = Math.min(adjustedCc, 3.0);
+    adjustedLr = Math.min(adjustedLr, 2.5);
+    adjustedGra = Math.min(adjustedGra, 3.0);
+  }
+
+  const rawAvg = (adjustedTr + adjustedCc + adjustedLr + adjustedGra) / 4;
   const band = roundToHalf(rawAvg);
 
   // Generate actionable diagnostic feedback
@@ -287,10 +317,10 @@ function analyzeText(text: string, isTask1: boolean): WritingCriteriaScores {
   }
 
   return {
-    tr: roundToHalf(tr),
-    cc: roundToHalf(cc),
-    lr: roundToHalf(lr),
-    gra: roundToHalf(gra),
+    tr: roundToHalf(adjustedTr),
+    cc: roundToHalf(adjustedCc),
+    lr: roundToHalf(adjustedLr),
+    gra: roundToHalf(adjustedGra),
     band: Math.min(9.0, Math.max(1.0, band)),
     wordCount,
     paragraphCount,
@@ -309,14 +339,14 @@ export function evaluateWritingSubmission(
   const t1Eval = analyzeText(task1Text, true);
   const t2Eval = analyzeText(task2Text, false);
 
-  // Official IELTS weighting: Task 1 is 33.3%, Task 2 is 66.7%
+  // Official IELTS weighting: Task 1 is 1/3 (33.3%), Task 2 is 2/3 (66.7%)
   let overall = 0;
   if (t1Eval.band > 0 && t2Eval.band > 0) {
-    overall = roundToHalf(0.33 * t1Eval.band + 0.67 * t2Eval.band);
+    overall = roundToHalf((t1Eval.band + 2 * t2Eval.band) / 3);
   } else if (t2Eval.band > 0) {
-    overall = roundToHalf(t2Eval.band * 0.85); // Penalty if Task 1 omitted
+    overall = roundToHalf(t2Eval.band * (2 / 3)); // Task 1 omitted (0 contributing 1/3)
   } else if (t1Eval.band > 0) {
-    overall = roundToHalf(t1Eval.band * 0.4); // Severe penalty if Task 2 omitted
+    overall = roundToHalf(t1Eval.band / 3); // Task 2 omitted (0 contributing 2/3)
   }
 
   overall = Math.min(9.0, Math.max(0, overall));

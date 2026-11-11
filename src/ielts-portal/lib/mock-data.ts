@@ -63,76 +63,80 @@ export const LISTENING_AUDIO_URLS_1: Record<number, string> = {
 
 export const LISTENING_AUDIO_SCRIPTS_1: Record<number, string> = {
   1: `Section 1: Telephone conversation between a university accommodation officer (Sarah) and an incoming postgraduate student (Arthur Pendleton).
-Sarah: Good morning! Westford University Accommodation Services, Sarah speaking. How can I help you with your housing inquiry today?
-Arthur: Oh, good morning Sarah! My name is Arthur Pendleton. That is spelled P-E-N-D-L-E-T-O-N. I have just accepted my admission offer for the Master of Architecture program, and I am calling to reserve a single studio room on campus.
-Sarah: Congratulations on your offer, Arthur! Let me pull up the postgraduate booking portal for you right now. Now, we have several studio units available in the East Wing. Do you have any particular preference regarding the room outlook?
-Arthur: Yes, if possible. Because I spend long hours sketching and working at my desk, I would really love a quiet single room with a garden view, rather than overlooking the main road.
-Sarah: Let me check the floor plan... Yes, you are in luck! We have a lovely quiet studio overlooking the inner courtyard garden. And what date are you planning to arrive on campus?
+Announcer: IELTS Listening, Part 1. You will hear a telephone conversation between a university accommodation officer and an incoming postgraduate student applying for campus housing. First, you have some time to look at questions 1 to 10.
+Sarah: Good morning, Westford University Accommodation Services, Sarah speaking. How can I help you with your housing inquiry today?
+Arthur: Good morning, Sarah. My name is Arthur Pendleton. That is spelled P-E-N-D-L-E-T-O-N. I have just accepted my admission offer for the Master of Architecture program, and I am calling to reserve a single studio room on campus.
+Sarah: Congratulations on your offer, Arthur. Let me pull up the postgraduate booking portal right away. We have several studio units available in the East Wing. Do you have any particular preference regarding the room outlook?
+Arthur: Yes, if possible. Because I spend long hours sketching and working at my desk, I would really appreciate a quiet single room with a garden view, rather than one overlooking the main road.
+Sarah: Let me check the floor plan. Yes, you are in luck. We have an available corner studio facing the inner courtyard garden. What date are you planning to arrive on campus?
 Arthur: My international flight lands in the morning on the 24th of October, so I would like to check in that afternoon.
-Sarah: The 24th of October, noted. And will you be booking our short orientation stay first? How many nights do you need for the orientation period before the main semester contract begins?
-Arthur: Just 4 nights for the orientation period, please. Then my full academic lease starts the following week.
-Sarah: Lovely, 4 nights. Could I take a mobile phone number where our reception desk can reach you when you land?
-Arthur: Of course. My mobile number is 07892-445210. Let me repeat that: 07892-445210.
-Sarah: Got it, 445210. Now, the orientation package includes morning meals in the main dining hall. Do you have any special dietary requirements we should let the catering chef know about?
-Arthur: Yes, actually. I do not eat meat or fish in the mornings, so I would like to request the vegetarian breakfast option, please.
-Sarah: No problem at all, I have ticked vegetarian breakfast on your profile. Now, to secure the booking, how would you like to pay the refundable deposit today?
-Arthur: Can I pay right now using my Visa credit card?
-Sarah: Yes, a Visa credit card is completely fine. Oh, and by the way, since you mentioned arriving straight from the airport, would you like to book a seat on our university shuttle bus?
-Arthur: Oh, that would be a huge relief! Yes please, I will definitely book the airport shuttle service.
-Sarah: Wonderful. One last note for your arrival: because our main reception lobby is having its floors polished that week, you will pick up your electronic keycard from the North Gate security desk.
-Arthur: The North Gate security desk. Right, I have written that down. And how much is the refundable security deposit that you will charge to my card today?
-Sarah: The refundable deposit is 150 pounds, which is returned in full at the end of your stay. Everything is confirmed for you, Arthur!`,
+Sarah: Certainly, the 24th of October is now reserved. Will you be booking our short orientation stay first? How many nights do you require before the full semester lease begins?
+Arthur: We initially thought three nights would be enough, but with registration workshops, let's make it 4 nights for the orientation period, please.
+Sarah: Noted — 4 nights for orientation. Could I take a contact mobile number where our reception desk can reach you when you land?
+Arthur: Of course. My UK mobile number is 0 7 8 9 2, 4 4 5 2 1 0.
+Sarah: Thank you, I have recorded 0 7 8 9 2, 4 4 5 2 1 0 on your file. Now, the orientation package includes morning meals in the main dining hall. Do you have any dietary requirements we should pass on to the catering team?
+Arthur: Yes, I do not eat meat or fish, especially in the mornings, so I would like to request the vegetarian breakfast option, please.
+Sarah: No problem at all, I have selected the vegetarian breakfast option. To confirm this booking today, how would you prefer to pay the refundable deposit?
+Arthur: Would it be possible to pay using my Visa credit card over the phone?
+Sarah: Yes, a Visa credit card is absolutely fine. Also, since you are flying in internationally, would you like to reserve a seat on our university airport shuttle bus?
+Arthur: That would be wonderful, thank you. Please book me onto the airport shuttle service.
+Sarah: All arranged. One final detail for your arrival: because our main reception foyer is undergoing floor repairs that week, you will collect your electronic keycard from the North Gate security desk instead.
+Arthur: Understood — the North Gate security desk. And how much is the refundable security deposit charged to my card today?
+Sarah: The refundable security deposit is 150 pounds, which is returned in full at the end of your tenancy. Everything is confirmed for you, Arthur!`,
 
   2: `Section 2: Orientation talk by Senior Curator Clara Vance at the Royal Botanical Gardens.
-Curator: Good morning everyone, and a very warm welcome to the Royal Botanical Gardens! My name is Clara Vance, and as Senior Curator, I am delighted to show you around our grounds today.
-Curator: Before we step onto the main gravel trail, let me share a bit of history. The Royal Botanical Gardens were officially opened to the public in the year 1894. Initially, the estate served as a private acclimatization collection for rare ferns, before being gifted to the city.
-Curator: Today, our centerpiece is the Glass Conservatory, which houses over 3,000 tropical plant species from the Amazon basin, Borneo, and Madagascar. If you are looking for our newly restored Orchid Pavilion, it is situated immediately to the north of the central swan lake, right across from the stone footbridge.
-Curator: For those of you bringing family or friends later in the month, please remember that we run free guided botanical walking tours every week on Sundays, departing from the main sundial at ten thirty sharp.
-Curator: When you feel ready for a coffee or lunch, our Garden Terrace Cafe is open until five o'clock. We are very proud of the fact that our kitchen sources all of its seasonal produce exclusively from certified local organic farms within thirty miles of the city.
-Curator: Now, a quick word on visitor etiquette inside the humid glasshouses. Because the walkways inside the Glass Conservatory are quite narrow and slippery, photography with tripods is strictly prohibited, as tripods block the paths and can damage delicate low-hanging epiphytes.
-Curator: Our educational botanical illustration and pruning workshops for university students take place in the Darwin Hall, which is the brick building just behind the herbarium.
-Curator: If you decide to sign up for our Annual Friends Membership today, you will also receive reciprocal free admission to 12 partner botanical gardens across the country.
-Curator: One question I am asked almost every day is when to see our giant Amazon water lily in full flower. Because it requires intense daylight and warm water, it blooms primarily during the month of August.
-Curator: Finally, if anyone in your group gets separated or needs assistance from the visitor desk, you can dial extension 304 from any of the green intercom posts along the main path.`,
+Announcer: IELTS Listening, Part 2. You will hear a senior curator giving an orientation talk to visitors and volunteers at the Royal Botanical Gardens. First, you have some time to look at questions 11 to 20.
+Curator: Good morning everyone, and a very warm welcome to the Royal Botanical Gardens. My name is Clara Vance, and as Senior Curator, I am delighted to guide you around our grounds today.
+Curator: Before we walk along the main gravel trail, let me share a brief history of the estate. Although construction began in 1888, the Royal Botanical Gardens were officially opened to the public in the year 1894.
+Curator: Today, our architectural centerpiece is the Glass Conservatory, which houses over 3,000 tropical plant species collected from the Amazon basin, Borneo, and Madagascar. If you wish to visit our newly restored Orchid Pavilion afterwards, walk immediately to the north of the central swan lake, right across from the stone footbridge.
+Curator: For visitors planning to return with family later in the month, please note that we run free guided botanical walking tours every week on Sundays, departing promptly from the main sundial at ten thirty.
+Curator: Whenever you are ready for refreshments, the Garden Terrace Cafe serves lunch until five o'clock. Our kitchen prides itself on sourcing all seasonal produce exclusively from certified local organic farms within thirty miles of the city.
+Curator: Now, a quick note on visitor etiquette inside the humid glasshouses. Handheld cameras are welcome, however, because the walkways inside the Glass Conservatory are narrow and damp, photography with tripods is strictly prohibited, as tripods block pathways and risk damaging rare orchids.
+Curator: Our weekend botanical illustration and pruning workshops for university students take place inside the Darwin Hall, located directly behind the glasshouse complex.
+Curator: Should you choose to join our Annual Friends Membership today, your pass includes reciprocal free admission to 12 partner botanical gardens across the country.
+Curator: Visitors frequently ask when our giant Amazon water lily can be seen in full bloom. Because it demands intense summer heat and sunlight, it flowers primarily during the month of August.
+Curator: Finally, if anyone in your party becomes separated or requires assistance from visitor services, simply dial extension 304 from any green intercom post along the main path.`,
 
   3: `Section 3: Academic tutorial discussion between final-year students Maya and Liam and their supervisor, Professor Howard.
-Professor Howard: Come in, Maya, Liam, take a seat. I have just finished reading the draft literature review and methodology plan you submitted for your joint research project. Overall, it is a very promising start.
-Maya: Thank you, Professor Howard. When Liam and I critically reviewed the previous sample dissertations in the department archive, we felt their biggest weakness was that they overlooked recent European studies from the last three years.
-Liam: Exactly. Almost all the prior papers focused exclusively on North American data, whereas the recent European longitudinal trials show completely different urban mobility patterns.
-Professor Howard: I completely agree with your assessment. Now, given that you want to capture both statistical commuter trends and personal motivations, relying on a single survey won't be enough. For your dissertation, I strongly recommend that you adopt triangulated mixed methods.
-Maya: Triangulated mixed methods — so combining quantitative transit card datasets with structured qualitative interviews?
-Professor Howard: Precisely. However, to ensure statistical power for the quantitative survey portion, your target sample size must include at least 250 participants across the metropolitan area.
-Liam: We can definitely reach 250 participants if we distribute the questionnaire across three commuter rail hubs. What is the deadline for submitting our human subjects clearance to the university ethics committee?
-Professor Howard: Make sure you highlight this in your calendar: the ethics committee approval deadline is Friday, November 14th.
-Maya: We will submit it by the 10th to be safe. Once the raw survey responses come in, should we process the regression models using SPSS?
-Professor Howard: Yes, the department requires you to run your cohort variance analysis in SPSS, and the university license is already installed in Lab 4.
-Liam: And before we launch the full 250-person survey, you mentioned in your margin notes that we must run a small pilot test first?
-Professor Howard: Absolutely. A pilot test with fifteen volunteers is essential to test survey question clarity and response latency.
-Maya: That makes total sense. Also, regarding next month's departmental colloquium, how long is our scheduled student presentation?
-Professor Howard: Your presentation slot is strictly 20 minutes, including five minutes for questions from the faculty panel.
-Liam: And where do the other postgraduate students submit their peer feedback forms after our talk?
-Professor Howard: All peer evaluation forms are uploaded directly through the university Moodle portal right after the session. Oh, and please double-check your bibliography — remember that every citation must follow APA 7th Edition.
-Maya: APA 7th Edition, noted. And what is the maximum word count for the preliminary draft?
-Professor Howard: The preliminary draft word limit is 5000 words, excluding appendices and statistical tables.`,
+Announcer: IELTS Listening, Part 3. You will hear two final-year university students, Maya and Liam, discussing their dissertation proposal with their academic supervisor, Professor Howard. First, you have some time to look at questions 21 to 30.
+Professor Howard: Come in, Maya and Liam, please take a seat. I have finished reviewing the draft literature review and methodology plan you submitted for your joint dissertation. Overall, it is a very encouraging start.
+Maya: Thank you, Professor Howard. When Liam and I evaluated the archived dissertations from earlier cohorts, we noticed their biggest shortcoming was that they overlooked recent European studies from the last three years.
+Liam: Yes, nearly every prior paper relied solely on North American surveys, whereas recent European longitudinal trials reveal very different commuter patterns.
+Professor Howard: A perceptive critique. Given that your goal is to capture both quantitative passenger volumes and individual travel choices, a single survey will not suffice. For your study, I strongly advise adopting triangulated mixed methods.
+Maya: So by triangulated mixed methods, you mean combining quantitative transit smartcard datasets with structured qualitative interviews?
+Professor Howard: Precisely. To achieve sufficient statistical power in the quantitative survey phase, your target sample size must include at least 250 participants across the metropolitan network.
+Liam: We can reach 250 participants easily by distributing questionnaires at three major rail hubs. Could you confirm the deadline for our human subjects clearance with the university ethics committee?
+Professor Howard: Highlight this date in your calendar: the ethics committee approval deadline is Friday, November 14th. Do not leave it late, as the board pauses over winter.
+Maya: We will aim to lodge the paperwork by November 10th to stay ahead. Once we collect the raw responses, should we run our regression modeling in S-P-S-S?
+Professor Howard: Yes, the faculty requires all cohort variance analysis to be processed in S-P-S-S, and student licenses are ready in Computer Lab 4.
+Liam: And before launching the full survey, your margin note emphasized running a short pilot test first?
+Professor Howard: Essential. Running a pilot study with fifteen volunteers allows you to verify survey question clarity and response latency before full deployment.
+Maya: Understood. Turning to next month's departmental colloquium, how long is our scheduled student presentation?
+Professor Howard: Each research pair is allocated strictly 20 minutes, including five minutes for panel questions.
+Liam: And where will fellow postgraduates upload their peer feedback forms afterwards?
+Professor Howard: Peer evaluation forms are submitted electronically via the university Moodle portal straight after your talk. Also, ensure every reference in your bibliography strictly follows A-P-A 7th Edition formatting.
+Maya: A-P-A 7th Edition, noted. Finally, what is the maximum length allowed for the preliminary draft?
+Professor Howard: Your preliminary draft word limit is 5,000 words, excluding statistical appendices.`,
 
   4: `Section 4: University Marine Biology Lecture on Deep-Sea Bioluminescence.
-Lecturer: Good afternoon, everyone. In today's marine biology lecture, we are descending into the mesopelagic and bathypelagic zones of the world's oceans to examine one of evolution's most remarkable adaptations: marine bioluminescence.
-Lecturer: In fundamental biochemical terms, bioluminescence is defined as visible light produced and emitted through a chemical reaction inside a living organism. Unlike fluorescence, bioluminescence generates cold light internally with almost zero thermal energy loss.
-Lecturer: This reaction depends on two critical molecular components. First, the primary light-emitting substrate molecule is a compound called luciferin. Second, in order for luciferin to oxidize and release photons of light, the reaction must be accelerated by a specialized catalytic enzyme known as luciferase.
-Lecturer: Just how common is this trait in the deep ocean? Recent quantitative ROV surveys revealed that exceeding 75% of deep-sea pelagic individuals produce their own light.
-Lecturer: Why has natural selection favored bioluminescence so overwhelmingly? One primary ecological function is counter-illumination, which serves as predator camouflage. By matching the intensity of dim downwelling sunlight from above, mid-water squid erase their own silhouette when viewed by predators lurking below.
-Lecturer: Conversely, deep-sea bathypelagic anglerfish use light for offensive predation. Female anglerfish project a fleshy, luminous lure called an esca just in front of their jaws to draw crustacean prey within striking distance.
-Lecturer: Because water absorbs red and yellow light within the top twenty meters, deep-ocean organisms emit light almost exclusively in the blue-green spectrum, around 470 nanometers, where wavelengths travel farthest through seawater.
-Lecturer: Beyond marine ecology, these proteins have revolutionized modern biomedicine. Oncologists and geneticists routinely splice bioluminescent reporter genes into laboratory models to track the spread of cancer cells in real time without invasive surgery.
-Lecturer: Historically, mariners reported mysterious glowing seas caused by dense blooms of surface microorganisms known as dinoflagellates when agitated by breaking waves.
-Lecturer: Today, however, deep-sea bioluminescent ecosystems face growing threats: deep-ocean seabed mining and industrial sediment plumes risk blinding visual communication channels and disrupting deep-sea food webs.`,
+Announcer: IELTS Listening, Part 4. You will hear part of a marine biology lecture on the biochemistry and ecology of deep-sea bioluminescence. First, you have some time to look at questions 31 to 40.
+Lecturer: Good afternoon, everyone. In today's marine biology lecture, we descend into the mesopelagic and bathypelagic zones of the open ocean — depths below two hundred meters where sunlight vanishes — to examine one of evolution's most astonishing adaptations: marine bioluminescence.
+Lecturer: In fundamental biochemical terms, bioluminescence is defined as visible light generated and emitted through a chemical reaction inside a living organism. Unlike passive fluorescence, bioluminescence creates cold light internally with almost zero thermal energy waste.
+Lecturer: This biological reaction relies upon two vital molecular components. First, the primary light-emitting substrate molecule is a compound termed luciferin. Second, to accelerate the oxidation of luciferin and release photons cleanly, organisms employ a catalytic enzyme known as luciferase.
+Lecturer: How widespread is living light in the deep ocean? Comprehensive surveys using remotely operated vehicles revealed that exceeding 75% of deep-sea pelagic individuals — ranging from siphonophores to bristlemouth fish — manufacture their own illumination.
+Lecturer: Why has natural selection favored this ability so strongly? One primary ecological function is counter-illumination, serving as predator camouflage. By emitting dim downward light matching overhead twilight, midwater squid erase their dark silhouette from predators waiting below.
+Lecturer: Conversely, bathypelagic anglerfish deploy light for active hunting. Female anglerfish dangle a fleshy, luminous lure called an esca just ahead of their jaws, enticing crustacean prey into striking range.
+Lecturer: Because seawater absorbs longer red and yellow wavelengths near the surface, deep-sea organisms emit light overwhelmingly within the blue-green spectrum, centered near 470 nanometers, where light penetrates farthest through water.
+Lecturer: Beyond marine ecology, bioluminescent proteins have transformed clinical medicine. Oncologists routinely insert bioluminescent reporter genes into laboratory models to monitor the spread of cancer cells non-invasively in real time.
+Lecturer: Historically, sailors documented vast nocturnal milky seas stretching to the horizon — glowing surface waters created by dense blooms of microorganisms called dinoflagellates when stirred by breaking waves.
+Lecturer: Today, however, these deep-sea sensory networks confront serious industrial hazards: deep-ocean seabed mining and heavy sediment plumes threaten to blind visual signaling and destabilize fragile food webs.`,
 };
 
 export const READING_PASSAGES_1: ReadingPassage[] = [
   {
     passageNumber: 1,
     title: 'The Evolution of High-Speed Rail & Sustainable Urban Mobility',
-    content: `High-speed rail (HSR) represents one of the most transformative engineering feats in modern terrestrial transport. Initiated systematically in Japan with the 1964 debut of the Tokaido Shinkansen between Tokyo and Osaka, bullet trains demonstrated that electrified passenger rail could outpace both conventional automobiles and regional aviation over medium distances (300 to 800 kilometers).
+    content: `High-speed rail (HSR) represents one of the most transformative engineering feats in modern terrestrial transport. Initiated systematically in Japan with the 1964 debut of the Tokaido Shinkansen between Tokyo and Osaka as the world's first commercial high-speed railway, bullet trains demonstrated that electrified passenger rail could outpace both conventional automobiles and regional aviation over medium distances (300 to 800 kilometers).
 
 Over subsequent decades, France’s TGV (Train à Grande Vitesse), Germany’s ICE, and more recently, the colossal high-speed rail network of China - which accounts for more than two-thirds of the world's total high-speed trackage - have redesigned national economic geographies. By linking secondary cities to megalopolis economic hubs, travel times plummeted by up to 70%, catalyzing labor mobility and regional revitalization.
 
@@ -184,7 +188,7 @@ Crucially, the benefits of bilingualism extend far into senescence. In groundbre
     title: 'Artificial Intelligence and Supercomputing in Planetary Climate Forecasting',
     content: `Numerical climate forecasting has historically relied upon deterministic physical equations governing thermodynamics, hydrodynamics, and radiation transfer across discretized atmospheric grids. Global Circulation Models (GCMs) divide the planet into three-dimensional grid cells, commonly spanning 50 to 100 square kilometers. However, localized atmospheric phenomena - such as cumulonimbus cloud convection, aerosol nucleation, and microclimatic precipitation - operate at spatial scales far smaller than conventional grid resolutions, forcing climatologists to approximate these variables through parameterizations.
 
-Enter machine learning and deep neural networks. By training on petabytes of satellite telemetry, ocean sensor buoys, and century-long reanalysis datasets, modern artificial intelligence models (such as Fourier Neural Operators and diffusion forecasting models) can simulate atmospheric trajectories at speedups exceeding 1,000 to 10,000 times that of traditional supercomputer solvers. Where standard ensemble simulations once required days of high-performance computing clusters, neural models produce 15-day extreme weather outlooks in mere seconds.
+Enter machine learning and deep neural networks. By training on petabytes of satellite telemetry, ocean sensor buoys, and historical meteorological reanalysis datasets spanning over a century, modern artificial intelligence models (such as Fourier Neural Operators and diffusion forecasting models) can simulate atmospheric trajectories at speedups exceeding 1,000 to 10,000 times that of traditional supercomputer solvers. Where standard ensemble simulations once required days of high-performance computing clusters, neural models produce 15-day extreme weather outlooks in mere seconds.
 
 Nonetheless, leading meteorologists caution against discarding physical principles entirely. Deep neural networks remain "black boxes" vulnerable to out-of-distribution hallucinations when presented with unprecedented climate tipping points, such as the sudden collapse of the Atlantic Meridional Overturning Circulation (AMOC). Consequently, the vanguard of climate science is hybrid physics-informed neural networks (PINNs), which embed thermodynamic conservation laws directly into neural loss functions, safeguarding forecasting integrity.`,
     questions: [
@@ -333,73 +337,77 @@ export const LISTENING_AUDIO_URLS_2: Record<number, string> = {
 
 export const LISTENING_AUDIO_SCRIPTS_2: Record<number, string> = {
   1: `Section 1: Conversation between a receptionist (Fiona) at the Northgate Community Health Clinic and a new resident (Marcus Henderson).
+Announcer: IELTS Listening, Part 1. You will hear a telephone conversation between a medical clinic receptionist and a new resident registering as a patient. First, you have some time to look at questions 1 to 10.
 Fiona: Good morning, Northgate Community Health Clinic, Fiona speaking. How can I help you today?
-Marcus: Hello Fiona. We have just moved into the neighborhood this week, and I would like to register as a new patient at the clinic and book an initial health check.
-Fiona: Welcome to Northgate! I can certainly set up your patient chart right now. Could I start by taking your surname, please?
-Marcus: Yes, my surname is Henderson. That is spelled H-E-N-D-E-R-S-O-N. First name Marcus.
+Marcus: Hello, Fiona. We moved into the neighborhood earlier this week, and I would like to register as a new patient and schedule an initial health check.
+Fiona: Welcome to Northgate. I can certainly set up your patient file right away. Could I start by taking your surname, please?
+Marcus: Yes, my surname is Henderson, spelled H-E-N-D-E-R-S-O-N. First name Marcus.
 Fiona: Thank you, Marcus. And what is your current residential street address?
-Marcus: I live at 42 Elmwood Avenue, just opposite the primary school.
-Fiona: 42 Elmwood Avenue. And could you give me your date of birth?
+Marcus: I live at 42 Elmwood Avenue, right opposite the primary school.
+Fiona: Got it — 42 Elmwood Avenue. Could you give me your date of birth as well?
 Marcus: Yes, it is the 15th of July, 1998.
-Fiona: 15th of July, 1998. And what is your current occupation for our demographic records?
-Marcus: I work full-time as a civil engineer for the regional water board.
-Fiona: A civil engineer, lovely. Now, before you see the doctor, I need to record any known drug allergies on your electronic medical file. Are you allergic to any medications?
-Marcus: Yes, I have a severe allergy to penicillin, so that definitely needs to be flagged in red on my chart.
-Fiona: I have highlighted penicillin in your allergy alert box. Now, for your initial routine registration check-up, when would be the most convenient time for an appointment?
-Marcus: Because I am on construction sites early in the week, Thursday morning would suit me best.
-Fiona: Let me check Thursday morning... Yes, we have a nine-fifteen slot open. Do you have a preference for which general practitioner you see?
-Marcus: My neighbor recommended Dr. Eleanor Vance, if she is taking new patients.
-Fiona: Yes, Dr. Vance is available at nine-fifteen on Thursday! When you arrive for your first visit, please bring one official proof of address, such as a recent utility bill, along with your photo ID.
-Marcus: I have my electricity utility bill right in my folder, so I will bring that. Oh, and if I drive to the clinic, where is the patient car park located?
-Fiona: Our patient car park is directly behind the pharmacy next door, and parking is free for up to two hours.
-Marcus: Behind the pharmacy. And how much does the optional comprehensive blood screening panel cost for new patients?
-Fiona: The optional full blood screening profile costs 35 pounds. You are all booked in for Thursday morning with Dr. Vance, Marcus!`,
+Fiona: Fifteenth of July, 1998. And what is your current full-time occupation for our demographic records?
+Marcus: I work as a civil engineer for the regional water authority.
+Fiona: Lovely. Before booking the doctor, I must record any known medication allergies in your medical file. Are you allergic to any drugs?
+Marcus: Yes, I have a severe allergy to penicillin, so please flag that prominently on my chart.
+Fiona: I have added penicillin to your red allergy alert box. Now, for your routine registration check-up, when would suit you best?
+Marcus: Since I work out on construction sites early in the week, Thursday morning would be ideal for me.
+Fiona: Let me check Thursday morning. Yes, we have a nine-fifteen appointment open. Do you have a preferred general practitioner?
+Marcus: My neighbor highly recommended Doctor Eleanor Vance, if she is accepting new patients.
+Fiona: Yes, Doctor Vance is available at nine-fifteen on Thursday. For your first appointment, please bring photo ID alongside one proof of address, such as a recent utility bill.
+Marcus: I already have my electricity utility bill ready in my folder. Also, if I drive over, where is the patient car park?
+Fiona: Our patient car park sits directly behind the pharmacy next door, and parking is complimentary for two hours.
+Marcus: Behind the pharmacy, great. And how much does the optional comprehensive blood screening profile cost?
+Fiona: The optional full blood screening profile is 35 pounds. You are all booked for Thursday morning with Doctor Vance, Marcus!`,
 
   2: `Section 2: Director David Thorne introducing the newly renovated Riverside Cultural Center to local residents.
-Director: Good evening, everyone, and thank you all for joining us for the grand reopening tour of the Riverside Cultural Center! My name is David Thorne, and I am the Center Director.
-Director: Many of you will remember this striking red-brick landmark from years past. Before the municipal council purchased and converted it into an arts complex, this building originally operated in the nineteenth century as a textile mill, powered by the river current.
-Director: Following our eighteen-month architectural restoration, we have reorganized the floor plan so every creative discipline has dedicated acoustic and lighting facilities. The Main Auditorium, which seats four hundred guests for symphony concerts and theatre productions, is situated on the ground floor.
-Director: If you have signed up for our evening pottery and ceramic throwing classes, those take place in the West Wing Studio, where we have installed three new electric kilns.
-Director: This Friday evening marks the opening of our autumn photography exhibition, which celebrates forty years of local maritime history and harbor life.
-Director: And we have wonderful news for families: every Saturday morning from ten until noon, all children under twelve can join our interactive art workshops completely free of charge, with all paints and canvases provided.
-Director: After exploring the galleries, do visit our rooftop cafe on the third level, which features a glass wrap-around terrace offering a panoramic view of the harbor.
-Director: For those interested in supporting the center year-round, our Annual Patron Membership costs 60 pounds per year and includes priority booking plus a twenty percent discount at the bookshop.
-Director: To encourage green transport, we have installed forty covered bicycle racks right outside the south entrance, complete with CCTV coverage.
-Director: A polite reminder before we enter the main exhibition halls: during live acoustic performances and gallery talks, all mobile phones must be switched to silent mode.
-Director: Finally, if you are interested in volunteering as an event steward or gallery guide, please pick up a green volunteer application pack from the information desk in the atrium. Enjoy the tour!`,
+Announcer: IELTS Listening, Part 2. You will hear the director of the newly restored Riverside Cultural Center welcoming local residents on an orientation tour. First, you have some time to look at questions 11 to 20.
+Director: Good evening, everyone, and thank you for joining the grand reopening tour of the Riverside Cultural Center. My name is David Thorne, Center Director.
+Director: Many of you will recognize this red-brick riverfront landmark. Long before the council converted it into an arts hub, this building operated during the nineteenth century as a textile mill, powered by the river current.
+Director: After our eighteen-month architectural restoration, every discipline enjoys purpose-built acoustics. The four-hundred-seat Main Auditorium for symphony concerts and theatre lies right here on the ground floor.
+Director: If you have enrolled in evening pottery and ceramic throwing classes, head down to the West Wing Studio, which houses three brand-new electric kilns.
+Director: This Friday evening launches our autumn photography exhibition, showcasing forty years of local maritime history and dockside trade.
+Director: I also have exciting news for young families: every Saturday morning between ten and noon, children under twelve may attend interactive art workshops completely free of charge, with all materials supplied.
+Director: After viewing the galleries, be sure to visit the rooftop cafe on the third level, whose glass terrace offers a panoramic view of the harbor.
+Director: Residents who wish to support our arts program year-round can purchase an Annual Patron Membership for 60 pounds per year, including priority seat booking and a twenty percent bookshop discount.
+Director: To promote green commuting, we have built forty covered bicycle racks outside the south entrance, monitored by security cameras.
+Director: One quick reminder before entering the halls: during live acoustic performances, mobile phones must remain switched to silent mode.
+Director: Finally, anyone eager to serve as a gallery steward or event helper can collect a green volunteer application pack from the atrium information desk. Enjoy your tour!`,
 
-  3: `Section 3: Electrical engineering students Chloe and Ethan discussing their renewable microgrid capstone project with Dr. Patel.
-Dr. Patel: Hello Chloe, hello Ethan. Come on in. I have been looking over the telemetry data from your campus renewable microgrid prototype. How are the field tests progressing?
-Chloe: Overall really well, Dr. Patel, though we hit an interesting technical hurdle last week. Our main challenge with the rooftop solar microgrid is voltage fluctuations during peak cloud cover, when passing cumulus clouds cause sudden drops in photovoltaic output.
-Ethan: Right, and when the solar array drops by sixty percent in ten seconds, the inverter struggles to stabilize the frequency without drawing from the main grid.
-Dr. Patel: That is a classic microgrid transient issue. To smooth out those rapid frequency dips, which battery storage chemistry have you decided to integrate into the buffer bank?
-Chloe: After comparing thermal stability and cycle life, we selected lithium iron phosphate battery cells, because they handle rapid charge-discharge cycles without thermal runaway risks.
-Dr. Patel: An excellent engineering choice. And where have you been collecting your real-world load demand measurements over the past fortnight?
-Ethan: We installed smart current sensors across the Engineering Annex building, monitoring its laboratories and HVAC chillers.
-Chloe: And we logged continuous power draw over a 14-day monitoring window, capturing both weekday lab peaks and weekend baseline loads.
-Dr. Patel: Very thorough. What software environment are you using to model the microgrid load-balancing algorithm?
-Ethan: We built the predictive control simulation in MATLAB Simulink, which allowed us to test three different dispatch algorithms.
-Chloe: And the simulation results were really encouraging: by shifting the chiller's pre-cooling cycle by thirty minutes, we achieved a peak energy reduction of 22 percent!
-Dr. Patel: A 22 percent peak shaving improvement is publishable work! Speaking of which, the undergraduate research grant application to fund your hardware enclosure closes on March 31st, so make sure your budget sheet is signed.
-Ethan: We have prepared the budget already. For the final faculty symposium next month, Dr. Patel, should we focus on the software code, or bring the physical inverter board?
-Dr. Patel: The judging panel responds best to tangible hardware, so definitely bring a working scale prototype along with your poster.
-Chloe: We will mount the controller on an acrylic display board. Oh, and in the written report, which section still needs more work?
-Dr. Patel: Your technical equations are rock solid, but you need to expand the cost-benefit analysis section so facilities managers can see the payback period.
-Ethan: We will add a five-year amortization table tonight. And what is the maximum page limit for our final engineering report?
-Dr. Patel: The final report must not exceed 30 pages, including circuit schematics. Great job, both of you!`,
+  3: `Section 3: Electrical engineering students Chloe and Ethan discussing their renewable microgrid capstone project with Doctor Patel.
+Announcer: IELTS Listening, Part 3. You will hear two electrical engineering students, Chloe and Ethan, reviewing their renewable microgrid capstone project with their advisor, Doctor Patel. First, you have some time to look at questions 21 to 30.
+Dr. Patel: Hello Chloe, hello Ethan, come on in. I have examined the telemetry logs from your campus renewable microgrid prototype. How are the field tests progressing?
+Chloe: Mostly smoothly, Doctor Patel, though we encountered a significant technical challenge last week. With our rooftop solar microgrid, rapid voltage fluctuations during peak cloud cover occur whenever cumulus clouds abruptly shade the panels.
+Ethan: Right — when irradiance drops sixty percent in seconds, the inverter struggles to hold bus frequency steady without pulling grid power.
+Dr. Patel: A classic microgrid transient challenge. To cushion those steep dips, which battery storage chemistry did you choose for the buffer bank?
+Chloe: After evaluating thermal safety and cycle life, we opted for lithium iron phosphate battery cells, which tolerate high-rate cycling without thermal runaway.
+Dr. Patel: Sound engineering judgment. Where did you deploy your real-world load demand metering over the last fortnight?
+Ethan: We fitted smart current sensors throughout the Engineering Annex building, tracking both laboratory benches and climate chillers.
+Chloe: And we captured continuous demand telemetry across a clean 14-day monitoring window covering weekdays and weekends.
+Dr. Patel: Thorough data collection. Which simulation suite is driving your load-balancing control model?
+Ethan: We coded our predictive control simulation inside MATLAB Simulink, allowing side-by-side tests of three dispatch strategies.
+Chloe: Encouragingly, shifting the HVAC chiller pre-cooling schedule forward thirty minutes delivered a peak energy reduction of 22 percent.
+Dr. Patel: Twenty-two percent peak shaving is strong, publishable performance. Keep in mind that the undergraduate research grant for your hardware enclosure closes on March 31st.
+Ethan: Our budget form is nearly ready. For next month's final faculty symposium, should we emphasize software slides or display the physical inverter board?
+Dr. Patel: Evaluators respond far better to working hardware, so definitely bring a working scale prototype alongside your poster.
+Chloe: We will mount the controller onto an acrylic demonstration panel. In our written report, which section needs further development?
+Dr. Patel: Your differential equations are spotless, but you must expand the cost-benefit analysis section so campus engineers can evaluate the investment payback period.
+Ethan: We will build a five-year financial amortization table tonight. Finally, what is the upper page limit for the engineering report?
+Dr. Patel: Your final submission must not exceed 30 pages, schematics included. Well done, both of you!`,
 
   4: `Section 4: Academic engineering lecture on the history, physics, and economic impact of high-speed rail networks.
-Lecturer: Good morning, everyone. Today we continue our series on sustainable transport infrastructure by examining the evolution and civil engineering principles of high-speed rail networks.
-Lecturer: The modern era of high-speed passenger rail began in October 1964 in Japan, with the inauguration of the Tokaido Shinkansen linking Tokyo and Osaka.
-Lecturer: As train velocities surpassed two hundred and fifty kilometers per hour, engineers encountered severe aerodynamic obstacles, particularly tunnel boom. To solve this, Japanese engineers looked to nature and redesigned the locomotive nose cone by mimicking the beak of the kingfisher bird, which dives from air into water with virtually zero splash.
-Lecturer: At the track level, traditional jointed rails caused intolerable vibration at high speeds. Consequently, modern high-speed corridors rely on continuous welded rail laid on pre-stressed concrete slabs, eliminating expansion joints altogether.
-Lecturer: Furthermore, because centrifugal forces increase with the square of velocity, high-speed lines require a wide minimum curve radius of at least 4,000 meters, alongside banked turns.
-Lecturer: How is power delivered to a train moving at three hundred kilometers per hour? High-speed trainsets draw high-voltage alternating current from overhead catenary wires via a roof-mounted pantograph that maintains constant sliding contact.
-Lecturer: Even braking systems had to be reinvented. Modern bullet trains use regenerative braking, turning their traction motors into generators that feed electricity back into the overhead grid during deceleration.
-Lecturer: From a transport economics perspective, empirical studies show that high-speed rail is most competitive with commercial aviation over medium intercity distances between 300 and 800 kilometers.
-Lecturer: Environmentally, the modal shift from short-haul flights to electrified rail reduces carbon dioxide emissions per passenger-kilometer by up to 75 percent.
-Lecturer: However, civil engineers still face formidable geotechnical challenges when routing tracks across soft alluvial floodplains, where land subsidence and soil liquefaction require deep concrete viaduct piles driven down to bedrock.
-Lecturer: Finally, beyond transport efficiency, high-speed rail acts as a powerful catalyst for regional economic decentralization across secondary cities.`,
+Announcer: IELTS Listening, Part 4. You will hear part of a civil engineering lecture on the development, aerodynamics, and economic effects of high-speed rail networks. First, you have some time to look at questions 31 to 40.
+Lecturer: Good morning, everyone. Today we examine sustainable intercity infrastructure by exploring the engineering principles behind high-speed rail systems.
+Lecturer: The modern age of high-speed passenger rail opened in October 1964 in Japan, when the Tokaido Shinkansen began carrying passengers between Tokyo and Osaka.
+Lecturer: As operating speeds climbed beyond two hundred and fifty kilometers per hour, engineers faced intense aerodynamic pressure waves inside tunnels, known as tunnel boom. To eliminate this acoustic shock, Japanese designers reshaped the train nose cone by mimicking the streamlined beak of the kingfisher bird, which dives into water with virtually zero splash.
+Lecturer: Down on the permanent way, traditional jointed rails created severe vibration and bolt fatigue. Consequently, contemporary high-speed lines rely on continuous welded rail anchored onto reinforced concrete slabs, removing noisy expansion gaps altogether.
+Lecturer: Moreover, because lateral centrifugal force climbs with the square of velocity, high-speed routes require an exceptionally broad minimum curve radius of at least 4,000 meters with precision banked turns.
+Lecturer: How does electrical energy reach a locomotive traveling at three hundred kilometers per hour? High-speed trains collect high-voltage alternating current from overhead catenary cables through a spring-loaded roof pantograph keeping unbroken sliding contact.
+Lecturer: Braking systems also required innovation. Rather than relying solely on friction discs that overheat under a heavy trainset, bullet trains apply regenerative braking, reversing traction motors into generators that feed electricity back into the overhead supply during deceleration.
+Lecturer: Economically, transport studies confirm that high-speed rail outperforms commercial aviation most decisively over intercity distances between 300 and 800 kilometers, avoiding distant airport transfers.
+Lecturer: Environmentally, replacing short-haul regional flights with electric bullet trains slashes carbon dioxide emissions per passenger-kilometer by up to 75 percent.
+Lecturer: Yet major geotechnical hurdles persist across soft alluvial river valleys, where land subsidence and soil liquefaction require deep concrete foundation piles driven to bedrock.
+Lecturer: Ultimately, fast rail stimulates regional economic decentralization, letting secondary provincial cities thrive within easy commuting range of national capitals.`,
 };
 
 export const LISTENING_QUESTIONS_3: QuestionItem[] = [
@@ -536,7 +544,7 @@ To break this ecological feedback loop, marine ecologists in Australia and Indon
     title: 'The Architecture of Ancient Roman Marine Concrete',
     content: `While modern Portland cement concrete typically deteriorates within 50 to 100 years when exposed to relentless saltwater wave action, ancient Roman harbors and breakwaters - such as those at Caesarea Maritima and Portus - have endured submerged in the Mediterranean Sea for over two millennia, growing progressively stronger over time. For centuries, the precise chemical mechanism behind the extraordinary longevity of Roman opus caementicium remained an engineering enigma.
 
-Using synchrotron X-ray microdiffraction at Lawrence Berkeley National Laboratory, mineralogists discovered that Roman builders mixed volcanic ash (pozzolana) from the Bay of Naples with quicklime and rubble, then hydrated the mortar with seawater. Rather than eroding the structure, seawater percolating through microscopic pores dissolved volcanic glass and triggered a rare hydrothermal reaction. This crystallized interlocking plates of aluminous tobermorite and phillipsite - resilient silicate minerals normally formed only inside volcanic craters.
+Using synchrotron X-ray microdiffraction at Lawrence Berkeley National Laboratory, mineralogists discovered that Roman builders mixed volcanic ash (pozzolana) from the Bay of Naples with quicklime and rubble, then hydrated the mortar with seawater. Rather than eroding the structure, seawater percolating through microscopic pores dissolved volcanic glass and triggered a rare hydrothermal reaction. This crystallized interlocking plates of aluminous tobermorite and phillipsite - resilient silicate minerals normally formed only inside intense volcanic heat, making aluminous tobermorite impossible to synthesize easily at ambient room temperature in modern Portland cement.
 
 Furthermore, recent MIT petrographic analyses identified millimeter-scale white "lime clasts" embedded throughout Roman concrete. Previously dismissed as sloppy mixing, these reactive calcium carbonate nodules arose from "hot mixing" with quicklime at temperatures around 200°C. Whenever hairline structural cracks form centuries later, infiltrating rainwater dissolves calcium from the lime clasts, which recrystallizes to seal the fissure autonomously - an ancient precursor to self-healing biomimetic materials.`,
     questions: [
@@ -720,7 +728,7 @@ function buildCambridgeTopicModules(test: MockTest, idx: number): MockTest {
   const streets = ['maple', 'oakwood', 'primrose', 'sycamore', 'chestnut', 'hawthorn', 'Waverley', 'Clarendon', 'Beaumont', 'Pembroke'];
   const months = ['September', 'October', 'November', 'January', 'February', 'March', 'April', 'May', 'June', 'July'];
   const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
-  const halls = ['utherford', 'Kelvin', 'Faraday', 'Newton', 'Maxwell', 'Fleming', 'Rosalind', 'Halley', 'Hooke', 'Babbage'];
+  const halls = ['Rutherford', 'Kelvin', 'Faraday', 'Newton', 'Maxwell', 'Fleming', 'Rosalind', 'Halley', 'Hooke', 'Babbage'];
 
   const surname = surnames[idx % surnames.length];
   const street = streets[idx % streets.length];

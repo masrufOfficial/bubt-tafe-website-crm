@@ -57,42 +57,76 @@ function pickVoiceForSpeaker(speakerRaw: string, lineIndex: number, section: num
   };
 }
 
-function parseTranscriptIntoTurns(script: string, section: number): Array<{ voice: string; text: string; rate: string }> {
+function createSilenceFramesMp3(durationMs: number): Buffer {
+  // Valid MPEG-2 Layer 3 (24kHz, 96kbps, mono, 288 bytes/frame, 24ms/frame) zero-amplitude silence frame
+  const frameSize = 288;
+  const frameCount = Math.max(1, Math.round(durationMs / 24));
+  const frame = Buffer.alloc(frameSize, 0);
+  // Header bytes: 0xFF 0xF3 0xA4 0xC4 -> Sync + MPEG2 + Layer3 + NoCRC, 96kbps + 24kHz + no pad, Mono
+  frame[0] = 0xff;
+  frame[1] = 0xf3;
+  frame[2] = 0xa4;
+  frame[3] = 0xc4;
+  return Buffer.concat(Array.from({ length: frameCount }, () => frame));
+}
+
+function cleanTextForSpeech(raw: string): string {
+  return raw
+    .replace(/&/g, ' and ')
+    .replace(/</g, '')
+    .replace(/>/g, '')
+    .replace(/£(\d[\d,]*)/g, '$1 pounds')
+    .replace(/\bDr\.\s*/g, 'Doctor ')
+    .replace(/\bSPSS\b/g, 'S P S S')
+    .replace(/\bAPA\b/g, 'A P A')
+    .replace(/—/g, ', ');
+}
+
+function parseTranscriptIntoTurns(script: string, section: number): Array<{ voice: string; text: string; rate: string; pauseAfterMs: number }> {
   const lines = script
     .split(/\r?\n/)
     .map((l) => l.trim())
     .filter(Boolean);
 
-  const turns: Array<{ voice: string; text: string; rate: string }> = [
-    {
+  const turns: Array<{ voice: string; text: string; rate: string; pauseAfterMs: number }> = [];
+  const hasExplicitAnnouncer = lines.some((l) => l.toLowerCase().startsWith('announcer:'));
+
+  if (!hasExplicitAnnouncer) {
+    turns.push({
       voice: 'en-GB-LibbyNeural',
-      text: `IELTS Listening, Section ${section}. First, you have some time to look at the questions for Section ${section}.`,
+      text: `IELTS Listening, Part ${section}. First, you have some time to look at the questions for Part ${section}.`,
       rate: '-4%',
-    },
-  ];
+      pauseAfterMs: 1800,
+    });
+  }
 
   lines.forEach((line, idx) => {
     const colonIdx = line.indexOf(':');
     if (colonIdx > 0 && colonIdx < 35) {
       const speaker = line.slice(0, colonIdx).trim();
-      const spoken = line.slice(colonIdx + 1).trim();
+      const spoken = cleanTextForSpeech(line.slice(colonIdx + 1).trim());
       if (!spoken) return;
+      // Metadata heading lines starting with "Section X:" should not be read aloud when an Announcer line follows
       if (speaker.toLowerCase().startsWith('section')) {
-        turns.push({ voice: 'en-GB-LibbyNeural', text: `${speaker}. ${spoken}`, rate: '-4%' });
+        if (!hasExplicitAnnouncer) {
+          turns.push({ voice: 'en-GB-LibbyNeural', text: `${speaker}. ${spoken}`, rate: '-4%', pauseAfterMs: 700 });
+        }
       } else {
+        const isAnnouncer = speaker.toLowerCase().includes('announcer');
         const { voice, rate } = pickVoiceForSpeaker(speaker, idx, section);
-        turns.push({ voice, text: spoken, rate });
+        turns.push({ voice, text: spoken, rate, pauseAfterMs: isAnnouncer ? 2000 : 380 });
       }
     } else {
       const { voice, rate } = pickVoiceForSpeaker(section === 4 ? 'Lecturer' : section === 2 ? 'Director' : 'Speaker', idx, section);
-      turns.push({ voice, text: line, rate });
+      turns.push({ voice, text: cleanTextForSpeech(line), rate, pauseAfterMs: 380 });
     }
   });
 
   turns.push({
     voice: 'en-GB-LibbyNeural',
-    text: `That is the end of Section ${section}. You now have half a minute to check your answers.`,
+    text: `That is the end of Part ${section}. You now have half a minute to check your answers.`,
     rate: '-4%',
+    pauseAfterMs: 1200,
   });
 
   return turns;
@@ -104,11 +138,7 @@ async function synthesizeTurnBuffer(voice: string, text: string, rate = '-2%'): 
     try {
       const tts = new MsEdgeTTS();
       await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3);
-      const safeText = text
-        .replace(/&/g, ' and ')
-        .replace(/</g, '')
-        .replace(/>/g, '');
-      const { audioStream } = tts.toStream(safeText, { rate, pitch: '+0Hz' });
+      const { audioStream } = tts.toStream(text, { rate, pitch: '+0Hz' });
       const chunks: Buffer[] = [];
       await new Promise<void>((res, rej) => {
         audioStream.on('data', (d: Buffer) => chunks.push(Buffer.from(d)));
@@ -128,12 +158,13 @@ async function synthesizeTurnBuffer(voice: string, text: string, rate = '-2%'): 
 async function synthesizeFullScriptToMp3(script: string, section: number): Promise<Buffer> {
   const turns = parseTranscriptIntoTurns(script, section);
   const buffers: Buffer[] = [];
-  for (let i = 0; i < turns.length; i += 2) {
-    const batch = turns.slice(i, i + 2);
-    const batchBufs = await Promise.all(
-      batch.map((t) => synthesizeTurnBuffer(t.voice, t.text, t.rate))
-    );
-    buffers.push(...batchBufs);
+  for (let i = 0; i < turns.length; i += 1) {
+    const t = turns[i];
+    const buf = await synthesizeTurnBuffer(t.voice, t.text, t.rate);
+    buffers.push(buf);
+    if (t.pauseAfterMs > 0) {
+      buffers.push(createSilenceFramesMp3(t.pauseAfterMs));
+    }
   }
   return Buffer.concat(buffers);
 }

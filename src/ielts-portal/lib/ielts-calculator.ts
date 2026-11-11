@@ -87,6 +87,148 @@ export function calculateOverallBand(
   }
 }
 
+/**
+ * Calculates official IELTS rounding over any non-empty subset of module bands
+ * (used for provisional 3-module L+R+W indicator before Speaking is evaluated).
+ */
+export function calculateProvisionalBand(bands: number[]): number {
+  const valid = bands.filter((b) => Number.isFinite(b) && b > 0);
+  if (valid.length === 0) return 0;
+  const avg = valid.reduce((sum, b) => sum + b, 0) / valid.length;
+  const base = Math.floor(avg);
+  const remainder = avg - base;
+  if (remainder < 0.25) return base;
+  if (remainder < 0.75) return base + 0.5;
+  return base + 1.0;
+}
+
+const NUMBER_WORDS_TO_DIGITS: Record<string, string> = {
+  zero: '0', one: '1', two: '2', three: '3', four: '4', five: '5',
+  six: '6', seven: '7', eight: '8', nine: '9', ten: '10',
+  eleven: '11', twelve: '12', thirteen: '13', fourteen: '14', fifteen: '15',
+  sixteen: '16', seventeen: '17', eighteen: '18', nineteen: '19', twenty: '20',
+  'twenty one': '21', 'twenty two': '22', 'twenty three': '23', 'twenty four': '24', 'twenty five': '25',
+  thirty: '30', 'thirty five': '35', forty: '40', fifty: '50', sixty: '60',
+  seventy: '70', 'seventy five': '75', eighty: '80', ninety: '90',
+  'one hundred': '100', 'a hundred': '100', 'two hundred': '200',
+  'four thousand': '4000', 'five thousand': '5000',
+};
+
+const WEEKDAY_SINGULAR_TO_PLURAL: Record<string, string> = {
+  monday: 'mondays', tuesday: 'tuesdays', wednesday: 'wednesdays',
+  thursday: 'thursdays', friday: 'fridays', saturday: 'saturdays', sunday: 'sundays',
+};
+
+function expandIeltsVariants(raw: string): Set<string> {
+  const variants = new Set<string>();
+  const base = raw
+    .normalize('NFKC')
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/\u00a3/g, '£')
+    .trim()
+    .toLowerCase()
+    .replace(/[.,;:!?]+$/g, '')
+    .replace(/\s+/g, ' ');
+
+  if (!base) return variants;
+  variants.add(base);
+
+  // Strip commas inside numbers (e.g., 4,000 -> 4000, Over 3,000 -> over 3000)
+  const noNumCommas = base.replace(/(\d),(?=\d{3}\b)/g, '$1');
+  variants.add(noNumCommas);
+
+  // Hyphen -> space variant (e.g., cost-benefit -> cost benefit)
+  const deHyphen = noNumCommas.replace(/[-–—]+/g, ' ').replace(/\s+/g, ' ').trim();
+  variants.add(deHyphen);
+
+  // Pure digit sequences with spaces/hyphens collapsed (e.g., 445 210 -> 445210)
+  if (/^[\d\s-]+$/.test(noNumCommas)) {
+    variants.add(noNumCommas.replace(/[\s-]+/g, ''));
+  }
+
+  // Optional currency/percent/unit cleanup & leading article cleanup
+  const strippedCurrency = deHyphen
+    .replace(/^[£$€]\s*/g, '')
+    .replace(/\s*(%|percent|per cent|pounds?|gbp|usd|dollars?|nights?|minutes?|mins?|meters?|metres?|pages?|words?|years?|days?)$/g, '')
+    .trim();
+  if (strippedCurrency) {
+    variants.add(strippedCurrency);
+    variants.add(strippedCurrency.replace(/^[£$€]\s*/g, '').trim());
+  }
+
+  const noArticle = strippedCurrency.replace(/^(a|an|the)\s+/i, '').trim();
+  if (noArticle) variants.add(noArticle);
+
+  // Number word <-> digit mapping
+  for (const cand of Array.from(variants)) {
+    if (NUMBER_WORDS_TO_DIGITS[cand]) {
+      variants.add(NUMBER_WORDS_TO_DIGITS[cand]);
+    }
+    if (WEEKDAY_SINGULAR_TO_PLURAL[cand]) {
+      variants.add(WEEKDAY_SINGULAR_TO_PLURAL[cand]);
+    }
+    for (const [sing, plur] of Object.entries(WEEKDAY_SINGULAR_TO_PLURAL)) {
+      if (cand === plur) variants.add(sing);
+    }
+  }
+
+  // Ordinal suffixes on day numbers (e.g., 24th -> 24, october 24th -> october 24)
+  for (const cand of Array.from(variants)) {
+    const noOrd = cand.replace(/\b(\d+)(st|nd|rd|th)\b/g, '$1');
+    if (noOrd !== cand) variants.add(noOrd);
+  }
+
+  return variants;
+}
+
+/**
+ * Standard Cambridge/British Council IELTS answer matcher for Listening & Reading.
+ * Supports case-insensitivity, number/comma formatting, currency/unit tolerance,
+ * hyphen equivalence, optional articles, number words, and T/F/NG shortcuts.
+ */
+export function isIeltsAnswerCorrect(
+  userAnswer: string,
+  correctAnswer: string,
+  questionType?: string
+): boolean {
+  const cleanUser = (userAnswer || '').trim();
+  if (!cleanUser) return false;
+
+  const acceptableRawKeys = (correctAnswer || '')
+    .split(/\s*\|\s*|\s+\/\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  if (
+    questionType === 'true_false_ng' ||
+    questionType === 'tfng' ||
+    questionType === 'yes_no_ng' ||
+    questionType === 'ynng'
+  ) {
+    const mapTfng = (v: string) => {
+      const n = v.trim().toLowerCase().replace(/\s+/g, ' ');
+      if (n === 't' || n === 'true') return 'true';
+      if (n === 'f' || n === 'false') return 'false';
+      if (n === 'y' || n === 'yes') return 'yes';
+      if (n === 'n' || n === 'no') return 'no';
+      if (n === 'ng' || n === 'notgiven' || n === 'not given') return 'not given';
+      return n;
+    };
+    const u = mapTfng(cleanUser);
+    return acceptableRawKeys.some((k) => mapTfng(k) === u);
+  }
+
+  const userVariants = expandIeltsVariants(cleanUser);
+  for (const key of acceptableRawKeys) {
+    const keyVariants = expandIeltsVariants(key);
+    for (const uv of userVariants) {
+      if (keyVariants.has(uv)) return true;
+    }
+  }
+  return false;
+}
+
 export function bandToCEFR(band: number): string {
   if (band >= 8.5) return 'C2 Proficient';
   if (band >= 7.0) return 'C1 Advanced';

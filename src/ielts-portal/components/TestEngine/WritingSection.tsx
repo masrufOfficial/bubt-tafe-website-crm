@@ -1,7 +1,16 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { PenTool, Clock, CheckCircle2, AlertCircle, ArrowRight, BarChart2, BookOpen } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import {
+  PenTool,
+  Clock,
+  ArrowRight,
+  BarChart3,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  AlertCircle,
+} from 'lucide-react';
 import { WritingTasks } from '@/ielts-portal/types';
 import { WRITING_TASKS } from '@/ielts-portal/lib/mock-data';
 
@@ -14,6 +23,78 @@ interface WritingSectionProps {
   onComplete: () => void;
 }
 
+interface ParsedMetric {
+  label: string;
+  value: number;
+  unit: string;
+  raw: string;
+}
+
+const countWords = (text: string): number => {
+  const trimmed = text.trim();
+  if (!trimmed) return 0;
+  return trimmed.split(/\s+/).filter(Boolean).length;
+};
+
+/**
+ * Extracts structured numeric metrics from any Task 1 chartDescription string
+ * so Mock Test 1, Mock Test 2, and Admin-created tests render an authentic
+ * dynamic visual comparison bar chart rather than hardcoded text.
+ */
+const parseChartMetrics = (description: string): ParsedMetric[] => {
+  if (!description) return [];
+  const metrics: ParsedMetric[] = [];
+  // Match patterns such as "Coal: 42%" or "Solar (2025) - 38.5 million" or "Aged 15-24: 72%"
+  const segments = description
+    .split(/[\n;|•]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  for (const seg of segments) {
+    // Pattern 1: "Label: 45%" or "Label - 45.2 million"
+    const m = seg.match(/^([A-Za-z0-9\s,&()/'-]{2,42}?)\s*[:–-]\s*([\d,.]+)\s*(%|million|billion|thousand|tonnes|kg|hrs|hours|years|k)?/i);
+    if (m) {
+      const val = parseFloat(m[2].replace(/,/g, ''));
+      if (!Number.isNaN(val) && val >= 0) {
+        metrics.push({
+          label: m[1].trim(),
+          value: val,
+          unit: m[3] || '',
+          raw: `${m[2]}${m[3] ? ` ${m[3]}` : ''}`.trim(),
+        });
+        continue;
+      }
+    }
+
+    // Pattern 2: inline "Item (42%)"
+    const inlineMatches = Array.from(
+      seg.matchAll(/([A-Za-z][A-Za-z0-9\s/-]{2,28}?)\s*\(([\d,.]+)\s*(%|million|thousand|k)?\)/gi)
+    );
+    for (const im of inlineMatches) {
+      const val = parseFloat(im[2].replace(/,/g, ''));
+      if (!Number.isNaN(val) && val >= 0) {
+        metrics.push({
+          label: im[1].trim(),
+          value: val,
+          unit: im[3] || '',
+          raw: `${im[2]}${im[3] || ''}`,
+        });
+      }
+    }
+  }
+
+  // Deduplicate by label & cap to 12 cleanest rows
+  const seen = new Set<string>();
+  return metrics
+    .filter((item) => {
+      const key = item.label.toLowerCase();
+      if (seen.has(key) || item.label.length < 2) return false;
+      seen.add(key);
+      return true;
+    })
+    .slice(0, 12);
+};
+
 export const WritingSection: React.FC<WritingSectionProps> = ({
   tasks = WRITING_TASKS,
   task1Text,
@@ -22,11 +103,13 @@ export const WritingSection: React.FC<WritingSectionProps> = ({
   onTask2Change,
   onComplete,
 }) => {
-  const [activeTask, setActiveTask] = useState<'task1' | 'task2'>('task1');
-  const [timeLeftSeconds, setTimeLeftSeconds] = useState<number>(3600); // 60 mins
-
   const allTasks = tasks || WRITING_TASKS;
 
+  const [activeTask, setActiveTask] = useState<'task1' | 'task2'>('task1');
+  const [timeLeftSeconds, setTimeLeftSeconds] = useState<number>(60 * 60);
+  const [hideTimer, setHideTimer] = useState<boolean>(false);
+
+  // 60-minute Official IELTS Writing countdown
   useEffect(() => {
     const timer = setInterval(() => {
       setTimeLeftSeconds((prev) => (prev > 0 ? prev - 1 : 0));
@@ -34,209 +117,284 @@ export const WritingSection: React.FC<WritingSectionProps> = ({
     return () => clearInterval(timer);
   }, []);
 
-  const formatTimer = (s: number) => {
-    const mins = Math.floor(s / 60);
-    const secs = s % 60;
-    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  const formatTimer = (secs: number) => {
+    const m = Math.floor(secs / 60);
+    const s = secs % 60;
+    return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
   };
 
-  const countWords = (text: string) => {
-    if (!text || text.trim().length === 0) return 0;
-    return text.trim().split(/\s+/).length;
-  };
+  const t1Words = countWords(task1Text);
+  const t2Words = countWords(task2Text);
 
-  const task1Words = countWords(task1Text);
-  const task2Words = countWords(task2Text);
+  const currentTaskObj = activeTask === 'task1' ? allTasks.task1 : allTasks.task2;
+  const currentText = activeTask === 'task1' ? task1Text : task2Text;
+  const currentWords = activeTask === 'task1' ? t1Words : t2Words;
+  const minWords = currentTaskObj.minimumWords || (activeTask === 'task1' ? 150 : 250);
+  const wordsRemaining = Math.max(0, minWords - currentWords);
+
+  const chartMetrics = useMemo(
+    () => parseChartMetrics(allTasks.task1.chartDescription || ''),
+    [allTasks.task1.chartDescription]
+  );
+
+  const maxMetricVal = useMemo(() => {
+    if (chartMetrics.length === 0) return 100;
+    const maxVal = Math.max(...chartMetrics.map((m) => m.value));
+    return maxVal > 0 ? maxVal : 100;
+  }, [chartMetrics]);
 
   return (
-    <div className="space-y-4">
-      {/* Top Banner with Task Switcher & Countdown Timer */}
-      <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-red-700 text-white flex items-center justify-center">
-            <PenTool className="w-5 h-5" />
+    <div className="space-y-4 pb-20">
+      {/* Official British Council CD-IELTS Writing Control Bar */}
+      <div className="bg-slate-900 text-white rounded-2xl p-4 sm:p-5 shadow-md flex flex-col lg:flex-row lg:items-center justify-between gap-4 border border-slate-700">
+        <div className="flex items-center gap-3.5">
+          <div className="w-11 h-11 rounded-xl bg-indigo-600 flex items-center justify-center shrink-0">
+            <PenTool className="w-5 h-5 text-white" />
           </div>
           <div>
-            <span className="text-xs font-bold uppercase tracking-wider text-red-700">
-              Academic Writing Module
-            </span>
-            <h3 className="text-sm font-bold text-slate-900">
-              Task 1 (Report) & Task 2 (Discursive Essay)
-            </h3>
-          </div>
-
-          {/* Task tabs */}
-          <div className="flex items-center gap-2 ml-0 sm:ml-4 bg-slate-100 p-1 rounded-xl">
-            <button
-              onClick={() => setActiveTask('task1')}
-              className={`flex items-center gap-2 px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${
-                activeTask === 'task1'
-                  ? 'bg-red-700 text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <span>Task 1</span>
-              <span
-                className={`text-[10px] px-1.5 py-0.2 rounded-full ${
-                  task1Words >= allTasks.task1.minimumWords
-                    ? 'bg-emerald-600 text-white'
-                    : 'bg-slate-200 text-slate-700'
-                }`}
-              >
-                {task1Words}w
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[10px] font-black uppercase tracking-wider bg-indigo-500/20 text-indigo-200 border border-indigo-400/30 px-2 py-0.5 rounded">
+                Academic Writing • 60 Minutes
               </span>
-            </button>
-
-            <button
-              onClick={() => setActiveTask('task2')}
-              className={`flex items-center gap-2 px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${
-                activeTask === 'task2'
-                  ? 'bg-red-700 text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <span>Task 2</span>
-              <span
-                className={`text-[10px] px-1.5 py-0.2 rounded-full ${
-                  task2Words >= allTasks.task2.minimumWords
-                    ? 'bg-emerald-600 text-white'
-                    : 'bg-slate-200 text-slate-700'
-                }`}
-              >
-                {task2Words}w
+              <span className="text-xs text-slate-300 font-semibold">
+                T1: {t1Words}w &bull; T2: {t2Words}w
               </span>
-            </button>
+            </div>
+            <h2 className="text-base sm:text-lg font-bold text-white leading-tight mt-0.5">
+              {currentTaskObj.title}
+            </h2>
           </div>
         </div>
 
-        {/* Right Timer & Complete CTA */}
-        <div className="flex items-center gap-3 w-full md:w-auto justify-end">
-          <div className="flex items-center gap-2 bg-slate-900 text-white px-3 py-1.5 rounded-lg text-xs font-mono">
-            <Clock className="w-3.5 h-3.5 text-red-400" />
-            <span>{formatTimer(timeLeftSeconds)}</span>
+        <div className="flex flex-wrap items-center gap-2.5">
+          {/* Task Switcher */}
+          <div className="flex bg-slate-800 p-1 rounded-xl border border-slate-700">
+            <button
+              type="button"
+              onClick={() => setActiveTask('task1')}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                activeTask === 'task1'
+                  ? 'bg-indigo-500 text-white shadow-xs'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              Part 1 ({t1Words}/{allTasks.task1.minimumWords || 150}w)
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTask('task2')}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                activeTask === 'task2'
+                  ? 'bg-indigo-500 text-white shadow-xs'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              Part 2 ({t2Words}/{allTasks.task2.minimumWords || 250}w)
+            </button>
           </div>
 
-          <button
-            onClick={onComplete}
-            className="flex items-center gap-1.5 px-4 py-1.5 bg-red-700 hover:bg-red-800 text-white text-xs font-bold rounded-lg shadow-sm transition-all active:scale-95"
-          >
-            <span>Proceed to Speaking</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
+          {/* Official BC Hide/Show Timer */}
+          <div className="flex items-center gap-2 bg-slate-800 border border-slate-700 rounded-xl px-3 py-1.5">
+            <Clock
+              className={`w-4 h-4 ${
+                timeLeftSeconds < 300 ? 'text-red-400 animate-pulse' : 'text-indigo-300'
+              }`}
+            />
+            {hideTimer ? (
+              <span className="text-xs font-bold text-slate-400 tracking-wide">Timer Hidden</span>
+            ) : (
+              <span
+                className={`font-mono text-sm font-black ${
+                  timeLeftSeconds < 300 ? 'text-red-400' : 'text-white'
+                }`}
+              >
+                {formatTimer(timeLeftSeconds)}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => setHideTimer((prev) => !prev)}
+              className="text-slate-400 hover:text-white p-1"
+              title={hideTimer ? 'Show Countdown Timer' : 'Hide Countdown Timer'}
+            >
+              {hideTimer ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* Main Split Screen: Prompt on Left, Editor on Right */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* Left Column: Task Prompt & Reference Data */}
-        <div className="lg:col-span-5 bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-            <span className="text-xs font-bold text-red-700 bg-red-50 px-2.5 py-1 rounded-md">
-              {activeTask === 'task1' ? 'TASK 1 (REPORT)' : 'TASK 2 (ESSAY)'}
-            </span>
-            <span className="text-xs text-slate-500 font-semibold">
-              {activeTask === 'task1' ? '20 Minutes • Min 150 Words' : '40 Minutes • Min 250 Words'}
-            </span>
+      {/* Authentic Computer-Delivered Split Screen */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+        {/* LEFT PANE: Prompt & Task 1 Visual Data */}
+        <div className="bg-white border-2 border-slate-200 rounded-2xl p-6 sm:p-7 shadow-xs h-[calc(100vh-280px)] min-h-[520px] max-h-[760px] overflow-y-auto space-y-5">
+          <div className="border-b border-slate-200 pb-4">
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <span className="text-[10px] font-black uppercase tracking-widest text-indigo-700 bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 rounded">
+                {activeTask === 'task1' ? 'Writing Task 1 (1/3 Weight)' : 'Writing Task 2 (2/3 Weight)'}
+              </span>
+              <span className="text-xs font-semibold text-slate-500">
+                Recommended: {currentTaskObj.timeMinutes || (activeTask === 'task1' ? 20 : 40)} mins
+              </span>
+            </div>
+            <h3 className="text-lg sm:text-xl font-extrabold text-[#0b2860] leading-snug">
+              {currentTaskObj.title}
+            </h3>
           </div>
 
-          <h3 className="font-bold text-slate-900 text-sm leading-snug">
-            {activeTask === 'task1' ? allTasks.task1.title : allTasks.task2.title}
-          </h3>
+          <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 text-xs sm:text-sm text-slate-700 leading-relaxed font-medium">
+            {currentTaskObj.instructions}
+          </div>
 
-          <p className="text-xs text-slate-700 font-medium leading-relaxed bg-slate-50 p-3.5 rounded-xl border border-slate-200">
-            {activeTask === 'task1' ? allTasks.task1.prompt : allTasks.task2.prompt}
-          </p>
+          {currentTaskObj.prompt && (
+            <div className="bg-indigo-50/60 border border-indigo-200 rounded-xl p-4 text-sm font-bold text-[#0b2860] leading-relaxed">
+              {currentTaskObj.prompt}
+            </div>
+          )}
 
+          {/* Task 1 Dynamic Visual Chart & Reference Data */}
           {activeTask === 'task1' && allTasks.task1.chartDescription && (
-            <div className="bg-slate-900 text-slate-200 p-4 rounded-xl space-y-2 border border-slate-800">
-              <div className="flex items-center gap-2 text-xs font-bold text-red-400 uppercase tracking-wider">
-                <BarChart2 className="w-4 h-4" />
-                Chart Data Summary (2015 - 2025)
+            <div className="border-2 border-slate-200 rounded-2xl p-4 sm:p-5 bg-slate-50 space-y-4">
+              <div className="flex items-center justify-between border-b border-slate-200 pb-2.5">
+                <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-[#0b2860]">
+                  <BarChart3 className="w-4 h-4 text-indigo-600" />
+                  Statistical Figure &amp; Reference Summary
+                </div>
+                {allTasks.task1.chartType && (
+                  <span className="text-[10px] font-bold uppercase bg-white border border-slate-200 px-2 py-0.5 rounded text-slate-600">
+                    {allTasks.task1.chartType}
+                  </span>
+                )}
               </div>
-              <pre className="text-[11px] font-mono leading-relaxed whitespace-pre-wrap text-slate-300">
-                {allTasks.task1.chartDescription}
-              </pre>
-            </div>
-          )}
 
-          <div className="text-xs text-slate-500 space-y-1 pt-2">
-            <p className="font-bold text-slate-700">Official Evaluation Criteria:</p>
-            <ul className="list-disc pl-4 space-y-0.5">
-              <li>Task Achievement / Response</li>
-              <li>Coherence & Cohesion</li>
-              <li>Lexical Resource (Academic Vocabulary)</li>
-              <li>Grammatical Range & Accuracy</li>
-            </ul>
-          </div>
-        </div>
-
-        {/* Right Column: Text Editor & Live Word Counter */}
-        <div className="lg:col-span-7 bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-3">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-800">
-              Candidate Response Area
-            </h4>
-
-            {/* Word count badge */}
-            <div className="flex items-center gap-2">
-              {activeTask === 'task1' ? (
-                <span
-                  className={`text-xs font-bold px-2.5 py-1 rounded-lg flex items-center gap-1.5 ${
-                    task1Words >= allTasks.task1.minimumWords
-                      ? 'bg-emerald-100 text-emerald-800'
-                      : 'bg-amber-100 text-amber-800'
-                  }`}
-                >
-                  {task1Words >= allTasks.task1.minimumWords ? (
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                  ) : (
-                    <AlertCircle className="w-3.5 h-3.5 text-amber-600" />
-                  )}
-                  {task1Words} / {allTasks.task1.minimumWords} words
-                </span>
-              ) : (
-                <span
-                  className={`text-xs font-bold px-2.5 py-1 rounded-lg flex items-center gap-1.5 ${
-                    task2Words >= allTasks.task2.minimumWords
-                      ? 'bg-emerald-100 text-emerald-800'
-                      : 'bg-amber-100 text-amber-800'
-                  }`}
-                >
-                  {task2Words >= allTasks.task2.minimumWords ? (
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                  ) : (
-                    <AlertCircle className="w-3.5 h-3.5 text-amber-600" />
-                  )}
-                  {task2Words} / {allTasks.task2.minimumWords} words
-                </span>
+              {chartMetrics.length >= 2 && (
+                <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-2.5">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    Visual Data Comparison
+                  </p>
+                  <div className="space-y-2">
+                    {chartMetrics.map((m, idx) => {
+                      const pctWidth = Math.max(6, Math.round((m.value / maxMetricVal) * 100));
+                      return (
+                        <div key={`${m.label}-${idx}`} className="space-y-1">
+                          <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
+                            <span className="truncate pr-2">{m.label}</span>
+                            <span className="font-mono font-bold text-[#0b2860] shrink-0">
+                              {m.raw}
+                            </span>
+                          </div>
+                          <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                            <div
+                              className="h-full rounded-full bg-indigo-600 transition-all"
+                              style={{ width: `${pctWidth}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
               )}
+
+              <div className="bg-white border border-slate-200 rounded-xl p-4 text-xs sm:text-sm text-slate-800 whitespace-pre-line leading-relaxed font-medium">
+                {allTasks.task1.chartDescription}
+              </div>
+            </div>
+          )}
+
+          {activeTask === 'task2' && allTasks.task2.topic && (
+            <div className="bg-white border-2 border-slate-200 rounded-xl p-5 text-sm sm:text-base font-semibold text-slate-900 leading-relaxed">
+              {allTasks.task2.topic}
+            </div>
+          )}
+
+          <div className="text-xs text-slate-500 pt-1">
+            Write at least <strong>{minWords} words</strong>. Spelling and grammar auto-correction are
+            disabled to reflect real British Council test conditions.
+          </div>
+        </div>
+
+        {/* RIGHT PANE: Authentic No-Spellcheck CD-IELTS Editor */}
+        <div className="bg-white border-2 border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs h-[calc(100vh-280px)] min-h-[520px] max-h-[760px] flex flex-col">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200 mb-3">
+            <span className="text-xs font-black uppercase tracking-wider text-slate-700">
+              Candidate Response ({activeTask === 'task1' ? 'Task 1' : 'Task 2'})
+            </span>
+
+            <div className="flex items-center gap-2">
+              <span
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold ${
+                  wordsRemaining === 0
+                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                    : 'bg-amber-50 text-amber-800 border border-amber-200'
+                }`}
+              >
+                {wordsRemaining === 0 ? (
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                ) : (
+                  <AlertCircle className="w-3.5 h-3.5" />
+                )}
+                Word Count: {currentWords}
+                {wordsRemaining > 0 ? ` (${wordsRemaining} more needed)` : ' (Min reached)'}
+              </span>
             </div>
           </div>
 
-          {/* Text Area */}
-          {activeTask === 'task1' ? (
-            <textarea
-              rows={18}
-              placeholder="Begin typing your Task 1 response here... (Introduction, Overview, Detailed Key Features & Comparisons)"
-              value={task1Text}
-              onChange={(e) => onTask1Change(e.target.value)}
-              className="w-full p-4 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-700 focus:bg-white text-slate-900 leading-relaxed font-sans resize-y"
-            />
-          ) : (
-            <textarea
-              rows={18}
-              placeholder="Begin typing your Task 2 response here... (Introduction with thesis statement, Body Paragraph 1, Body Paragraph 2, Conclusion with personal perspective)"
-              value={task2Text}
-              onChange={(e) => onTask2Change(e.target.value)}
-              className="w-full p-4 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-700 focus:bg-white text-slate-900 leading-relaxed font-sans resize-y"
-            />
-          )}
-
-          <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1">
-            <span>Automatic continuous draft autosave enabled</span>
-            <span>IELTS on Computer Test Engine</span>
-          </div>
+          <textarea
+            value={currentText}
+            onChange={(e) =>
+              activeTask === 'task1'
+                ? onTask1Change(e.target.value)
+                : onTask2Change(e.target.value)
+            }
+            spellCheck={false}
+            autoCorrect="off"
+            autoCapitalize="off"
+            placeholder={
+              activeTask === 'task1'
+                ? 'Begin typing your Task 1 report here (minimum 150 words)...'
+                : 'Begin typing your Task 2 essay here (minimum 250 words)...'
+            }
+            className="flex-1 w-full resize-none rounded-xl border border-slate-300 bg-slate-50/50 p-4 text-sm sm:text-[15px] text-slate-900 leading-relaxed focus:outline-none focus:bg-white focus:border-[#0b2860] font-sans"
+          />
         </div>
+      </div>
+
+      {/* Persistent British Council Bottom Bar */}
+      <div className="bg-slate-900 text-white rounded-2xl p-4 shadow-lg border border-slate-700 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setActiveTask('task1')}
+            className={`px-4 py-2 rounded-xl text-xs font-bold border transition-all ${
+              activeTask === 'task1'
+                ? 'bg-indigo-600 text-white border-indigo-400'
+                : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
+            }`}
+          >
+            Part 1 (Task 1) &bull; {t1Words}w
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTask('task2')}
+            className={`px-4 py-2 rounded-xl text-xs font-bold border transition-all ${
+              activeTask === 'task2'
+                ? 'bg-indigo-600 text-white border-indigo-400'
+                : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
+            }`}
+          >
+            Part 2 (Task 2) &bull; {t2Words}w
+          </button>
+        </div>
+
+        <button
+          type="button"
+          onClick={onComplete}
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#df5647] hover:bg-[#c84638] text-xs sm:text-sm font-bold text-white shadow-sm transition-all"
+        >
+          <CheckCircle2 className="w-4 h-4" />
+          Complete Writing &amp; Go to Speaking
+          <ArrowRight className="w-4 h-4" />
+        </button>
       </div>
     </div>
   );

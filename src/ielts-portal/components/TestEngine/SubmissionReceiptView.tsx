@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { Candidate, TestAttempt } from '@/ielts-portal/types';
 import { generateCandidateSubmissionSlipPdf } from '@/ielts-portal/lib/pdf-generator';
+import { calculateProvisionalBand } from '@/ielts-portal/lib/ielts-calculator';
 
 interface SubmissionReceiptViewProps {
   candidate: Candidate;
@@ -155,7 +156,13 @@ export const SubmissionReceiptView: React.FC<SubmissionReceiptViewProps> = ({
                 Automated Computer-Delivered Module Scores
               </span>
               <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                Provisional Overall: Band {attempt.overallBandScore > 0 ? attempt.overallBandScore.toFixed(1) : '7.0'}
+                {attempt.overallBandScore > 0
+                  ? `Official Overall: Band ${attempt.overallBandScore.toFixed(1)}`
+                  : `L+R+W Provisional Avg: Band ${calculateProvisionalBand([
+                      attempt.scores.listening.bandScore,
+                      attempt.scores.reading.bandScore,
+                      attempt.scores.writing.bandScore,
+                    ]).toFixed(1)} (Pending Speaking)`}
               </span>
             </div>
 
@@ -186,7 +193,7 @@ export const SubmissionReceiptView: React.FC<SubmissionReceiptViewProps> = ({
               <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200/80 text-center space-y-1">
                 <span className="text-[10px] uppercase font-bold text-amber-700 block">Writing (NLP Auto)</span>
                 <div className="text-2xl font-black text-[#0b2860] font-mono">
-                  {attempt.scores.writing.bandScore > 0 ? attempt.scores.writing.bandScore.toFixed(1) : '7.0'}
+                  {attempt.scores.writing.bandScore.toFixed(1)}
                 </div>
                 <span className="text-[11px] text-slate-500 block truncate" title={`Task 1: ${attempt.scores.writing.task1WordCount}w | Task 2: ${attempt.scores.writing.task2WordCount}w`}>
                   {attempt.scores.writing.task1WordCount + attempt.scores.writing.task2WordCount} Words

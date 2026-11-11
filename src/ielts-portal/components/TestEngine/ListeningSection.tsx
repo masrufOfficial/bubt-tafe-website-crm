@@ -13,7 +13,17 @@ import {
   FileText,
   BellRing,
   Radio,
+  QrCode,
+  Smartphone,
+  X,
+  Copy,
+  Check,
+  Flag,
+  Eye,
+  EyeOff,
+  Lock,
 } from 'lucide-react';
+import QRCode from 'qrcode';
 import { QuestionItem } from '@/ielts-portal/types';
 import {
   LISTENING_QUESTIONS,
@@ -22,6 +32,10 @@ import {
 } from '@/ielts-portal/lib/mock-data';
 
 interface ListeningSectionProps {
+  testId?: string;
+  testTitle?: string;
+  candidateId?: string;
+  candidateName?: string;
   questions?: QuestionItem[];
   audioScripts?: Record<number, string>;
   audioUrls?: Record<number, string>;
@@ -31,6 +45,10 @@ interface ListeningSectionProps {
 }
 
 export const ListeningSection: React.FC<ListeningSectionProps> = ({
+  testId = 'bubt-ielts-mock-1',
+  testTitle = 'IELTS Academic Listening',
+  candidateId = 'BUBT-CANDIDATE',
+  candidateName = 'Candidate',
   questions = LISTENING_QUESTIONS,
   audioScripts = LISTENING_AUDIO_SCRIPTS,
   audioUrls = LISTENING_AUDIO_URLS_1,
@@ -42,11 +60,31 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [currentTime, setCurrentTime] = useState<number>(0);
   const [duration, setDuration] = useState<number>(0);
-  const [volume, setVolume] = useState<number>(1);
+  const [volume, setVolume] = useState<number>(1.0);
   const [isMuted, setIsMuted] = useState<boolean>(false);
   const [playbackSpeed, setPlaybackSpeed] = useState<number>(1.0);
+
+  // Official CD-IELTS Exam Timer (32 mins = 30m audio + 2m answer review) & Review flags
+  const [timeLeftSeconds, setTimeLeftSeconds] = useState<number>(32 * 60);
+  const [hideTimer, setHideTimer] = useState<boolean>(false);
+  const [flaggedIds, setFlaggedIds] = useState<Record<string, boolean>>({});
+  const [pendingScrollQ, setPendingScrollQ] = useState<number | null>(null);
+
+  // Script lock for authentic proctored mock test
   const [showTranscript, setShowTranscript] = useState<boolean>(false);
+  const [isTranscriptUnlocked, setIsTranscriptUnlocked] = useState<boolean>(false);
   const [soundChecked, setSoundChecked] = useState<boolean>(false);
+
+  // Mobile Phone Listening QR Companion
+  const [isQrModalOpen, setIsQrModalOpen] = useState<boolean>(false);
+  const [qrSessionId, setQrSessionId] = useState<string>('LST-2026');
+  const [shortPin, setShortPin] = useState<string>('2026');
+  const [customHost, setCustomHost] = useState<string>('');
+  const [qrDataUrl, setQrDataUrl] = useState<string>('');
+  const [mobileUrl, setMobileUrl] = useState<string>('');
+  const [copiedLink, setCopiedLink] = useState<boolean>(false);
+  const [isPhoneConnected, setIsPhoneConnected] = useState<boolean>(false);
+  const [phoneOnlyMode, setPhoneOnlyMode] = useState<boolean>(false);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const synthRef = useRef<SpeechSynthesis | null>(null);
@@ -55,33 +93,115 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
   const activeAudioUrl = audioUrls?.[currentPart] || LISTENING_AUDIO_URLS_1[currentPart] || '';
 
   useEffect(() => {
+    const randomPin = Math.floor(1000 + Math.random() * 9000).toString();
+    setShortPin(randomPin);
+    setQrSessionId(`LST-${randomPin}`);
+    if (typeof window !== 'undefined') {
+      setCustomHost(window.location.origin);
+    }
+  }, []);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setTimeLeftSeconds((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       synthRef.current = window.speechSynthesis;
     }
     return () => {
-      if (synthRef.current) {
-        synthRef.current.cancel();
-      }
-      if (audioRef.current) {
-        audioRef.current.pause();
-      }
+      if (synthRef.current) synthRef.current.cancel();
+      if (audioRef.current) audioRef.current.pause();
     };
   }, []);
 
-  // Sync volume & playbackRate to HTML5 <audio> element
+  // Generate QR code whenever session, part, audio URL, or host changes
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const baseHost = (customHost || window.location.origin).replace(/\/+$/, '');
+    const url = `${baseHost}/ielts-portal/mobile-listen?session=${encodeURIComponent(
+      qrSessionId
+    )}&testId=${encodeURIComponent(testId)}&part=${currentPart}&audio=${encodeURIComponent(
+      activeAudioUrl
+    )}&candidateId=${encodeURIComponent(candidateId)}&name=${encodeURIComponent(candidateName)}`;
+    setMobileUrl(url);
+
+    QRCode.toDataURL(url, {
+      width: 260,
+      margin: 2,
+      color: { dark: '#070b1e', light: '#ffffff' },
+    })
+      .then((uri) => setQrDataUrl(uri))
+      .catch(() => {});
+  }, [qrSessionId, testId, currentPart, activeAudioUrl, candidateId, candidateName, customHost, isQrModalOpen]);
+
+  const syncToListeningServer = async (command?: 'play' | 'pause' | 'restart' | 'part' | 'sync', nextPlaying?: boolean, nextPart?: number, nextAudioUrl?: string) => {
+    try {
+      const res = await fetch('/api/listening-sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          role: 'desktop',
+          sessionId: qrSessionId,
+          testId,
+          testTitle,
+          part: nextPart ?? currentPart,
+          audioUrl: nextAudioUrl ?? activeAudioUrl,
+          isPlaying: nextPlaying ?? isPlaying,
+          currentTime: audioRef.current?.currentTime || currentTime || 0,
+          playbackSpeed,
+          command,
+          candidateId,
+          candidateName,
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.session) setIsPhoneConnected(Boolean(data.session.mobileConnected));
+      }
+    } catch {
+      // ignore transient network failure
+    }
+  };
+
+  // Sync current state & check mobile connection status periodically when QR modal open or phone connected
+  useEffect(() => {
+    if (!isQrModalOpen && !isPhoneConnected && !phoneOnlyMode) return;
+    syncToListeningServer('sync');
+    const interval = setInterval(async () => {
+      try {
+        const res = await fetch(`/api/listening-sync?session=${encodeURIComponent(qrSessionId)}`, {
+          cache: 'no-store',
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.exists && data.session) {
+            setIsPhoneConnected(Boolean(data.session.mobileConnected));
+          }
+        }
+      } catch {
+        // silent poll failure
+      }
+    }, 2200);
+    return () => clearInterval(interval);
+  }, [isQrModalOpen, isPhoneConnected, phoneOnlyMode, qrSessionId, currentPart, activeAudioUrl]);
+
+  // Sync volume & playbackRate to HTML5 <audio> element (respect phoneOnlyMode muting PC speakers)
   useEffect(() => {
     if (audioRef.current) {
-      audioRef.current.volume = isMuted ? 0 : volume;
-      audioRef.current.muted = isMuted;
+      const effectiveMute = isMuted || phoneOnlyMode;
+      audioRef.current.volume = effectiveMute ? 0 : volume;
+      audioRef.current.muted = effectiveMute;
       audioRef.current.playbackRate = playbackSpeed;
     }
-  }, [volume, isMuted, playbackSpeed]);
+  }, [volume, isMuted, phoneOnlyMode, playbackSpeed]);
 
   // Reset player state when switching section part or audio URL
   useEffect(() => {
-    if (synthRef.current) {
-      synthRef.current.cancel();
-    }
+    if (synthRef.current) synthRef.current.cancel();
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.currentTime = 0;
@@ -91,7 +211,15 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
     setCurrentTime(0);
   }, [currentPart, activeAudioUrl]);
 
-  // Play examination chime tone via Web Audio API
+  // Scroll to target question after changing part from bottom palette
+  useEffect(() => {
+    if (pendingScrollQ !== null) {
+      const el = document.getElementById(`lq-${pendingScrollQ}`);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setPendingScrollQ(null);
+    }
+  }, [pendingScrollQ, currentPart]);
+
   const playChime = () => {
     try {
       if (typeof window === 'undefined') return;
@@ -101,31 +229,25 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
       const ctx = new AudioCtx();
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(587.33, ctx.currentTime); // D5
-      osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.25); // A5
-
+      osc.frequency.setValueAtTime(587.33, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.25);
       gain.gain.setValueAtTime(0.25, ctx.currentTime);
       gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.6);
-
       osc.connect(gain);
       gain.connect(ctx.destination);
-
       osc.start();
       osc.stop(ctx.currentTime + 0.6);
     } catch {
-      // AudioContext fallback
+      // ignore AudioContext fallback error
     }
   };
 
-  // Sound Check test
   const handleSoundCheck = () => {
     playChime();
     setSoundChecked(true);
   };
 
-  // Fallback TTS if no audio file URL is configured for the section
   const startFallbackTts = () => {
     if (!synthRef.current) return;
     synthRef.current.cancel();
@@ -134,18 +256,14 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
     const script = audioScripts[currentPart] || LISTENING_AUDIO_SCRIPTS[currentPart] || '';
     const utterance = new SpeechSynthesisUtterance(script);
     utteranceRef.current = utterance;
-
     utterance.rate = playbackSpeed;
-    utterance.volume = isMuted ? 0 : volume;
-
+    utterance.volume = isMuted || phoneOnlyMode ? 0 : volume;
     const voices = synthRef.current.getVoices();
     const englishVoice = voices.find((v) => v.lang.startsWith('en-')) || voices[0];
     utterance.voice = englishVoice || null;
-
     utterance.onstart = () => setIsPlaying(true);
     utterance.onend = () => setIsPlaying(false);
     utterance.onerror = () => setIsPlaying(false);
-
     synthRef.current.speak(utterance);
     setIsPlaying(true);
   };
@@ -155,12 +273,15 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
       if (isPlaying) {
         audioRef.current.pause();
         setIsPlaying(false);
+        syncToListeningServer('pause', false);
       } else {
         try {
           audioRef.current.playbackRate = playbackSpeed;
-          audioRef.current.volume = isMuted ? 0 : volume;
+          audioRef.current.volume = isMuted || phoneOnlyMode ? 0 : volume;
+          audioRef.current.muted = isMuted || phoneOnlyMode;
           await audioRef.current.play();
           setIsPlaying(true);
+          syncToListeningServer('play', true);
         } catch {
           startFallbackTts();
         }
@@ -168,7 +289,6 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
       return;
     }
 
-    // Fallback TTS
     if (!synthRef.current) return;
     if (isPlaying) {
       synthRef.current.pause();
@@ -189,6 +309,7 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
         audioRef.current.playbackRate = playbackSpeed;
         await audioRef.current.play();
         setIsPlaying(true);
+        syncToListeningServer('restart', true);
       } catch {
         setIsPlaying(false);
       }
@@ -206,6 +327,28 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
 
   const handlePartChange = (partNumber: number) => {
     setCurrentPart(partNumber);
+    const nextUrl = audioUrls?.[partNumber] || LISTENING_AUDIO_URLS_1[partNumber] || '';
+    syncToListeningServer('part', false, partNumber, nextUrl);
+  };
+
+  const handleJumpToQuestion = (qNumber: number) => {
+    const targetPart = Math.min(4, Math.max(1, Math.ceil(qNumber / 10)));
+    if (targetPart !== currentPart) {
+      handlePartChange(targetPart);
+    }
+    setPendingScrollQ(qNumber);
+  };
+
+  const toggleFlagQuestion = (qId: string) => {
+    setFlaggedIds((prev) => ({ ...prev, [qId]: !prev[qId] }));
+  };
+
+  const handleCopyMobileLink = () => {
+    if (!mobileUrl || typeof navigator === 'undefined') return;
+    navigator.clipboard.writeText(mobileUrl).then(() => {
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2000);
+    });
   };
 
   const formatTime = (secs: number) => {
@@ -216,7 +359,6 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
     return `${mins.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
   };
 
-  // Filter questions for current part
   const partQuestions = questions.filter((q) => {
     if (currentPart === 1) return q.questionNumber >= 1 && q.questionNumber <= 10;
     if (currentPart === 2) return q.questionNumber >= 11 && q.questionNumber <= 20;
@@ -225,10 +367,15 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
   });
 
   const totalAnswered = questions.filter((q) => (answers[q.id] || '').trim().length > 0).length;
+  const partDescriptions: Record<number, string> = {
+    1: 'Everyday Social Conversation (Questions 1–10)',
+    2: 'Everyday Social Monologue (Questions 11–20)',
+    3: 'Academic Discussion & Tutorial (Questions 21–30)',
+    4: 'Academic University Lecture (Questions 31–40)',
+  };
 
   return (
-    <div className="space-y-6">
-      {/* Hidden native HTML5 Audio Element for original recorded audio playback */}
+    <div className="space-y-4 pb-24">
       {activeAudioUrl && (
         <audio
           ref={audioRef}
@@ -238,192 +385,216 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
             const d = e.currentTarget.duration;
             if (Number.isFinite(d)) setDuration(d);
           }}
-          onTimeUpdate={(e) => {
-            setCurrentTime(e.currentTarget.currentTime);
-          }}
+          onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
           onPlay={() => setIsPlaying(true)}
           onPause={() => setIsPlaying(false)}
           onEnded={() => setIsPlaying(false)}
         />
       )}
 
-      {/* Listening Audio Control Header Bar */}
-      <div className="bg-gradient-to-r from-slate-950 via-[#0b2860] to-slate-900 text-white rounded-3xl p-5 sm:p-6 shadow-xl border border-slate-800 space-y-4">
+      {/* Official CD-IELTS Listening Header & Audio Console */}
+      <div className="bg-slate-950 text-white rounded-2xl p-4 sm:p-5 shadow-lg border border-slate-800 space-y-3.5">
         <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
-          {/* Audio status & Info */}
           <div className="flex items-center gap-3">
             <div
-              className={`w-12 h-12 rounded-2xl flex items-center justify-center font-bold text-lg shadow-md transition-all ${
+              className={`w-11 h-11 rounded-xl flex items-center justify-center font-bold shadow-md transition-all ${
                 isPlaying ? 'bg-[#df5647] text-white animate-pulse' : 'bg-white/10 text-white'
               }`}
             >
-              <Headphones className="w-6 h-6" />
+              <Headphones className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xs font-black uppercase tracking-wider text-[#df5647] bg-red-950/80 px-2.5 py-0.5 rounded-full border border-red-800/60">
-                  {isPlaying ? 'Original Audio Playing' : 'Original Audio Ready'}
+                <span className="text-[11px] font-black uppercase tracking-wider text-sky-300 bg-sky-950 px-2.5 py-0.5 rounded-full border border-sky-800">
+                  Part {currentPart} of 4
                 </span>
-                <span className="inline-flex items-center gap-1 text-[11px] text-sky-300 font-bold bg-sky-950/60 px-2.5 py-0.5 rounded-full border border-sky-800/50">
+                <span className="inline-flex items-center gap-1 text-[11px] text-emerald-300 font-bold bg-emerald-950/70 px-2.5 py-0.5 rounded-full border border-emerald-800/60">
                   <Radio className="w-3 h-3" />
-                  Master Recording • Section {currentPart}
+                  {isPlaying ? (phoneOnlyMode ? 'Streaming to Phone' : 'Audio Playing') : 'Ready'}
                 </span>
+                {isPhoneConnected && (
+                  <span className="inline-flex items-center gap-1 text-[11px] text-amber-200 font-bold bg-amber-950/70 px-2.5 py-0.5 rounded-full border border-amber-700">
+                    <Smartphone className="w-3 h-3" />
+                    Phone Linked
+                  </span>
+                )}
               </div>
-              <h2 className="text-base sm:text-lg font-black text-white mt-1">
-                Official IELTS Listening Audio Stream — Section {currentPart} (Questions {currentPart * 10 - 9}–{currentPart * 10})
+              <h2 className="text-sm sm:text-base font-bold text-white mt-1">
+                {partDescriptions[currentPart]}
               </h2>
             </div>
           </div>
 
-          {/* Quick Sound Check and Play Controls */}
-          <div className="flex items-center flex-wrap gap-2.5 w-full lg:w-auto justify-start lg:justify-end">
+          <div className="flex items-center flex-wrap gap-2 w-full lg:w-auto justify-start lg:justify-end">
+            {/* CD-IELTS Listening Module Clock */}
+            <button
+              type="button"
+              onClick={() => setHideTimer(!hideTimer)}
+              className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-mono font-bold border transition-all ${
+                timeLeftSeconds <= 300
+                  ? 'bg-red-950 border-red-600 text-red-200'
+                  : 'bg-black/40 border-white/15 text-slate-200'
+              }`}
+              title="Click to Hide/Show timer (official CD-IELTS feature)"
+            >
+              <Clock className="w-3.5 h-3.5 text-[#df5647]" />
+              <span>{hideTimer ? 'Timer Hidden' : `${formatTime(timeLeftSeconds)} left`}</span>
+              {hideTimer ? <Eye className="w-3 h-3 opacity-70" /> : <EyeOff className="w-3 h-3 opacity-70" />}
+            </button>
+
             <button
               type="button"
               onClick={handleSoundCheck}
-              className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all ${
+              className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all border ${
                 soundChecked
-                  ? 'bg-emerald-600/30 text-emerald-300 border border-emerald-500/50'
-                  : 'bg-white/10 hover:bg-white/20 text-white border border-white/20'
+                  ? 'bg-emerald-600/30 text-emerald-300 border-emerald-500/50'
+                  : 'bg-white/10 hover:bg-white/20 text-white border-white/20'
               }`}
-              title="Test speaker or headphone output"
             >
               <BellRing className="w-3.5 h-3.5 text-amber-300" />
-              <span>{soundChecked ? 'Sound Verified ✓' : 'Test Speaker'}</span>
+              <span>{soundChecked ? 'Audio OK' : 'Sound Check'}</span>
+            </button>
+
+            {/* Listen on Mobile Phone QR Button */}
+            <button
+              type="button"
+              onClick={() => {
+                setIsQrModalOpen(true);
+                syncToListeningServer('sync');
+              }}
+              className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all border shadow-sm ${
+                isPhoneConnected
+                  ? 'bg-emerald-600 hover:bg-emerald-500 text-white border-emerald-400'
+                  : 'bg-sky-600 hover:bg-sky-500 text-white border-sky-400/50'
+              }`}
+              title="Connect your phone via QR code to listen with mobile earphones"
+            >
+              <QrCode className="w-3.5 h-3.5" />
+              <span>{isPhoneConnected ? 'Phone Audio Linked' : 'Listen on Phone (QR)'}</span>
             </button>
 
             <button
               type="button"
               onClick={handleTogglePlay}
-              className={`flex items-center gap-2 px-5 py-2.5 text-xs font-black rounded-xl transition-all shadow-md active:scale-95 ${
+              className={`flex items-center gap-2 px-4 py-2 text-xs font-black rounded-xl transition-all shadow-md active:scale-95 ${
                 isPlaying
                   ? 'bg-amber-500 hover:bg-amber-600 text-slate-950'
                   : 'bg-[#df5647] hover:bg-red-600 text-white'
               }`}
             >
               {isPlaying ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current" />}
-              <span>{isPlaying ? 'Pause Audio' : `Play Section ${currentPart} Audio`}</span>
+              <span>{isPlaying ? 'Pause' : `Play Part ${currentPart}`}</span>
             </button>
 
             <button
               type="button"
               onClick={handleRestartAudio}
-              className="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 transition-colors"
-              title="Restart Section Audio from Beginning"
+              className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 transition-colors"
+              title="Restart Part Audio"
             >
               <RotateCcw className="w-4 h-4" />
             </button>
-
-            <div className="flex items-center gap-2 bg-black/40 px-3 py-2 rounded-xl text-xs font-mono text-slate-300 border border-white/10">
-              <Clock className="w-3.5 h-3.5 text-slate-400" />
-              <span>{formatTime(currentTime)}</span>
-              <span className="text-slate-600">/</span>
-              <span>{formatTime(duration || 160)}</span>
-            </div>
           </div>
         </div>
 
-        {/* Interactive Audio Seek / Scrub Bar */}
-        <div className="space-y-1.5 pt-1">
+        {/* Audio Scrubber + Toolbar */}
+        <div className="space-y-1.5">
           <input
             type="range"
             min={0}
-            max={duration > 0 ? duration : 160}
+            max={duration > 0 ? duration : 180}
             step={0.5}
             value={currentTime}
             onChange={(e) => handleSeek(parseFloat(e.target.value))}
-            className="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-[#df5647]"
-            title="Seek through section audio"
+            className="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-[#df5647]"
           />
-          <div className="flex items-center justify-between text-[11px] text-slate-400 font-mono">
-            <span>Elapsed: {formatTime(currentTime)}</span>
-            <span>Track: {activeAudioUrl || 'Synthesized Stream'}</span>
-            <span>Duration: {formatTime(duration || 160)}</span>
-          </div>
-        </div>
-
-        {/* Audio Toolbar: Volume, Speed, Waveform & Transcript Button */}
-        <div className="pt-3 border-t border-white/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs">
-          {/* Animated Waveform Indicator */}
-          <div className="flex items-center gap-3">
-            <span className="text-[11px] text-slate-400 font-bold uppercase tracking-wider">Acoustic Signal:</span>
-            <div className="flex items-end gap-1 h-5">
-              {[40, 70, 90, 50, 80, 100, 60, 85, 45, 95, 65, 75].map((h, i) => (
-                <div
-                  key={i}
-                  className={`w-1 rounded-full transition-all duration-200 ${
-                    isPlaying ? 'bg-[#df5647] animate-pulse' : 'bg-slate-700'
-                  }`}
-                  style={{
-                    height: isPlaying ? `${((h * (volume || 1)) / 100) * 20}px` : '4px',
-                  }}
-                />
-              ))}
+          <div className="flex flex-wrap items-center justify-between gap-3 text-[11px] text-slate-400">
+            <div className="flex items-center gap-3 font-mono">
+              <span>{formatTime(currentTime)} / {formatTime(duration || 180)}</span>
+              {phoneOnlyMode && (
+                <span className="text-sky-300 font-sans font-semibold">
+                  PC Speakers Muted — Play on Phone
+                </span>
+              )}
             </div>
-          </div>
 
-          {/* Volume & Speed Controls */}
-          <div className="flex items-center gap-4 flex-wrap">
-            {/* Speed Toggle */}
-            <div className="flex items-center gap-1.5 bg-black/30 p-1 rounded-xl border border-white/10">
-              {[0.75, 1.0, 1.25, 1.5].map((s) => (
+            <div className="flex items-center gap-3 flex-wrap">
+              <div className="flex items-center gap-1 bg-black/40 p-0.5 rounded-lg border border-white/10">
+                {[0.85, 1.0, 1.15].map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() => setPlaybackSpeed(s)}
+                    className={`px-2 py-0.5 rounded text-[10px] font-bold transition-all ${
+                      playbackSpeed === s ? 'bg-[#df5647] text-white' : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    {s}x
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex items-center gap-1.5 bg-black/40 px-2.5 py-1 rounded-lg border border-white/10">
                 <button
-                  key={s}
                   type="button"
-                  onClick={() => setPlaybackSpeed(s)}
-                  className={`px-2 py-0.5 rounded-lg text-[11px] font-bold transition-all ${
-                    playbackSpeed === s ? 'bg-[#df5647] text-white shadow-xs' : 'text-slate-400 hover:text-white'
-                  }`}
+                  onClick={() => setIsMuted(!isMuted)}
+                  className="text-slate-300 hover:text-white"
                 >
-                  {s}x
+                  {isMuted || phoneOnlyMode || volume === 0 ? (
+                    <VolumeX className="w-3.5 h-3.5 text-red-400" />
+                  ) : (
+                    <Volume2 className="w-3.5 h-3.5 text-slate-300" />
+                  )}
                 </button>
-              ))}
-            </div>
+                <input
+                  type="range"
+                  min="0"
+                  max="1"
+                  step="0.05"
+                  value={isMuted || phoneOnlyMode ? 0 : volume}
+                  onChange={(e) => {
+                    setVolume(parseFloat(e.target.value));
+                    if (isMuted) setIsMuted(false);
+                    if (phoneOnlyMode) setPhoneOnlyMode(false);
+                  }}
+                  className="w-16 h-1 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-[#df5647]"
+                />
+              </div>
 
-            {/* Volume Slider */}
-            <div className="flex items-center gap-2 bg-black/30 px-3 py-1.5 rounded-xl border border-white/10">
               <button
                 type="button"
-                onClick={() => setIsMuted(!isMuted)}
-                className="text-slate-300 hover:text-white"
-              >
-                {isMuted || volume === 0 ? (
-                  <VolumeX className="w-3.5 h-3.5 text-red-400" />
-                ) : (
-                  <Volume2 className="w-3.5 h-3.5 text-slate-300" />
-                )}
-              </button>
-              <input
-                type="range"
-                min="0"
-                max="1"
-                step="0.05"
-                value={isMuted ? 0 : volume}
-                onChange={(e) => {
-                  setVolume(parseFloat(e.target.value));
-                  if (isMuted) setIsMuted(false);
+                onClick={() => {
+                  if (!isTranscriptUnlocked) {
+                    if (
+                      typeof window !== 'undefined' &&
+                      window.confirm(
+                        'In an official British Council IELTS exam, the audio transcript is hidden during the test. Unlock Instructor / Practice Review Script?'
+                      )
+                    ) {
+                      setIsTranscriptUnlocked(true);
+                      setShowTranscript(true);
+                    }
+                  } else {
+                    setShowTranscript(!showTranscript);
+                  }
                 }}
-                className="w-16 h-1 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-[#df5647]"
-              />
+                className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 font-semibold text-[11px] border border-white/15"
+              >
+                {isTranscriptUnlocked ? (
+                  <FileText className="w-3 h-3 text-amber-300" />
+                ) : (
+                  <Lock className="w-3 h-3 text-slate-400" />
+                )}
+                <span>{showTranscript ? 'Hide Transcript' : 'Review Transcript'}</span>
+              </button>
             </div>
-
-            {/* View Transcript Toggle */}
-            <button
-              type="button"
-              onClick={() => setShowTranscript(!showTranscript)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/15 transition-all"
-            >
-              <FileText className="w-3.5 h-3.5 text-amber-300" />
-              <span>{showTranscript ? 'Hide Audio Script' : 'View Audio Script'}</span>
-            </button>
           </div>
         </div>
 
-        {/* Audio Script Transcript View (Collapsible) */}
-        {showTranscript && (
-          <div className="mt-3 p-4 rounded-2xl bg-black/60 border border-white/10 text-xs text-slate-200 space-y-2 animate-in fade-in duration-200">
-            <div className="flex items-center justify-between font-bold text-amber-300 border-b border-white/10 pb-1.5">
-              <span>Section {currentPart} Official Dialogue / Narration Script:</span>
-              <span className="text-[10px] text-slate-400">Authentic IELTS Recording Transcript</span>
+        {showTranscript && isTranscriptUnlocked && (
+          <div className="p-3.5 rounded-xl bg-black/60 border border-white/10 text-xs text-slate-200 space-y-1.5">
+            <div className="font-bold text-amber-300 border-b border-white/10 pb-1">
+              Part {currentPart} Official Recording Script:
             </div>
             <p className="whitespace-pre-line leading-relaxed text-slate-300 font-serif text-[13px]">
               {audioScripts[currentPart] || LISTENING_AUDIO_SCRIPTS[currentPart]}
@@ -432,116 +603,118 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
         )}
       </div>
 
-      {/* Section Navigation Tabs & Progress */}
-      <div className="flex items-center justify-between border-b border-slate-200 pb-3 flex-wrap gap-3">
-        <div className="flex items-center gap-2 flex-wrap">
-          {[1, 2, 3, 4].map((part) => (
-            <button
-              key={part}
-              type="button"
-              onClick={() => handlePartChange(part)}
-              className={`px-4 py-2.5 text-xs font-bold rounded-xl transition-all flex items-center gap-2 ${
-                currentPart === part
-                  ? 'bg-[#0b2860] text-white shadow-md'
-                  : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50'
-              }`}
-            >
-              <span>Section {part}</span>
-              <span
-                className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
-                  currentPart === part ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
-                }`}
-              >
-                Qs {part * 10 - 9}-{part * 10}
-              </span>
-            </button>
-          ))}
-        </div>
-
-        <div className="flex items-center gap-3">
-          <div className="bg-emerald-50 text-emerald-800 border border-emerald-200 px-3 py-1.5 rounded-xl text-xs font-bold">
-            {totalAnswered}/{questions.length || 40} Answered
-          </div>
-
-          <button
-            type="button"
-            onClick={() => {
-              if (synthRef.current) synthRef.current.cancel();
-              if (audioRef.current) audioRef.current.pause();
-              onComplete();
-            }}
-            className="flex items-center gap-2 px-5 py-2.5 bg-[#df5647] hover:bg-red-600 text-white text-xs font-bold rounded-xl shadow-md transition-all active:scale-95"
-          >
-            <span>Proceed to Reading Module</span>
-            <ArrowRight className="w-4 h-4" />
-          </button>
-        </div>
-      </div>
-
-      {/* Part Header & Instructions */}
-      <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-6">
-        <div className="pb-4 border-b border-slate-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+      {/* Part Question Sheet */}
+      <div className="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-5">
+        <div className="pb-3 border-b border-slate-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
           <div>
-            <h3 className="font-black text-slate-900 text-lg">
-              Section {currentPart} — Questions {currentPart * 10 - 9} to {currentPart * 10}
+            <h3 className="font-bold text-slate-900 text-base">
+              Part {currentPart} — Questions {currentPart * 10 - 9}–{currentPart * 10}
             </h3>
-            <p className="text-xs text-slate-500 mt-1 font-medium">
-              Listen to the original audio recording above and write <strong>NO MORE THAN TWO WORDS AND/OR A NUMBER</strong> for each answer.
+            <p className="text-xs text-slate-600 mt-0.5">
+              Write <strong>NO MORE THAN TWO WORDS AND/OR A NUMBER</strong> for each gap, or select the correct answer.
             </p>
           </div>
-          <span className="text-xs font-bold text-[#0b2860] bg-blue-50 border border-blue-200 px-3 py-1 rounded-full">
-            Official 40-Q Battery
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-bold text-[#0b2860] bg-blue-50 border border-blue-200 px-3 py-1 rounded-lg">
+              {totalAnswered}/{questions.length || 40} Answered
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                if (synthRef.current) synthRef.current.cancel();
+                if (audioRef.current) audioRef.current.pause();
+                onComplete();
+              }}
+              className="flex items-center gap-1.5 px-4 py-1.5 bg-[#df5647] hover:bg-red-600 text-white text-xs font-bold rounded-lg shadow-xs transition-all"
+            >
+              <span>Next: Reading</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
 
-        {/* Questions list */}
-        <div className="space-y-4">
+        <div className="space-y-3.5">
           {partQuestions.map((q) => {
             const currentVal = answers[q.id] || '';
+            const isFlagged = Boolean(flaggedIds[q.id]);
             return (
               <div
+                id={`lq-${q.questionNumber}`}
                 key={q.id}
-                className="p-4 sm:p-5 rounded-2xl border border-slate-200 bg-slate-50/50 hover:bg-white hover:border-[#0b2860]/40 transition-all shadow-2xs"
+                className={`p-4 rounded-xl border transition-all ${
+                  isFlagged
+                    ? 'border-amber-400 bg-amber-50/40'
+                    : currentVal.trim()
+                    ? 'border-slate-300 bg-white'
+                    : 'border-slate-200 bg-slate-50/60 hover:bg-white'
+                }`}
               >
                 <div className="flex items-start gap-3">
-                  <span className="w-8 h-8 rounded-xl bg-[#0b2860] text-white font-black text-xs flex items-center justify-center shrink-0 mt-0.5 shadow-xs">
+                  <span
+                    className={`w-7 h-7 rounded-lg font-bold text-xs flex items-center justify-center shrink-0 mt-0.5 ${
+                      currentVal.trim() ? 'bg-[#0b2860] text-white' : 'bg-slate-200 text-slate-800'
+                    }`}
+                  >
                     {q.questionNumber}
                   </span>
 
-                  <div className="flex-1 space-y-3">
-                    <p className="text-xs sm:text-sm font-bold text-slate-900">{q.prompt}</p>
+                  <div className="flex-1 space-y-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="text-xs sm:text-sm font-semibold text-slate-900 leading-snug">
+                        {q.prompt}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => toggleFlagQuestion(q.id)}
+                        className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold border shrink-0 transition-all ${
+                          isFlagged
+                            ? 'bg-amber-100 border-amber-400 text-amber-900'
+                            : 'bg-white border-slate-200 text-slate-500 hover:text-slate-800'
+                        }`}
+                        title="Flag question for review"
+                      >
+                        <Flag className={`w-3 h-3 ${isFlagged ? 'fill-amber-500 text-amber-600' : ''}`} />
+                        <span>Review</span>
+                      </button>
+                    </div>
 
                     {q.type === 'multiple_choice' && q.options ? (
-                      <div className="space-y-2 pt-1">
-                        {q.options.map((opt) => (
-                          <label
-                            key={opt}
-                            className={`flex items-center gap-3 p-3 rounded-xl border text-xs cursor-pointer transition-all ${
-                              currentVal === opt
-                                ? 'bg-red-50/80 border-[#df5647] text-slate-950 font-bold shadow-2xs'
-                                : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
-                            }`}
-                          >
-                            <input
-                              type="radio"
-                              name={q.id}
-                              value={opt}
-                              checked={currentVal === opt}
-                              onChange={(e) => onAnswerChange(q.id, e.target.value)}
-                              className="text-[#df5647] focus:ring-[#df5647]"
-                            />
-                            <span>{opt}</span>
-                          </label>
-                        ))}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">
+                        {q.options.map((opt, idx) => {
+                          const letter = String.fromCharCode(65 + idx);
+                          return (
+                            <label
+                              key={opt}
+                              className={`flex items-center gap-2.5 p-2.5 rounded-lg border text-xs cursor-pointer transition-all ${
+                                currentVal === opt
+                                  ? 'bg-blue-50 border-[#0b2860] text-slate-950 font-bold'
+                                  : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                              }`}
+                            >
+                              <input
+                                type="radio"
+                                name={q.id}
+                                value={opt}
+                                checked={currentVal === opt}
+                                onChange={(e) => onAnswerChange(q.id, e.target.value)}
+                                className="text-[#0b2860] focus:ring-[#0b2860]"
+                              />
+                              <span className="font-mono font-bold text-slate-500">{letter}</span>
+                              <span>{opt}</span>
+                            </label>
+                          );
+                        })}
                       </div>
                     ) : (
-                      <div className="pt-1">
+                      <div>
                         <input
                           type="text"
-                          placeholder="Type your answer here..."
+                          autoComplete="off"
+                          spellCheck={false}
+                          placeholder="Type answer..."
                           value={currentVal}
                           onChange={(e) => onAnswerChange(q.id, e.target.value)}
-                          className="w-full max-w-md px-3.5 py-2 text-xs bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0b2860] text-slate-900 font-semibold"
+                          className="w-full max-w-sm px-3 py-1.5 text-xs sm:text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0b2860] text-slate-900 font-semibold"
                         />
                       </div>
                     )}
@@ -552,6 +725,156 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
           })}
         </div>
       </div>
+
+      {/* Persistent British Council CD-IELTS Bottom Question Navigation Palette */}
+      <div className="fixed bottom-0 inset-x-0 z-30 bg-slate-900/95 backdrop-blur-md text-white border-t border-slate-700 px-3 sm:px-6 py-2.5 shadow-2xl">
+        <div className="max-w-7xl mx-auto flex flex-col lg:flex-row items-center justify-between gap-2.5">
+          <div className="flex items-center gap-1.5 shrink-0">
+            {[1, 2, 3, 4].map((part) => (
+              <button
+                key={part}
+                type="button"
+                onClick={() => handlePartChange(part)}
+                className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${
+                  currentPart === part
+                    ? 'bg-[#df5647] text-white'
+                    : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                }`}
+              >
+                Part {part}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-1 overflow-x-auto max-w-full py-0.5">
+            {questions.map((q) => {
+              const answered = Boolean((answers[q.id] || '').trim());
+              const flagged = Boolean(flaggedIds[q.id]);
+              const inActivePart =
+                q.questionNumber >= currentPart * 10 - 9 && q.questionNumber <= currentPart * 10;
+              return (
+                <button
+                  key={q.id}
+                  type="button"
+                  onClick={() => handleJumpToQuestion(q.questionNumber)}
+                  className={`w-6 h-6 rounded text-[10px] font-mono font-bold shrink-0 relative transition-all border ${
+                    answered
+                      ? 'bg-emerald-600 border-emerald-500 text-white'
+                      : inActivePart
+                      ? 'bg-white text-slate-900 border-white'
+                      : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
+                  } ${flagged ? 'ring-2 ring-amber-400' : ''}`}
+                  title={`Question ${q.questionNumber}${answered ? ' (Answered)' : ''}${flagged ? ' (Flagged)' : ''}`}
+                >
+                  {q.questionNumber}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile Phone QR Listening Bridge Modal */}
+      {isQrModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+          <div className="relative w-full max-w-lg bg-[#0a0f24] text-white rounded-3xl p-6 border border-white/15 shadow-2xl space-y-4 text-center max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-white/10">
+              <div className="flex items-center gap-2.5 text-left">
+                <div className="w-9 h-9 rounded-xl bg-sky-600/20 text-sky-400 border border-sky-500/30 flex items-center justify-center">
+                  <Smartphone className="w-5 h-5" />
+                </div>
+                <div>
+                  <h4 className="text-sm font-bold text-white">Mobile Phone Earphone Bridge</h4>
+                  <p className="text-[10px] text-slate-400 font-mono">
+                    Scan with phone camera to listen to Part {currentPart} on mobile
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsQrModalOpen(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="flex items-center justify-center gap-2 text-xs">
+              <span
+                className={`px-3 py-1 rounded-full font-bold border ${
+                  isPhoneConnected
+                    ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300'
+                    : 'bg-white/5 border-white/15 text-slate-300'
+                }`}
+              >
+                {isPhoneConnected ? '✓ Smartphone Connected & Synced' : 'Waiting for Smartphone Scan...'}
+              </span>
+            </div>
+
+            <div className="p-3 bg-white rounded-2xl mx-auto w-52 h-52 flex items-center justify-center shadow-xl border-4 border-slate-100">
+              {qrDataUrl ? (
+                <img src={qrDataUrl} alt="Listening Phone Audio QR Code" className="w-full h-full object-contain" />
+              ) : (
+                <span className="text-xs text-slate-500 font-mono">Generating QR...</span>
+              )}
+            </div>
+
+            <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10 space-y-2 text-left text-xs">
+              <div className="flex items-center justify-between">
+                <span className="text-slate-400 font-mono">Session PIN:</span>
+                <span className="font-mono font-black text-sky-300 text-sm">{qrSessionId}</span>
+              </div>
+              <div className="space-y-1">
+                <label className="text-[10px] text-slate-400 font-mono block">
+                  Direct Phone Receiver URL (or scan QR above):
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    readOnly
+                    value={mobileUrl}
+                    className="flex-1 px-2.5 py-1.5 rounded-lg bg-black/50 border border-white/15 text-[11px] font-mono text-slate-200 truncate"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleCopyMobileLink}
+                    className="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold text-[11px] flex items-center gap-1 shrink-0"
+                  >
+                    {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                    <span>{copiedLink ? 'Copied' : 'Copy'}</span>
+                  </button>
+                </div>
+              </div>
+              <div className="pt-1">
+                <label className="text-[10px] text-slate-400 font-mono block mb-1">
+                  Server Host (edit only if using local Wi-Fi IP):
+                </label>
+                <input
+                  type="text"
+                  value={customHost}
+                  onChange={(e) => setCustomHost(e.target.value)}
+                  className="w-full px-2.5 py-1 rounded-lg bg-black/40 border border-white/10 text-[11px] font-mono text-slate-300"
+                />
+              </div>
+            </div>
+
+            <label className="flex items-center justify-between p-3.5 rounded-2xl bg-sky-950/50 border border-sky-500/30 text-left text-xs cursor-pointer">
+              <div>
+                <div className="font-bold text-white">Mute Computer Speakers (Phone Earphone Mode)</div>
+                <div className="text-[10px] text-slate-300">
+                  Prevents room echo — listen on your phone and enter answers on screen
+                </div>
+              </div>
+              <input
+                type="checkbox"
+                checked={phoneOnlyMode}
+                onChange={(e) => setPhoneOnlyMode(e.target.checked)}
+                className="w-4 h-4 accent-[#df5647]"
+              />
+            </label>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
