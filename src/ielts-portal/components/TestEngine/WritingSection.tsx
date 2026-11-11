@@ -44,46 +44,62 @@ const countWords = (text: string): number => {
 const parseChartMetrics = (description: string): ParsedMetric[] => {
   if (!description) return [];
   const metrics: ParsedMetric[] = [];
-  // Match patterns such as "Coal: 42%" or "Solar (2025) - 38.5 million" or "Aged 15-24: 72%"
-  const segments = description
-    .split(/[\n;|•]+/)
-    .map((s) => s.trim())
+  const lines = description
+    .split(/\n+/)
+    .map((l) => l.replace(/^[-•\s]+/, '').trim())
     .filter(Boolean);
 
-  for (const seg of segments) {
-    // Pattern 1: "Label: 45%" or "Label - 45.2 million"
-    const m = seg.match(/^([A-Za-z0-9\s,&()/'-]{2,42}?)\s*[:–-]\s*([\d,.]+)\s*(%|million|billion|thousand|tonnes|kg|hrs|hours|years|k)?/i);
+  for (const line of lines) {
+    const colonIdx = line.indexOf(':');
+    const rowPrefix = colonIdx > 0 ? line.slice(0, colonIdx).trim() : '';
+    const remainder = colonIdx > 0 ? line.slice(colonIdx + 1).trim() : line;
+
+    // Pattern A: "SubLabel (28%)" / "2025 (22%)" inside bullet row (Mock 1 & Mock 2 style)
+    const nestedMatches = Array.from(
+      remainder.matchAll(
+        /([A-Za-z0-9][A-Za-z0-9\s/-]{1,26}?)\s*\(([\d,.]+)\s*(%|million|billion|thousand|tonnes|kg|hrs|hours|k)?\)/gi
+      )
+    );
+    if (nestedMatches.length > 0) {
+      for (const nm of nestedMatches) {
+        const subLabel = nm[1].trim();
+        const val = parseFloat(nm[2].replace(/,/g, ''));
+        if (!Number.isNaN(val) && val >= 0) {
+          const unit = nm[3] || '';
+          const fullLabel =
+            rowPrefix && !rowPrefix.toLowerCase().includes('data summary')
+              ? `${rowPrefix} (${subLabel})`
+              : subLabel;
+          metrics.push({
+            label: fullLabel,
+            value: val,
+            unit,
+            raw: `${nm[2]}${unit ? `${unit === '%' ? '%' : ` ${unit}`}` : ''}`.trim(),
+          });
+        }
+      }
+      continue;
+    }
+
+    // Pattern B: Simple "Label: 45%" or "Label - 45.2 million" (ignore plain 4-digit years without %)
+    const m = line.match(
+      /^([A-Za-z0-9\s,&()/'-]{2,42}?)\s*[:–-]\s*([\d,.]+)\s*(%|million|billion|thousand|tonnes|kg|hrs|hours|years|k)?(?:\s|$|,|;)/i
+    );
     if (m) {
       const val = parseFloat(m[2].replace(/,/g, ''));
-      if (!Number.isNaN(val) && val >= 0) {
+      const unit = m[3] || '';
+      const looksLikeYearOnly = !unit && val >= 1900 && val <= 2050;
+      if (!Number.isNaN(val) && val >= 0 && !looksLikeYearOnly) {
         metrics.push({
           label: m[1].trim(),
           value: val,
-          unit: m[3] || '',
-          raw: `${m[2]}${m[3] ? ` ${m[3]}` : ''}`.trim(),
-        });
-        continue;
-      }
-    }
-
-    // Pattern 2: inline "Item (42%)"
-    const inlineMatches = Array.from(
-      seg.matchAll(/([A-Za-z][A-Za-z0-9\s/-]{2,28}?)\s*\(([\d,.]+)\s*(%|million|thousand|k)?\)/gi)
-    );
-    for (const im of inlineMatches) {
-      const val = parseFloat(im[2].replace(/,/g, ''));
-      if (!Number.isNaN(val) && val >= 0) {
-        metrics.push({
-          label: im[1].trim(),
-          value: val,
-          unit: im[3] || '',
-          raw: `${im[2]}${im[3] || ''}`,
+          unit,
+          raw: `${m[2]}${unit ? ` ${unit}` : ''}`.trim(),
         });
       }
     }
   }
 
-  // Deduplicate by label & cap to 12 cleanest rows
   const seen = new Set<string>();
   return metrics
     .filter((item) => {
@@ -92,7 +108,7 @@ const parseChartMetrics = (description: string): ParsedMetric[] => {
       seen.add(key);
       return true;
     })
-    .slice(0, 12);
+    .slice(0, 15);
 };
 
 export const WritingSection: React.FC<WritingSectionProps> = ({

@@ -587,9 +587,12 @@ export const ReadingSection: React.FC<ReadingSectionProps> = ({
                         );
                       })}
                     </div>
-                  ) : q.type === 'tfng' || q.type === 'ynng' ? (
+                  ) : q.type === 'tfng' ||
+                    q.type === 'true_false_ng' ||
+                    q.type === 'ynng' ||
+                    q.type === 'yes_no_ng' ? (
                     <div className="flex flex-wrap gap-2 pl-9">
-                      {(q.type === 'ynng'
+                      {(q.type === 'ynng' || q.type === 'yes_no_ng'
                         ? ['YES', 'NO', 'NOT GIVEN']
                         : ['TRUE', 'FALSE', 'NOT GIVEN']
                       ).map((opt) => {
