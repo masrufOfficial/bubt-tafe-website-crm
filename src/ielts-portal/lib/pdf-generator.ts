@@ -4,11 +4,27 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { Candidate, TestAttempt } from '@/ielts-portal/types';
 import { getBandDescription } from './ielts-calculator';
+import {
+  applyBUBTLetterheadTemplate,
+  BUBT_INSTITUTE_FULL_NAME,
+  drawQrMatrixOnPdf,
+  drawTranslucentCard,
+  formatInstitutionName,
+  toTimesSafeText,
+} from '@/lib/letterheadPdfUtils';
+
+function formatTrfDate(iso?: string): string {
+  if (!iso) return new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return iso.slice(0, 10);
+  return parsed.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+}
 
 /**
- * Generate Official Candidate IELTS TRF (Test Report Form) PDF (FOR ADMIN / OFFICE USE ONLY)
+ * Builds the official Candidate IELTS TRF (Test Report Form) PDF on top of the
+ * BUBT TAFE A4 letterhead template using Times New Roman throughout.
  */
-export function generateCandidateTRFPdf(candidate: Candidate, attempt: TestAttempt): void {
+export function buildCandidateTRFPdfDoc(candidate: Candidate, attempt: TestAttempt): jsPDF {
   const doc = new jsPDF({
     orientation: 'portrait',
     unit: 'mm',
@@ -16,303 +32,344 @@ export function generateCandidateTRFPdf(candidate: Candidate, attempt: TestAttem
   });
 
   const pageWidth = doc.internal.pageSize.getWidth();
-  const pageHeight = doc.internal.pageSize.getHeight();
+  const marginX = 14;
+  const contentWidth = pageWidth - marginX * 2;
+  const rightX = pageWidth - marginX;
 
-  // --- Top Decorative Header Bar (BUBT Royal Blue + IELTS Red) ---
-  doc.setFillColor(11, 40, 96); // BUBT Navy Blue
-  doc.rect(0, 0, pageWidth, 6, 'F');
+  applyBUBTLetterheadTemplate(doc);
 
-  doc.setFillColor(220, 38, 38); // IELTS Red Accent
-  doc.rect(0, 6, pageWidth, 2, 'F');
+  const trfNumber = `TRF-${attempt.id || 'BUBT-2026-01'}`;
+  const issueDateStr = formatTrfDate(attempt.completedAt);
 
-  // --- Institutional Brand Header ---
+  // --- Title & Reference Bar (cleanly below letterhead divider at ~38.5mm) ---
+  doc.setFont('times', 'bold');
+  doc.setFontSize(15.5);
   doc.setTextColor(11, 40, 96);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(15);
-  doc.text('BANGLADESH UNIVERSITY OF BUSINESS AND TECHNOLOGY', pageWidth / 2, 16, { align: 'center' });
+  doc.text('TEST REPORT FORM (TRF)', marginX, 46.5);
 
-  doc.setTextColor(220, 38, 38);
-  doc.setFontSize(13);
-  doc.text('IELTS ACADEMY BUBT', pageWidth / 2, 22, { align: 'center' });
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(9);
+  doc.setFont('times', 'italic');
+  doc.setFontSize(9.2);
   doc.setTextColor(71, 85, 105);
-  doc.text('Official Computer-Delivered IELTS Mock Test Report Form (TRF)', pageWidth / 2, 27, { align: 'center' });
+  doc.text('Official Computer-Delivered IELTS Mock Assessment | Academic Module', marginX, 51.5);
 
-  // Thin dividing line
-  doc.setDrawColor(226, 232, 240);
-  doc.setLineWidth(0.5);
-  doc.line(14, 30, pageWidth - 14, 30);
-
-  // --- Candidate Information Card ---
-  doc.setFillColor(248, 250, 252);
-  doc.roundedRect(14, 34, pageWidth - 28, 44, 2, 2, 'F');
-  doc.setDrawColor(203, 213, 225);
-  doc.roundedRect(14, 34, pageWidth - 28, 44, 2, 2, 'S');
-
-  // TRF Reference Tag (Top Right of box)
+  // Right TRF Reference Tag & Centre Info
+  const tagW = 54;
+  const tagH = 6.2;
   doc.setFillColor(11, 40, 96);
-  doc.roundedRect(pageWidth - 64, 36, 46, 6, 1, 1, 'F');
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.5);
-  doc.setTextColor(255, 255, 255);
-  doc.text(`TRF: ${attempt.id || 'BUBT-TRF-01'}`, pageWidth - 41, 40.2, { align: 'center' });
-
-  // Candidate Details Grid
-  doc.setFont('helvetica', 'bold');
+  doc.rect(rightX - tagW, 41.2, tagW, tagH, 'F');
+  doc.setFont('times', 'bold');
   doc.setFontSize(8.5);
-  doc.setTextColor(71, 85, 105);
+  doc.setTextColor(255, 255, 255);
+  doc.text(`TRF NO: ${toTimesSafeText(trfNumber)}`, rightX - tagW / 2, 45.4, { align: 'center' });
 
-  const col1 = 18;
-  const col2 = 105;
-  let rowY = 44;
+  doc.setFont('times', 'normal');
+  doc.setFontSize(8.8);
+  doc.setTextColor(51, 65, 85);
+  doc.text(`Centre Code: BUBT-703  |  Date: ${issueDateStr}`, rightX, 51.8, { align: 'right' });
 
-  // Row 1
-  doc.text('Candidate Name:', col1, rowY);
-  doc.setFont('helvetica', 'bold');
+  doc.setDrawColor(11, 40, 96);
+  doc.setLineWidth(0.55);
+  doc.line(marginX, 54.4, rightX, 54.4);
+
+  // --- Candidate Particulars Box ---
+  const candBoxY = 58;
+  const candBoxH = 38;
+  drawTranslucentCard(doc, marginX, candBoxY, contentWidth, candBoxH, [255, 255, 255], [148, 163, 184], 0.76);
+
+  doc.setFont('times', 'bold');
+  doc.setFontSize(9.5);
   doc.setTextColor(11, 40, 96);
-  doc.text(candidate.name, col1 + 30, rowY);
+  doc.text('CANDIDATE PARTICULARS', marginX + 4, candBoxY + 6);
+  doc.setDrawColor(203, 213, 225);
+  doc.setLineWidth(0.25);
+  doc.line(marginX + 4, candBoxY + 8, rightX - 4, candBoxY + 8);
 
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(71, 85, 105);
-  doc.text('Candidate ID:', col2, rowY);
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(220, 38, 38);
-  doc.text(candidate.id, col2 + 25, rowY);
+  const col1Lbl = marginX + 4;
+  const col1Val = marginX + 32;
+  const col2Lbl = marginX + 109;
+  const col2Val = marginX + 132;
 
-  // Row 2
-  rowY += 7;
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(71, 85, 105);
-  doc.text('University / Dept:', col1, rowY);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(15, 23, 42);
-  const uniText = candidate.university.length > 32 ? candidate.university.substring(0, 32) + '...' : candidate.university;
-  doc.text(uniText, col1 + 30, rowY);
-
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(71, 85, 105);
-  doc.text('Contact Mobile:', col2, rowY);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(15, 23, 42);
-  doc.text(candidate.mobile, col2 + 25, rowY);
-
-  // Row 3
-  rowY += 7;
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(71, 85, 105);
-  doc.text('Email Address:', col1, rowY);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(15, 23, 42);
-  doc.text(candidate.email, col1 + 30, rowY);
-
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(71, 85, 105);
-  doc.text('Test Date:', col2, rowY);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(15, 23, 42);
-  const testDate = attempt.completedAt ? attempt.completedAt.slice(0, 10) : '2026-10-18';
-  doc.text(testDate, col2 + 25, rowY);
-
-  // Row 4
-  rowY += 7;
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(71, 85, 105);
-  doc.text('Address:', col1, rowY);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(15, 23, 42);
-  const addressText = candidate.address.length > 70 ? candidate.address.substring(0, 70) + '...' : candidate.address;
-  doc.text(addressText, col1 + 30, rowY);
-
-  // --- Assessment Results Header ---
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10.5);
-  doc.setTextColor(11, 40, 96);
-  doc.text('OFFICIAL TEST RESULTS & IELTS BAND SCORES', 14, 85);
-
-  // --- Score Matrix Grid ---
-  const matrixY = 90;
-  const boxWidth = 34;
-  const boxHeight = 28;
-  const spacing = 3;
-
-  const modules = [
-    { label: 'LISTENING', score: attempt.scores.listening.bandScore.toFixed(1), sub: `Raw: ${attempt.scores.listening.rawScore}/40` },
-    { label: 'READING', score: attempt.scores.reading.bandScore.toFixed(1), sub: `Raw: ${attempt.scores.reading.rawScore}/40` },
-    { label: 'WRITING', score: attempt.scores.writing.bandScore.toFixed(1), sub: `Task 1 & 2` },
-    { label: 'SPEAKING', score: attempt.scores.speaking.bandScore.toFixed(1), sub: `Parts 1, 2, 3` },
+  const instDisplay = toTimesSafeText(formatInstitutionName(candidate.university));
+  const candRows: Array<{
+    lLabel: string;
+    lVal: string;
+    lBold?: boolean;
+    rLabel: string;
+    rVal: string;
+    rColor?: [number, number, number];
+  }> = [
+    {
+      lLabel: 'Candidate Name:',
+      lVal: candidate.name,
+      lBold: true,
+      rLabel: 'Candidate ID:',
+      rVal: candidate.id,
+      rColor: [153, 27, 27],
+    },
+    {
+      lLabel: 'Institution / Dept.:',
+      lVal: instDisplay,
+      rLabel: 'Date of Test:',
+      rVal: issueDateStr,
+    },
+    {
+      lLabel: 'Email Address:',
+      lVal: candidate.email || 'N/A',
+      rLabel: 'Contact Mobile:',
+      rVal: candidate.mobile || 'N/A',
+    },
+    {
+      lLabel: 'Examination Set:',
+      lVal: attempt.testTitle || 'IELTS Academic Full Mock Test',
+      rLabel: 'Address:',
+      rVal: candidate.address || 'Dhaka, Bangladesh',
+    },
   ];
 
-  // 4 Module Boxes
-  modules.forEach((mod, idx) => {
-    const x = 14 + idx * (boxWidth + spacing);
-    doc.setFillColor(255, 255, 255);
-    doc.roundedRect(x, matrixY, boxWidth, boxHeight, 2, 2, 'F');
-    doc.setDrawColor(203, 213, 225);
-    doc.setLineWidth(0.4);
-    doc.roundedRect(x, matrixY, boxWidth, boxHeight, 2, 2, 'S');
-
-    // Header strip
-    doc.setFillColor(241, 245, 249);
-    doc.rect(x, matrixY, boxWidth, 7, 'F');
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7.5);
+  candRows.forEach((row, idx) => {
+    const ry = candBoxY + 14 + idx * 6.1;
+    doc.setFont('times', 'bold');
+    doc.setFontSize(8.8);
     doc.setTextColor(71, 85, 105);
+    doc.text(row.lLabel, col1Lbl, ry);
+
+    doc.setFont('times', row.lBold ? 'bold' : 'normal');
+    doc.setTextColor(15, 23, 42);
+    const lClip = doc.splitTextToSize(toTimesSafeText(row.lVal), col2Lbl - col1Val - 3)[0] || '';
+    doc.text(lClip, col1Val, ry);
+
+    doc.setFont('times', 'bold');
+    doc.setTextColor(71, 85, 105);
+    doc.text(row.rLabel, col2Lbl, ry);
+
+    const rRgb = row.rColor || [15, 23, 42];
+    doc.setFont('times', row.rColor ? 'bold' : 'normal');
+    doc.setTextColor(rRgb[0], rRgb[1], rRgb[2]);
+    const rClip = doc.splitTextToSize(toTimesSafeText(row.rVal), rightX - col2Val - 3)[0] || '';
+    doc.text(rClip, col2Val, ry);
+  });
+
+  // --- Official Test Results & Band Scores ---
+  const resultsTitleY = 104;
+  doc.setFont('times', 'bold');
+  doc.setFontSize(9.8);
+  doc.setTextColor(11, 40, 96);
+  doc.text('OFFICIAL TEST RESULTS & BAND SCORES', marginX, resultsTitleY);
+  doc.setDrawColor(203, 213, 225);
+  doc.line(marginX, resultsTitleY + 1.8, rightX, resultsTitleY + 1.8);
+
+  const matrixY = resultsTitleY + 4.5;
+  const boxGap = 3.2;
+  const overallWidth = 42;
+  const boxWidth = (contentWidth - overallWidth - boxGap * 4) / 4;
+  const boxHeight = 27.5;
+
+  const modules = [
+    {
+      label: 'LISTENING',
+      score: attempt.scores.listening.bandScore.toFixed(1),
+      sub: `Raw Score: ${attempt.scores.listening.rawScore} / 40`,
+    },
+    {
+      label: 'READING',
+      score: attempt.scores.reading.bandScore.toFixed(1),
+      sub: `Raw Score: ${attempt.scores.reading.rawScore} / 40`,
+    },
+    {
+      label: 'WRITING',
+      score: attempt.scores.writing.bandScore.toFixed(1),
+      sub: 'Task 1 & Task 2',
+    },
+    {
+      label: 'SPEAKING',
+      score: attempt.scores.speaking.bandScore.toFixed(1),
+      sub: 'Parts 1, 2 & 3',
+    },
+  ];
+
+  modules.forEach((mod, idx) => {
+    const x = marginX + idx * (boxWidth + boxGap);
+    drawTranslucentCard(doc, x, matrixY, boxWidth, boxHeight, [255, 255, 255], [148, 163, 184], 0.82);
+
+    doc.setFillColor(241, 245, 249);
+    doc.rect(x + 0.2, matrixY + 0.2, boxWidth - 0.4, 6.8, 'F');
+    doc.setDrawColor(203, 213, 225);
+    doc.line(x, matrixY + 7, x + boxWidth, matrixY + 7);
+
+    doc.setFont('times', 'bold');
+    doc.setFontSize(8.2);
+    doc.setTextColor(51, 65, 85);
     doc.text(mod.label, x + boxWidth / 2, matrixY + 5, { align: 'center' });
 
-    // Score
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(17);
+    doc.setFont('times', 'bold');
+    doc.setFontSize(18.5);
     doc.setTextColor(11, 40, 96);
-    doc.text(mod.score, x + boxWidth / 2, matrixY + 18, { align: 'center' });
+    doc.text(mod.score, x + boxWidth / 2, matrixY + 17.5, { align: 'center' });
 
-    // Subtext
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(6.5);
-    doc.setTextColor(100, 116, 139);
+    doc.setFont('times', 'normal');
+    doc.setFontSize(7.6);
+    doc.setTextColor(71, 85, 105);
     doc.text(mod.sub, x + boxWidth / 2, matrixY + 24, { align: 'center' });
   });
 
-  // Overall Band Score Box (BUBT Navy with IELTS Red badge)
-  const overallX = 14 + 4 * (boxWidth + spacing);
-  const overallWidth = pageWidth - 14 - overallX;
-  doc.setFillColor(220, 38, 38); // IELTS Red
-  doc.roundedRect(overallX, matrixY, overallWidth, boxHeight, 2, 2, 'F');
+  // Overall Band Score Card
+  const overallX = marginX + 4 * (boxWidth + boxGap);
+  doc.setFillColor(153, 27, 27);
+  doc.setDrawColor(127, 29, 29);
+  doc.setLineWidth(0.45);
+  doc.rect(overallX, matrixY, overallWidth, boxHeight, 'FD');
 
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8);
+  doc.setFont('times', 'bold');
+  doc.setFontSize(8.2);
   doc.setTextColor(254, 202, 202);
-  doc.text('OVERALL BAND', overallX + overallWidth / 2, matrixY + 6.5, { align: 'center' });
+  doc.text('OVERALL BAND', overallX + overallWidth / 2, matrixY + 6, { align: 'center' });
 
-  doc.setFont('helvetica', 'bold');
+  doc.setFont('times', 'bold');
   doc.setFontSize(22);
   doc.setTextColor(255, 255, 255);
-  doc.text(attempt.overallBandScore.toFixed(1), overallX + overallWidth / 2, matrixY + 18.5, { align: 'center' });
+  doc.text(attempt.overallBandScore.toFixed(1), overallX + overallWidth / 2, matrixY + 17.5, { align: 'center' });
 
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.5);
+  doc.setFillColor(105, 18, 18);
+  doc.rect(overallX + 5.5, matrixY + 20, overallWidth - 11, 5.2, 'F');
+  doc.setFont('times', 'bold');
+  doc.setFontSize(7.6);
   doc.setTextColor(255, 255, 255);
-  doc.text(attempt.cefrLevel || 'C1 Advanced', overallX + overallWidth / 2, matrixY + 24.5, { align: 'center' });
+  doc.text(`CEFR: ${toTimesSafeText(attempt.cefrLevel || 'C1 Advanced')}`, overallX + overallWidth / 2, matrixY + 23.7, {
+    align: 'center',
+  });
 
-  // --- Official CEFR & Competence Description ---
-  const descY = 123;
-  doc.setFillColor(248, 250, 252);
-  doc.roundedRect(14, descY, pageWidth - 28, 22, 2, 2, 'F');
-  doc.setDrawColor(226, 232, 240);
-  doc.roundedRect(14, descY, pageWidth - 28, 22, 2, 2, 'S');
+  // --- Band Descriptor & CEFR Competence Profile ---
+  const descY = matrixY + boxHeight + 5.5;
+  const bandDesc = toTimesSafeText(getBandDescription(attempt.overallBandScore));
+  const splitDesc = doc.splitTextToSize(bandDesc, contentWidth - 10);
+  const descH = Math.max(17, 10 + splitDesc.length * 4.3);
 
-  doc.setFont('helvetica', 'bold');
+  drawTranslucentCard(doc, marginX, descY, contentWidth, descH, [248, 250, 252], [203, 213, 225], 0.82);
+  doc.setFillColor(11, 40, 96);
+  doc.rect(marginX, descY, 1.4, descH, 'F');
+
+  doc.setFont('times', 'bold');
+  doc.setFontSize(9);
+  doc.setTextColor(11, 40, 96);
+  doc.text('Band Descriptor & CEFR Competence Profile:', marginX + 4.5, descY + 5.6);
+
+  doc.setFont('times', 'normal');
   doc.setFontSize(8.5);
-  doc.setTextColor(11, 40, 96);
-  doc.text('Band Descriptor & CEFR Competence Level:', 18, descY + 6);
+  doc.setTextColor(30, 41, 59);
+  doc.text(splitDesc, marginX + 4.5, descY + 10.6);
 
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
-  doc.setTextColor(51, 65, 85);
-  const bandDesc = getBandDescription(attempt.overallBandScore);
-  const splitDesc = doc.splitTextToSize(bandDesc, pageWidth - 36);
-  doc.text(splitDesc, 18, descY + 11.5);
-
-  // --- Examiner Remarks Table ---
-  const feedbackY = 150;
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
+  // --- Examiner Evaluation & Module Remarks Table ---
+  const evalTitleY = descY + descH + 7;
+  doc.setFont('times', 'bold');
+  doc.setFontSize(9.8);
   doc.setTextColor(11, 40, 96);
-  doc.text('EXAMINER REMARKS & PERFORMANCE EVALUATION', 14, feedbackY);
+  doc.text('EXAMINER EVALUATION & MODULE REMARKS', marginX, evalTitleY);
+  doc.setDrawColor(203, 213, 225);
+  doc.line(marginX, evalTitleY + 1.8, rightX, evalTitleY + 1.8);
+
+  const listeningNotes = `Completed 4 sections (40 questions). Raw score: ${attempt.scores.listening.rawScore}/40. Demonstrates strong comprehension across social dialogues and academic lectures.`;
+  const readingNotes = `Completed 3 Academic passages (40 questions). Raw score: ${attempt.scores.reading.rawScore}/40. Accurate inference, heading matching, and academic detail extraction.`;
+  const writingNotes =
+    attempt.scores.writing.feedback ||
+    `Task 1 (${attempt.scores.writing.task1WordCount} words) & Task 2 (${attempt.scores.writing.task2WordCount} words). Clear coherence, appropriate academic register, and solid grammatical control.`;
+  const speakingNotes =
+    attempt.scores.speaking.feedback ||
+    `Evaluated across Fluency & Coherence, Lexical Resource, Grammar, and Pronunciation by Room 703 IELTS Assessment Board.`;
 
   autoTable(doc, {
-    startY: feedbackY + 3,
-    head: [['Assessment Module', 'Evaluation & Examiner Comments', 'Awarded Band']],
+    startY: evalTitleY + 4,
+    head: [['Module', 'Certified Examiner Remarks & Diagnostic Summary', 'Band']],
     body: [
-      ['Listening Test', `Completed 4 sections (40 questions). Raw Score: ${attempt.scores.listening.rawScore}/40. Strong performance in both everyday social and academic seminar contexts.`, attempt.scores.listening.bandScore.toFixed(1)],
-      ['Reading Test', `Completed 3 Academic Passages (40 questions). Raw Score: ${attempt.scores.reading.rawScore}/40. High accuracy in True/False/Not Given and academic comprehension.`, attempt.scores.reading.bandScore.toFixed(1)],
-      ['Writing Test', attempt.scores.writing.feedback || `Task 1: ${attempt.scores.writing.task1WordCount} words. Task 2: ${attempt.scores.writing.task2WordCount} words. Solid organization and broad academic lexical resource.`, attempt.scores.writing.bandScore.toFixed(1)],
-      ['Speaking Test', attempt.scores.speaking.feedback || `Assessed across Fluency, Lexical Resource, Grammar, and Pronunciation. Fluent delivery with clear intonation.`, attempt.scores.speaking.bandScore.toFixed(1)],
+      ['Listening', toTimesSafeText(listeningNotes), attempt.scores.listening.bandScore.toFixed(1)],
+      ['Reading', toTimesSafeText(readingNotes), attempt.scores.reading.bandScore.toFixed(1)],
+      ['Writing', toTimesSafeText(writingNotes), attempt.scores.writing.bandScore.toFixed(1)],
+      ['Speaking', toTimesSafeText(speakingNotes), attempt.scores.speaking.bandScore.toFixed(1)],
     ],
     theme: 'grid',
     headStyles: {
-      fillColor: [11, 40, 96], // BUBT Navy
+      font: 'times',
+      fillColor: [11, 40, 96],
       textColor: [255, 255, 255],
       fontStyle: 'bold',
-      fontSize: 8,
+      fontSize: 8.8,
+      cellPadding: 2.6,
     },
-    styles: {
-      fontSize: 7.5,
-      textColor: [51, 65, 85],
-      cellPadding: 2.5,
-      overflow: 'linebreak',
+    bodyStyles: {
+      font: 'times',
+      fillColor: false,
+      textColor: [30, 41, 59],
+      fontSize: 8.3,
+      cellPadding: 2.8,
+      lineColor: [203, 213, 225],
+      lineWidth: 0.25,
     },
     columnStyles: {
-      0: { cellWidth: 28, fontStyle: 'bold' },
+      0: { cellWidth: 25, fontStyle: 'bold', textColor: [15, 23, 42] },
       1: { cellWidth: 'auto' },
-      2: { cellWidth: 24, halign: 'center', fontStyle: 'bold', textColor: [220, 38, 38] },
+      2: { cellWidth: 20, halign: 'center', fontStyle: 'bold', textColor: [153, 27, 27], fontSize: 9.5 },
     },
-    margin: { left: 14, right: 14 },
+    margin: { left: marginX, right: marginX },
   });
 
-  // Position after table
-  // @ts-expect-error autoTable adds lastAutoTable to doc
-  const finalY = doc.lastAutoTable.finalY + 8;
+  // --- Verification QR Seal & Academic Signatures (Cleanly above letterhead footer at ~281mm) ---
+  const verifyY = 247;
+  const qrCardW = 70;
+  const qrCardH = 22.5;
+  drawTranslucentCard(doc, marginX, verifyY, qrCardW, qrCardH, [248, 250, 252], [203, 213, 225], 0.84);
 
-  // --- Verification Seal & Signatures ---
-  const signY = Math.min(finalY, pageHeight - 45);
+  const trfVerifyUrl = `https://tafe.bubt.edu.bd/verify?trf=${encodeURIComponent(trfNumber)}`;
+  drawQrMatrixOnPdf(doc, trfVerifyUrl, marginX + 2.5, verifyY + 2.5, 17.5, [11, 40, 96]);
 
-  // Verification Box
-  doc.setDrawColor(203, 213, 225);
-  doc.setLineWidth(0.4);
-  doc.roundedRect(14, signY, 52, 22, 1.5, 1.5, 'S');
+  doc.setFont('times', 'bold');
+  doc.setFontSize(7.6);
+  doc.setTextColor(11, 40, 96);
+  doc.text('DIGITAL VERIFICATION SEAL', marginX + 22, verifyY + 6.5);
 
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7);
-  doc.setTextColor(220, 38, 38);
-  doc.text('OFFICIAL SEAL & VERIFICATION', 40, signY + 6, { align: 'center' });
+  doc.setFont('times', 'normal');
+  doc.setFontSize(7.4);
+  doc.setTextColor(51, 65, 85);
+  doc.text('BUBT TAFE Academic Board', marginX + 22, verifyY + 11.2);
+  doc.setFont('times', 'bold');
+  doc.text(`Ref: ${toTimesSafeText(candidate.id)}`, marginX + 22, verifyY + 15.5);
+  doc.setFont('times', 'italic');
+  doc.text('Verify: tafe.bubt.edu.bd', marginX + 22, verifyY + 19.8);
 
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(6.5);
-  doc.setTextColor(100, 116, 139);
-  doc.text('BUBT TAFE Academic Council', 40, signY + 11, { align: 'center' });
-  doc.text(`Verify Online: bubt.edu.bd/tafe`, 40, signY + 15, { align: 'center' });
-  doc.text(`Candidate Ref: ${candidate.id}`, 40, signY + 19, { align: 'center' });
-
-  // Signature 1: Academic Coordinator
+  // Signature 1: Certified IELTS Examiner
+  const sigLineY = 263.5;
   doc.setDrawColor(11, 40, 96);
-  doc.setLineWidth(0.5);
-  doc.line(80, signY + 15, 125, signY + 15);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.5);
+  doc.setLineWidth(0.35);
+  doc.line(marginX + 76, sigLineY, marginX + 124, sigLineY);
+
+  doc.setFont('times', 'bold');
+  doc.setFontSize(8.6);
   doc.setTextColor(11, 40, 96);
-  doc.text('Academic Coordinator', 102.5, signY + 19, { align: 'center' });
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(6.5);
-  doc.setTextColor(100, 116, 139);
-  doc.text('IELTS Academy BUBT', 102.5, signY + 23, { align: 'center' });
+  doc.text('Certified IELTS Examiner', marginX + 100, sigLineY + 4.5, { align: 'center' });
+  doc.setFont('times', 'normal');
+  doc.setFontSize(7.6);
+  doc.setTextColor(71, 85, 105);
+  doc.text('Language Assessment Board, Room 703', marginX + 100, sigLineY + 8.3, { align: 'center' });
 
-  // Signature 2: Developer & Lead Masruf Rahman
-  doc.line(145, signY + 15, 196, signY + 15);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.5);
+  // Signature 2: Director (Acting), BUBT TAFE
+  doc.line(rightX - 50, sigLineY, rightX - 2, sigLineY);
+
+  doc.setFont('times', 'bold');
+  doc.setFontSize(8.6);
   doc.setTextColor(11, 40, 96);
-  doc.text('Masruf Rahman', 170.5, signY + 19, { align: 'center' });
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(6.5);
-  doc.setTextColor(220, 38, 38);
-  doc.text('Lead Developer (masrufrahman.info)', 170.5, signY + 23, { align: 'center' });
+  doc.text('Director (Acting), BUBT TAFE', rightX - 26, sigLineY + 4.5, { align: 'center' });
+  doc.setFont('times', 'normal');
+  doc.setFontSize(7.3);
+  doc.setTextColor(71, 85, 105);
+  const instSigLines = doc.splitTextToSize(BUBT_INSTITUTE_FULL_NAME, 52);
+  doc.text(instSigLines, rightX - 26, sigLineY + 8.3, { align: 'center' });
 
-  // --- Official Footer ---
-  doc.setFillColor(11, 40, 96);
-  doc.rect(0, pageHeight - 9, pageWidth, 9, 'F');
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(6.5);
-  doc.setTextColor(241, 245, 249);
-  doc.text(
-    'Product of BUBT TAFE & Developed by Masruf Rahman [www.masrufrahman.info]  |  Plot # 77-78, Rupnagar, Mirpur-2, Dhaka-1216',
-    pageWidth / 2,
-    pageHeight - 3.5,
-    { align: 'center' }
-  );
+  return doc;
+}
 
-  // Save the PDF
+/**
+ * Generate Official Candidate IELTS TRF (Test Report Form) PDF (FOR ADMIN / OFFICE USE ONLY)
+ */
+export function generateCandidateTRFPdf(candidate: Candidate, attempt: TestAttempt): void {
+  const doc = buildCandidateTRFPdfDoc(candidate, attempt);
   const filename = `BUBT_IELTS_TRF_${candidate.id}_${candidate.name.replace(/\s+/g, '_')}.pdf`;
   doc.save(filename);
 }

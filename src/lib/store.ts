@@ -1968,7 +1968,19 @@ class CRMStore {
     invoice: Omit<Invoice, "id" | "invoiceNumber" | "issuedAt">
   ) {
     const now = new Date();
-    const invNo = `BUBT-INV-${now.getFullYear()}-${Math.floor(10000 + Math.random() * 90000)}`;
+    const year = now.getFullYear();
+    const existingNos = new Set(this.data.invoices.map((i) => i.invoiceNumber.toUpperCase()));
+    let invNo = "";
+    for (let attempt = 0; attempt < 25; attempt++) {
+      const candidate = `BUBT-INV-${year}-${Math.floor(10000 + Math.random() * 90000)}`;
+      if (!existingNos.has(candidate.toUpperCase())) {
+        invNo = candidate;
+        break;
+      }
+    }
+    if (!invNo) {
+      invNo = `BUBT-INV-${year}-${String(Date.now()).slice(-6)}`;
+    }
 
     const newInvoice: Invoice = {
       ...invoice,
