@@ -128,6 +128,21 @@ function saveLocalIeltsStore(store: LocalIeltsStore): void {
 // In-memory + persistent fallback when PostgreSQL is offline locally
 let memoryLandingSettings: any = null;
 let memoryCoursesCatalog: any[] | null = null;
+let memoryCrmSystemSettings: any = null;
+let memoryUsers: any[] = [
+  {
+    id: "11111111-1111-1111-1111-111111111111",
+    name: "Masruf Rahman",
+    email: "admin@bubt.edu.bd",
+    role: "ADMIN",
+    department: "Executive Management",
+    phone: "+8801935734566",
+    pin: "2026",
+    avatar: "/logo.png",
+    joined_date: "2024-01-01",
+    is_active: true,
+  },
+];
 const bootIeltsStore = loadLocalIeltsStore();
 let memoryIeltsMockTests: any[] = bootIeltsStore.mockTests;
 let memoryIeltsConfig: any = bootIeltsStore.portalConfig;
@@ -165,7 +180,12 @@ async function ensureIeltsPostgresSchemaAndSeed(): Promise<void> {
         completed_at TIMESTAMPTZ DEFAULT NOW(),
         data JSONB NOT NULL
       );
-    `);
+      ALTER TABLE public.courses ADD COLUMN IF NOT EXISTS description TEXT;
+      ALTER TABLE public.courses ADD COLUMN IF NOT EXISTS total_hours TEXT;
+      ALTER TABLE public.courses ADD COLUMN IF NOT EXISTS discount_fee NUMERIC;
+      ALTER TABLE public.courses ADD COLUMN IF NOT EXISTS syllabus JSONB;
+      DELETE FROM public.courses WHERE code LIKE 'TAFE-%' OR code IN ('GD-05', 'FSD-02', 'IELTS-01', 'AI-03', 'UIUX-04', 'TAFE-NEW-387');
+    `).catch(() => {});
 
     const [mockTestsRes, configRes, candCountRes, attCountRes] = await Promise.all([
       queryDb("SELECT data FROM public.landing_settings WHERE id = 'ielts_mock_tests' LIMIT 1").catch(() => ({ rows: [] })),
@@ -304,6 +324,27 @@ export async function GET(req: Request) {
   }
 
   if (!isPostgresConfigured) {
+    if (table === "all") {
+      return NextResponse.json(
+        {
+          configured: true,
+          landingSettings: memoryLandingSettings,
+          coursesCatalog: memoryCoursesCatalog,
+          crmSystemSettings: memoryCrmSystemSettings,
+          notices: [],
+          applications: [],
+          invoices: [],
+          users: memoryUsers,
+          tasks: [],
+          courses: memoryCoursesCatalog || [],
+          workLogs: [],
+          certificates: [],
+          attendance: [],
+          leaves: [],
+        },
+        { headers: NO_CACHE_HEADERS }
+      );
+    }
     return NextResponse.json(
       {
         configured: false,
@@ -315,9 +356,11 @@ export async function GET(req: Request) {
 
   try {
     if (table === "all") {
+      await ensureIeltsPostgresSchemaAndSeed();
       const [
         landingRes,
         coursesCatalogRes,
+        crmSettingsRes,
         noticesRes,
         applicationsRes,
         invoicesRes,
@@ -331,12 +374,13 @@ export async function GET(req: Request) {
       ] = await Promise.all([
         queryDb("SELECT data FROM public.landing_settings WHERE id = 'global_settings' LIMIT 1").catch(() => ({ rows: [] })),
         queryDb("SELECT data FROM public.landing_settings WHERE id = 'courses_catalog' LIMIT 1").catch(() => ({ rows: [] })),
+        queryDb("SELECT data FROM public.landing_settings WHERE id = 'crm_system_settings' LIMIT 1").catch(() => ({ rows: [] })),
         queryDb("SELECT * FROM public.notices ORDER BY is_pinned DESC, created_at DESC").catch(() => ({ rows: [] })),
         queryDb("SELECT * FROM public.applications ORDER BY applied_at DESC").catch(() => ({ rows: [] })),
         queryDb("SELECT * FROM public.invoices ORDER BY issued_at DESC").catch(() => ({ rows: [] })),
-        queryDb("SELECT id, name, email, role, department, phone, avatar, is_active, joined_date, position, intern_certificate_id, contribution, starting_date, ending_date, created_at FROM public.users ORDER BY created_at ASC").catch(() => ({ rows: [] })),
+        queryDb("SELECT id, name, email, role, department, phone, pin, avatar, is_active, joined_date, position, intern_certificate_id, contribution, starting_date, ending_date, created_at FROM public.users ORDER BY created_at ASC").catch(() => ({ rows: [] })),
         queryDb("SELECT t.*, u.name as assigned_user_name, u.email as assigned_user_email FROM public.tasks t LEFT JOIN public.users u ON t.assigned_to = u.id ORDER BY t.created_at DESC").catch(() => ({ rows: [] })),
-        queryDb("SELECT * FROM public.courses ORDER BY created_at ASC").catch(() => ({ rows: [] })),
+        queryDb("SELECT * FROM public.courses WHERE code NOT LIKE 'TAFE-%' AND code NOT IN ('GD-05', 'FSD-02', 'IELTS-01', 'AI-03', 'UIUX-04', 'TAFE-NEW-387') ORDER BY created_at ASC").catch(() => ({ rows: [] })),
         queryDb("SELECT * FROM public.work_logs ORDER BY submitted_at DESC").catch(() => ({ rows: [] })),
         queryDb("SELECT * FROM public.certificates ORDER BY created_at DESC").catch(() => ({ rows: [] })),
         queryDb("SELECT * FROM public.attendance ORDER BY date DESC").catch(() => ({ rows: [] })),
@@ -348,6 +392,7 @@ export async function GET(req: Request) {
           configured: true,
           landingSettings: landingRes.rows[0]?.data || memoryLandingSettings,
           coursesCatalog: coursesCatalogRes.rows[0]?.data || memoryCoursesCatalog,
+          crmSystemSettings: crmSettingsRes.rows[0]?.data || memoryCrmSystemSettings,
           notices: noticesRes.rows,
           applications: applicationsRes.rows,
           invoices: invoicesRes.rows,
@@ -397,6 +442,8 @@ const HYBRID_FALLBACK_ACTIONS = new Set([
   "VERIFY_LOGIN",
   "VERIFY_ADMIN_PIN",
   "UPSERT_LANDING_SETTINGS",
+  "UPSERT_CRM_SETTINGS",
+  "UPSERT_USER",
   "UPSERT_COURSE",
   "DELETE_COURSE",
 ]);
@@ -413,7 +460,7 @@ export async function POST(req: Request) {
       );
     }
 
-    if (isPostgresConfigured && action?.startsWith("UPSERT_IELTS")) {
+    if (isPostgresConfigured) {
       await ensureIeltsPostgresSchemaAndSeed();
     }
 
@@ -519,48 +566,129 @@ export async function POST(req: Request) {
 
       case "UPSERT_USER": {
         const p = payload;
-        const safePinForInsert = p.pin && p.pin !== "••••" ? p.pin : "1234";
+        const safePinForInsert = p.pin && p.pin !== "••••" ? p.pin : "2026";
         const rawPin = p.pin && p.pin !== "••••" ? p.pin : "";
-        if (p.id) {
-          await queryDb(
-            `INSERT INTO public.users (
-              id, name, email, role, department, phone, pin, avatar, is_active,
-              joined_date, position, intern_certificate_id, contribution, starting_date, ending_date
-            ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
-            ON CONFLICT (email) DO UPDATE SET
-              name = EXCLUDED.name, role = EXCLUDED.role, department = EXCLUDED.department,
-              phone = EXCLUDED.phone,
-              pin = CASE WHEN $16 <> '' THEN $16 ELSE public.users.pin END,
-              avatar = EXCLUDED.avatar,
-              is_active = EXCLUDED.is_active, position = EXCLUDED.position,
-              intern_certificate_id = EXCLUDED.intern_certificate_id, contribution = EXCLUDED.contribution,
-              starting_date = EXCLUDED.starting_date, ending_date = EXCLUDED.ending_date`,
-            [
-              p.id, p.name, p.email, p.role, p.department, p.phone, safePinForInsert, p.avatar, p.is_active,
-              p.joined_date, p.position, p.intern_certificate_id, p.contribution, p.starting_date, p.ending_date,
-              rawPin,
-            ]
-          );
+
+        // Update in-memory fallback users list
+        const memIdx = memoryUsers.findIndex(
+          (u) =>
+            (p.id && u.id === p.id) ||
+            (p.role === "ADMIN" && u.role === "ADMIN") ||
+            (p.email && String(u.email || "").toLowerCase() === String(p.email).toLowerCase())
+        );
+        if (memIdx !== -1) {
+          memoryUsers[memIdx] = {
+            ...memoryUsers[memIdx],
+            ...p,
+            pin: rawPin ? rawPin : memoryUsers[memIdx].pin,
+          };
         } else {
-          await queryDb(
-            `INSERT INTO public.users (
-              name, email, role, department, phone, pin, avatar, is_active,
-              joined_date, position, intern_certificate_id, contribution, starting_date, ending_date
-            ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
-            ON CONFLICT (email) DO UPDATE SET
-              name = EXCLUDED.name, role = EXCLUDED.role, department = EXCLUDED.department,
-              phone = EXCLUDED.phone,
-              pin = CASE WHEN $15 <> '' THEN $15 ELSE public.users.pin END,
-              avatar = EXCLUDED.avatar,
-              is_active = EXCLUDED.is_active, position = EXCLUDED.position,
-              intern_certificate_id = EXCLUDED.intern_certificate_id, contribution = EXCLUDED.contribution,
-              starting_date = EXCLUDED.starting_date, ending_date = EXCLUDED.ending_date`,
-            [
-              p.name, p.email, p.role, p.department, p.phone, safePinForInsert, p.avatar, p.is_active,
-              p.joined_date, p.position, p.intern_certificate_id, p.contribution, p.starting_date, p.ending_date,
-              rawPin,
-            ]
-          );
+          memoryUsers.push({
+            ...p,
+            id: p.id || "11111111-1111-1111-1111-111111111111",
+            pin: safePinForInsert,
+          });
+        }
+
+        if (isPostgresConfigured) {
+          // Check if user already exists by id, ADMIN role, or email to avoid PK/email conflicts
+          let existingId: string | null = null;
+          if (p.id) {
+            const byId = await queryDb<{ id: string }>(
+              "SELECT id FROM public.users WHERE id = $1 LIMIT 1",
+              [p.id]
+            ).catch(() => ({ rows: [] }));
+            if (byId.rows[0]?.id) existingId = byId.rows[0].id;
+          }
+          if (!existingId && p.email) {
+            const byEmail = await queryDb<{ id: string }>(
+              "SELECT id FROM public.users WHERE LOWER(email) = LOWER($1) LIMIT 1",
+              [p.email]
+            ).catch(() => ({ rows: [] }));
+            if (byEmail.rows[0]?.id) existingId = byEmail.rows[0].id;
+          }
+          if (!existingId && p.role === "ADMIN") {
+            const byRole = await queryDb<{ id: string }>(
+              "SELECT id FROM public.users WHERE role = 'ADMIN' ORDER BY created_at ASC LIMIT 1"
+            ).catch(() => ({ rows: [] }));
+            if (byRole.rows[0]?.id) existingId = byRole.rows[0].id;
+          }
+
+          if (existingId) {
+            await queryDb(
+              `UPDATE public.users SET
+                name = $1,
+                email = $2,
+                role = $3,
+                department = $4,
+                phone = $5,
+                pin = CASE WHEN $6 <> '' THEN $6 ELSE pin END,
+                avatar = $7,
+                is_active = $8,
+                position = $9,
+                intern_certificate_id = $10,
+                contribution = $11,
+                starting_date = $12,
+                ending_date = $13
+               WHERE id = $14`,
+              [
+                p.name,
+                p.email,
+                p.role || "INTERN",
+                p.department || "Executive Management",
+                p.phone || null,
+                rawPin,
+                p.avatar || "/logo.png",
+                p.is_active !== false,
+                p.position || null,
+                p.intern_certificate_id || null,
+                p.contribution || null,
+                p.starting_date || null,
+                p.ending_date || null,
+                existingId,
+              ]
+            );
+          } else if (p.id) {
+            await queryDb(
+              `INSERT INTO public.users (
+                id, name, email, role, department, phone, pin, avatar, is_active,
+                joined_date, position, intern_certificate_id, contribution, starting_date, ending_date
+              ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
+              ON CONFLICT (email) DO UPDATE SET
+                name = EXCLUDED.name, role = EXCLUDED.role, department = EXCLUDED.department,
+                phone = EXCLUDED.phone,
+                pin = CASE WHEN $16 <> '' THEN $16 ELSE public.users.pin END,
+                avatar = EXCLUDED.avatar,
+                is_active = EXCLUDED.is_active, position = EXCLUDED.position,
+                intern_certificate_id = EXCLUDED.intern_certificate_id, contribution = EXCLUDED.contribution,
+                starting_date = EXCLUDED.starting_date, ending_date = EXCLUDED.ending_date`,
+              [
+                p.id, p.name, p.email, p.role, p.department, p.phone, safePinForInsert, p.avatar, p.is_active,
+                p.joined_date, p.position, p.intern_certificate_id, p.contribution, p.starting_date, p.ending_date,
+                rawPin,
+              ]
+            );
+          } else {
+            await queryDb(
+              `INSERT INTO public.users (
+                name, email, role, department, phone, pin, avatar, is_active,
+                joined_date, position, intern_certificate_id, contribution, starting_date, ending_date
+              ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
+              ON CONFLICT (email) DO UPDATE SET
+                name = EXCLUDED.name, role = EXCLUDED.role, department = EXCLUDED.department,
+                phone = EXCLUDED.phone,
+                pin = CASE WHEN $15 <> '' THEN $15 ELSE public.users.pin END,
+                avatar = EXCLUDED.avatar,
+                is_active = EXCLUDED.is_active, position = EXCLUDED.position,
+                intern_certificate_id = EXCLUDED.intern_certificate_id, contribution = EXCLUDED.contribution,
+                starting_date = EXCLUDED.starting_date, ending_date = EXCLUDED.ending_date`,
+              [
+                p.name, p.email, p.role, p.department, p.phone, safePinForInsert, p.avatar, p.is_active,
+                p.joined_date, p.position, p.intern_certificate_id, p.contribution, p.starting_date, p.ending_date,
+                rawPin,
+              ]
+            );
+          }
         }
         return NextResponse.json({ success: true });
       }
@@ -599,39 +727,49 @@ export async function POST(req: Request) {
         const p = payload;
         if (Array.isArray(p.coursesCatalog)) {
           memoryCoursesCatalog = p.coursesCatalog;
-          await queryDb(
-            `INSERT INTO public.landing_settings (id, data, updated_at)
-             VALUES ('courses_catalog', $1, $2)
-             ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_at = EXCLUDED.updated_at`,
-            [JSON.stringify(p.coursesCatalog), new Date().toISOString()]
-          ).catch(() => {});
+          if (isPostgresConfigured) {
+            await queryDb(
+              `INSERT INTO public.landing_settings (id, data, updated_at)
+               VALUES ('courses_catalog', $1, $2)
+               ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_at = EXCLUDED.updated_at`,
+              [JSON.stringify(p.coursesCatalog), new Date().toISOString()]
+            ).catch(() => {});
+          }
         }
-        if (p.id) {
+        if (isPostgresConfigured && p.code) {
           await queryDb(
             `INSERT INTO public.courses (
-              id, code, title, category, duration, fees, schedule, seats, enrolled_count, is_active, instructor
-            ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+              code, title, category, description, duration, total_hours, fees, discount_fee, schedule, seats, enrolled_count, is_active, instructor, syllabus
+            ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
             ON CONFLICT (code) DO UPDATE SET
-              title = EXCLUDED.title, category = EXCLUDED.category, duration = EXCLUDED.duration,
-              fees = EXCLUDED.fees, schedule = EXCLUDED.schedule, seats = EXCLUDED.seats,
-              enrolled_count = EXCLUDED.enrolled_count, is_active = EXCLUDED.is_active, instructor = EXCLUDED.instructor`,
+              title = EXCLUDED.title,
+              category = EXCLUDED.category,
+              description = EXCLUDED.description,
+              duration = EXCLUDED.duration,
+              total_hours = EXCLUDED.total_hours,
+              fees = EXCLUDED.fees,
+              discount_fee = EXCLUDED.discount_fee,
+              schedule = EXCLUDED.schedule,
+              seats = EXCLUDED.seats,
+              enrolled_count = EXCLUDED.enrolled_count,
+              is_active = EXCLUDED.is_active,
+              instructor = EXCLUDED.instructor,
+              syllabus = EXCLUDED.syllabus`,
             [
-              p.id, p.code, p.title, p.category, p.duration, p.fees, p.schedule,
-              p.seats, p.enrolled_count, p.is_active, p.instructor,
-            ]
-          ).catch(() => {});
-        } else {
-          await queryDb(
-            `INSERT INTO public.courses (
-              code, title, category, duration, fees, schedule, seats, enrolled_count, is_active, instructor
-            ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
-            ON CONFLICT (code) DO UPDATE SET
-              title = EXCLUDED.title, category = EXCLUDED.category, duration = EXCLUDED.duration,
-              fees = EXCLUDED.fees, schedule = EXCLUDED.schedule, seats = EXCLUDED.seats,
-              enrolled_count = EXCLUDED.enrolled_count, is_active = EXCLUDED.is_active, instructor = EXCLUDED.instructor`,
-            [
-              p.code, p.title, p.category, p.duration, p.fees, p.schedule,
-              p.seats, p.enrolled_count, p.is_active, p.instructor,
+              p.code,
+              p.title,
+              p.category,
+              p.description || "",
+              p.duration || p.total_hours || "12 Hours",
+              p.total_hours || p.duration || "12 Hours",
+              Number(p.fees) || 0,
+              p.discount_fee !== undefined ? Number(p.discount_fee) : Number(p.fees || 0) * 0.9,
+              p.schedule,
+              p.seats,
+              p.enrolled_count,
+              p.is_active,
+              p.instructor,
+              JSON.stringify(Array.isArray(p.syllabus) ? p.syllabus : []),
             ]
           ).catch(() => {});
         }
@@ -641,14 +779,21 @@ export async function POST(req: Request) {
       case "DELETE_COURSE": {
         if (Array.isArray(payload.coursesCatalog)) {
           memoryCoursesCatalog = payload.coursesCatalog;
+          if (isPostgresConfigured) {
+            await queryDb(
+              `INSERT INTO public.landing_settings (id, data, updated_at)
+               VALUES ('courses_catalog', $1, $2)
+               ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_at = EXCLUDED.updated_at`,
+              [JSON.stringify(payload.coursesCatalog), new Date().toISOString()]
+            ).catch(() => {});
+          }
+        }
+        if (isPostgresConfigured) {
           await queryDb(
-            `INSERT INTO public.landing_settings (id, data, updated_at)
-             VALUES ('courses_catalog', $1, $2)
-             ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_at = EXCLUDED.updated_at`,
-            [JSON.stringify(payload.coursesCatalog), new Date().toISOString()]
+            "DELETE FROM public.courses WHERE id::text = $1 OR code = $1 OR id::text = $2 OR code = $2",
+            [payload.id, payload.rawId || payload.id]
           ).catch(() => {});
         }
-        await queryDb("DELETE FROM public.courses WHERE id::text = $1 OR code = $1", [payload.id]).catch(() => {});
         return NextResponse.json({ success: true });
       }
 
@@ -784,12 +929,27 @@ export async function POST(req: Request) {
 
       case "UPSERT_LANDING_SETTINGS": {
         memoryLandingSettings = payload.data;
-        await queryDb(
-          `INSERT INTO public.landing_settings (id, data, updated_at)
-           VALUES ('global_settings', $1, $2)
-           ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_at = EXCLUDED.updated_at`,
-          [JSON.stringify(payload.data), new Date().toISOString()]
-        ).catch(() => {});
+        if (isPostgresConfigured) {
+          await queryDb(
+            `INSERT INTO public.landing_settings (id, data, updated_at)
+             VALUES ('global_settings', $1, $2)
+             ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_at = EXCLUDED.updated_at`,
+            [JSON.stringify(payload.data), new Date().toISOString()]
+          ).catch(() => {});
+        }
+        return NextResponse.json({ success: true });
+      }
+
+      case "UPSERT_CRM_SETTINGS": {
+        memoryCrmSystemSettings = payload.data;
+        if (isPostgresConfigured) {
+          await queryDb(
+            `INSERT INTO public.landing_settings (id, data, updated_at)
+             VALUES ('crm_system_settings', $1, $2)
+             ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_at = EXCLUDED.updated_at`,
+            [JSON.stringify(payload.data), new Date().toISOString()]
+          ).catch(() => {});
+        }
         return NextResponse.json({ success: true });
       }
 
@@ -906,34 +1066,53 @@ export async function POST(req: Request) {
           return NextResponse.json({ success: false, message: "Invalid CD-IELTS Admin credentials" }, { status: 401 });
         }
 
-        // 2. Check BUBT TAFE CRM Super-Admin Credentials (User ID + Password only)
-        if (inputIdentifier === tafeAdminUserId && inputPin === tafeAdminPassword) {
+        // Fetch saved Super Admin profile from PostgreSQL or in-memory fallback
+        const adminDbRes = isPostgresConfigured
+          ? await queryDb("SELECT * FROM public.users WHERE role = 'ADMIN' ORDER BY created_at ASC LIMIT 1").catch(() => ({ rows: [] as any[] }))
+          : { rows: [] as any[] };
+        const savedAdminRow = adminDbRes.rows[0] || memoryUsers.find((u) => u.role === "ADMIN");
+        const savedAdminPin = String(savedAdminRow?.pin || memoryCrmSystemSettings?.crmAdminPin || "2026").trim();
+
+        // 2. Check BUBT TAFE CRM Super-Admin Credentials (User ID + Password or saved Admin PIN)
+        if (
+          inputIdentifier === tafeAdminUserId &&
+          (inputPin === tafeAdminPassword || (savedAdminPin && inputPin === savedAdminPin))
+        ) {
           return NextResponse.json({
             success: true,
             portal: "TAFE_CRM",
             redirectTo: "/admin",
             user: {
-              id: "11111111-1111-1111-1111-111111111111",
-              name: "BUBT TAFE Super Admin",
-              email: "tafe.admin@bubt.edu.bd",
+              id: savedAdminRow?.id || "11111111-1111-1111-1111-111111111111",
+              name: savedAdminRow?.name || "Masruf Rahman",
+              email: savedAdminRow?.email || "admin@bubt.edu.bd",
               role: "ADMIN",
-              department: "Executive Management",
-              phone: "+8801935734566",
-              avatar: "/logo.png",
-              joinedDate: "2024-01-01",
+              department: savedAdminRow?.department || "Executive Management",
+              phone: savedAdminRow?.phone || "+8801935734566",
+              pin: savedAdminPin,
+              avatar: savedAdminRow?.avatar || "/logo.png",
+              joinedDate: savedAdminRow?.joined_date || "2024-01-01",
               isActive: true,
             },
           });
         }
 
-        // 3. Check PostgreSQL CRM Staff / Intern Accounts
-        const userRes = await queryDb(
-          "SELECT * FROM public.users WHERE LOWER(email) = $1 LIMIT 1",
-          [inputIdentifier]
-        ).catch(() => ({ rows: [] as any[] }));
+        // 3. Check PostgreSQL / Memory CRM Staff, Admin & Intern Accounts by Email
+        const userRes = isPostgresConfigured
+          ? await queryDb(
+              "SELECT * FROM public.users WHERE LOWER(email) = $1 LIMIT 1",
+              [inputIdentifier]
+            ).catch(() => ({ rows: [] as any[] }))
+          : { rows: [] as any[] };
 
-        const dbUser = userRes.rows[0];
-        if (dbUser && String(dbUser.pin || "").trim() === inputPin) {
+        const dbUser =
+          userRes.rows[0] ||
+          memoryUsers.find((u) => String(u.email || "").toLowerCase() === inputIdentifier);
+        if (
+          dbUser &&
+          (String(dbUser.pin || "").trim() === inputPin ||
+            (dbUser.role === "ADMIN" && inputPin === tafeAdminPassword))
+        ) {
           return NextResponse.json({
             success: true,
             portal: "TAFE_CRM",
@@ -945,14 +1124,15 @@ export async function POST(req: Request) {
               role: dbUser.role,
               department: dbUser.department,
               phone: dbUser.phone,
+              pin: String(dbUser.pin || ""),
               avatar: dbUser.avatar || "/logo.png",
-              joinedDate: dbUser.joined_date,
+              joinedDate: dbUser.joined_date || dbUser.joinedDate,
               isActive: dbUser.is_active !== false,
               position: dbUser.position || undefined,
-              internCertificateId: dbUser.intern_certificate_id || undefined,
+              internCertificateId: dbUser.intern_certificate_id || dbUser.internCertificateId || undefined,
               contribution: dbUser.contribution || undefined,
-              startingDate: dbUser.starting_date || undefined,
-              endingDate: dbUser.ending_date || undefined,
+              startingDate: dbUser.starting_date || dbUser.startingDate || undefined,
+              endingDate: dbUser.ending_date || dbUser.endingDate || undefined,
             },
           });
         }
@@ -963,11 +1143,14 @@ export async function POST(req: Request) {
       case "VERIFY_ADMIN_PIN": {
         const inputPin = String(payload?.pin || "").trim();
         const tafeAdminPassword = process.env.TAFE_ADMIN_PASSWORD || "Bubt#Tafe$2026!Crm9";
-        const adminRes = await queryDb(
-          "SELECT pin FROM public.users WHERE role = 'ADMIN'"
-        ).catch(() => ({ rows: [] as any[] }));
+        const adminRes = isPostgresConfigured
+          ? await queryDb("SELECT pin FROM public.users WHERE role = 'ADMIN'").catch(() => ({ rows: [] as any[] }))
+          : { rows: memoryUsers.filter((u) => u.role === "ADMIN") };
         const matchedDb = adminRes.rows.some((r: any) => String(r.pin || "").trim() === inputPin);
-        if (matchedDb || inputPin === tafeAdminPassword || inputPin === "2026") {
+        const matchedSysPin =
+          memoryCrmSystemSettings?.crmAdminPin &&
+          String(memoryCrmSystemSettings.crmAdminPin).trim() === inputPin;
+        if (matchedDb || matchedSysPin || inputPin === tafeAdminPassword || inputPin === "2026") {
           return NextResponse.json({ success: true });
         }
         return NextResponse.json({ success: false }, { status: 401 });

@@ -39,15 +39,24 @@ CREATE TABLE IF NOT EXISTS public.courses (
   code TEXT UNIQUE NOT NULL,
   title TEXT NOT NULL,
   category TEXT NOT NULL,
+  description TEXT,
   duration TEXT NOT NULL,
+  total_hours TEXT,
   fees NUMERIC NOT NULL,
+  discount_fee NUMERIC,
   seats INT DEFAULT 25,
   enrolled_count INT DEFAULT 0,
   schedule TEXT,
   instructor TEXT,
+  syllabus JSONB,
   is_active BOOLEAN DEFAULT true,
   created_at TIMESTAMPTZ DEFAULT now()
 );
+
+ALTER TABLE public.courses ADD COLUMN IF NOT EXISTS description TEXT;
+ALTER TABLE public.courses ADD COLUMN IF NOT EXISTS total_hours TEXT;
+ALTER TABLE public.courses ADD COLUMN IF NOT EXISTS discount_fee NUMERIC;
+ALTER TABLE public.courses ADD COLUMN IF NOT EXISTS syllabus JSONB;
 
 -- Table 3: STUDENT ADMISSIONS & LEADS
 CREATE TABLE IF NOT EXISTS public.applications (
@@ -326,56 +335,44 @@ BEGIN
 END $$;
 
 -- ==============================================================================
--- 6. SEED CORE ACCOUNTS & INITIAL DATA
+-- 6. SEED CORE ACCOUNTS & INITIAL DATA (NON-DESTRUCTIVE ON RE-DEPLOY)
 -- ==============================================================================
 
--- Remove all intern accounts and associated operational data (Admin creates accounts fresh)
-DELETE FROM public.work_logs WHERE id != '00000000-0000-0000-0000-000000000000';
-DELETE FROM public.tasks WHERE id != '00000000-0000-0000-0000-000000000000';
-DELETE FROM public.attendance WHERE id != '00000000-0000-0000-0000-000000000000';
-DELETE FROM public.leave_requests WHERE id != '00000000-0000-0000-0000-000000000000';
-DELETE FROM public.users WHERE role = 'INTERN';
-
--- Seed Admin Staff Account (Masruf Rahman)
+-- Seed Admin Staff Account only if not already present (preserves Admin profile/PIN edits across deploys)
 INSERT INTO public.users (id, name, email, role, department, phone, pin, position, intern_certificate_id, contribution, starting_date, ending_date)
 VALUES
   ('11111111-1111-1111-1111-111111111111', 'Masruf Rahman', 'admin@bubt.edu.bd', 'ADMIN', 'Executive Management', '+8801935734566', '2026', 'Chief Executive & System Architect', NULL, 'Executive oversight, platform architecture, and institutional academic partnerships.', '2024-01-01', NULL)
-ON CONFLICT (email) DO UPDATE SET
-  name = EXCLUDED.name,
-  role = EXCLUDED.role,
-  department = EXCLUDED.department,
-  phone = EXCLUDED.phone,
-  pin = EXCLUDED.pin,
-  position = EXCLUDED.position;
+ON CONFLICT (id) DO NOTHING;
 
--- Remove Obsolete Courses
-DELETE FROM public.courses WHERE code IN ('GD-05', 'FSD-02', 'IELTS-01', 'AI-03', 'UIUX-04', 'TAFE-NEW-387') OR code LIKE 'TAFE-%';
+-- Remove Obsolete Legacy Courses only
+DELETE FROM public.courses WHERE code LIKE 'TAFE-%' OR code IN ('GD-05', 'FSD-02', 'IELTS-01', 'AI-03', 'UIUX-04', 'TAFE-NEW-387');
 
--- Seed Official 13 Academic Programs & Certifications (Regular Fees)
-INSERT INTO public.courses (code, title, category, duration, fees, seats, enrolled_count, schedule, instructor, is_active)
+-- Seed Official 13 Academic Programs & Certifications ONLY when missing (preserves Admin price & course edits across deploys)
+INSERT INTO public.courses (code, title, category, duration, total_hours, fees, seats, enrolled_count, schedule, instructor, is_active)
 VALUES
-  ('EXCEL-PBI-01', 'Advanced Excel & Power BI Training Series', 'IT', 'Short-Term (3 Training Series)', 1800, 30, 14, 'Saturday (10:00 AM - 1:00 PM)', 'Corporate Data Analytics Specialist', true),
-  ('COMP-AI-02', 'Computer Skills & AI Essentials', 'IT', 'Short-Term (1 Training)', 1000, 30, 18, 'Saturday (2:00 PM - 5:00 PM)', 'Digital Productivity & AI Trainer', true),
-  ('CAREER-03', 'Professional Career Preparation & Mock Interview', 'IT', 'Short-Term (1 Training)', 1000, 30, 16, 'Friday (3:00 PM - 6:00 PM)', 'Senior HR & Talent Acquisition Lead', true),
-  ('CONTENT-04', 'Content Creation & Personal Branding', 'CREATIVE', 'Short-Term (3 Training Series)', 1800, 25, 12, 'Friday (10:00 AM - 1:00 PM)', 'Creative Media & Brand Strategist', true),
-  ('ODOO-05', 'Odoo Technical Development Training', 'IT', 'Short-Term Series', 1000, 25, 11, 'Saturday (6:00 PM - 8:30 PM)', 'Certified Odoo ERP Specialist', true),
-  ('MIKROTIK-06', 'Professional MikroTik Network Administration', 'IT', 'Mid-Term Certification (2.5 Months)', 8000, 25, 15, 'Saturday (10:00 AM - 1:00 PM)', 'MTCNA & MTCRE Certified Engineer', true),
-  ('IELTS-07', 'Computer-Based IELTS Preparation', 'IELTS', 'Mid-Term Certification (3 Months)', 8000, 25, 21, 'Saturday (2:00 PM - 5:00 PM)', 'British Council Certified IELTS Expert', true),
-  ('CYBER-08', 'Cyber Defense & Ethical Hacking', 'IT', 'Mid-Term Certification (3 Months)', 8000, 20, 17, 'Friday (3:00 PM - 6:00 PM)', 'Offensive Security Certified Lead', true),
-  ('DIGITAL-09', 'Digital Marketing & Freelancing', 'CREATIVE', 'Mid-Term Certification (2.5 Months)', 5000, 25, 19, 'Saturday (10:00 AM - 1:00 PM)', 'Digital Growth & Marketplace Strategist', true),
-  ('PYTHON-10', 'Data Analytics with Python', 'AI_DATA', 'Mid-Term Certification (3 Months)', 8000, 20, 14, 'Saturday (2:00 PM - 5:00 PM)', 'Lead Python & Data Scientist', true),
-  ('ITEE-11', 'ITEE Certification Program (Government Funded)', 'GOVT', 'Government-Funded (3 Months)', 0, 25, 24, 'Saturday & Sunday (Batch Scheduled)', 'ITEE Level-2 Certified Academic Fellow', true),
-  ('ARVR-12', 'AR, VR & XR Development with Unity (Government Funded)', 'GOVT', 'Government-Funded (3 Months)', 0, 20, 18, 'Saturday & Sunday (Batch Scheduled)', 'Senior Unity & XR Experience Architect', true),
-  ('AIML-13', 'Artificial Intelligence & Machine Learning with Python (Government Funded)', 'GOVT', 'Government-Funded (3 Months)', 0, 20, 20, 'Saturday & Sunday (Batch Scheduled)', 'AI Research Scientist & Machine Learning Lead', true)
-ON CONFLICT (code) DO UPDATE SET
-  title = EXCLUDED.title,
-  category = EXCLUDED.category,
-  duration = EXCLUDED.duration,
-  fees = EXCLUDED.fees,
-  seats = EXCLUDED.seats,
-  schedule = EXCLUDED.schedule,
-  instructor = EXCLUDED.instructor,
-  is_active = EXCLUDED.is_active;
+  ('EXCEL-PBI-01', 'Advanced Excel & Power BI Training Series', 'IT', '12 Hours', '12 Hours', 1800, 30, 14, 'Saturday (10:00 AM - 1:00 PM)', 'Corporate Data Analytics Specialist', true),
+  ('COMP-AI-02', 'Computer Skills & AI Essentials', 'IT', '8 Hours', '8 Hours', 1000, 30, 18, 'Saturday (2:00 PM - 5:00 PM)', 'Digital Productivity & AI Trainer', true),
+  ('CAREER-03', 'Professional Career Preparation & Mock Interview', 'IT', '8 Hours', '8 Hours', 1000, 30, 16, 'Friday (3:00 PM - 6:00 PM)', 'Senior HR & Talent Acquisition Lead', true),
+  ('CONTENT-04', 'Content Creation & Personal Branding', 'CREATIVE', '12 Hours', '12 Hours', 1800, 25, 12, 'Friday (10:00 AM - 1:00 PM)', 'Creative Media & Brand Strategist', true),
+  ('ODOO-05', 'Odoo Technical Development Training', 'IT', '10 Hours', '10 Hours', 1000, 25, 11, 'Saturday (6:00 PM - 8:30 PM)', 'Certified Odoo ERP Specialist', true),
+  ('MIKROTIK-06', 'Professional MikroTik Network Administration', 'IT', '36 Hours', '36 Hours', 8000, 25, 15, 'Saturday (10:00 AM - 1:00 PM)', 'MTCNA & MTCRE Certified Engineer', true),
+  ('IELTS-07', 'Computer-Based IELTS Preparation', 'IELTS', '36 Hours', '36 Hours', 8000, 25, 21, 'Saturday (2:00 PM - 5:00 PM)', 'British Council Certified IELTS Expert', true),
+  ('CYBER-08', 'Cyber Defense & Ethical Hacking', 'IT', '40 Hours', '40 Hours', 8000, 20, 17, 'Friday (3:00 PM - 6:00 PM)', 'Offensive Security Certified Lead', true),
+  ('DIGITAL-09', 'Digital Marketing & Freelancing', 'CREATIVE', '30 Hours', '30 Hours', 5000, 25, 19, 'Saturday (10:00 AM - 1:00 PM)', 'Digital Growth & Marketplace Strategist', true),
+  ('PYTHON-10', 'Data Analytics with Python', 'AI_DATA', '36 Hours', '36 Hours', 8000, 20, 14, 'Saturday (2:00 PM - 5:00 PM)', 'Lead Python & Data Scientist', true),
+  ('ITEE-11', 'ITEE Certification Program (Government Funded)', 'GOVT', '48 Hours', '48 Hours', 0, 25, 24, 'Saturday & Sunday (Batch Scheduled)', 'ITEE Level-2 Certified Academic Fellow', true),
+  ('ARVR-12', 'AR, VR & XR Development with Unity (Government Funded)', 'GOVT', '48 Hours', '48 Hours', 0, 20, 18, 'Saturday & Sunday (Batch Scheduled)', 'Senior Unity & XR Experience Architect', true),
+  ('AIML-13', 'Artificial Intelligence & Machine Learning with Python (Government Funded)', 'GOVT', '48 Hours', '48 Hours', 0, 20, 20, 'Saturday & Sunday (Batch Scheduled)', 'AI Research Scientist & Machine Learning Lead', true)
+ON CONFLICT (code) DO NOTHING;
+
+-- Normalize any legacy non-hour duration labels to pure hours (without touching fees or titles)
+UPDATE public.courses SET duration = '12 Hours', total_hours = '12 Hours' WHERE code IN ('EXCEL-PBI-01', 'CONTENT-04') AND (duration LIKE '%Short-Term%' OR duration LIKE '%Mid-Term%' OR duration LIKE '%Government-Funded%');
+UPDATE public.courses SET duration = '8 Hours', total_hours = '8 Hours' WHERE code IN ('COMP-AI-02', 'CAREER-03') AND (duration LIKE '%Short-Term%' OR duration LIKE '%Mid-Term%' OR duration LIKE '%Government-Funded%');
+UPDATE public.courses SET duration = '10 Hours', total_hours = '10 Hours' WHERE code = 'ODOO-05' AND (duration LIKE '%Short-Term%' OR duration LIKE '%Mid-Term%' OR duration LIKE '%Government-Funded%');
+UPDATE public.courses SET duration = '36 Hours', total_hours = '36 Hours' WHERE code IN ('MIKROTIK-06', 'IELTS-07', 'PYTHON-10') AND (duration LIKE '%Short-Term%' OR duration LIKE '%Mid-Term%' OR duration LIKE '%Government-Funded%');
+UPDATE public.courses SET duration = '40 Hours', total_hours = '40 Hours' WHERE code = 'CYBER-08' AND (duration LIKE '%Short-Term%' OR duration LIKE '%Mid-Term%' OR duration LIKE '%Government-Funded%');
+UPDATE public.courses SET duration = '30 Hours', total_hours = '30 Hours' WHERE code = 'DIGITAL-09' AND (duration LIKE '%Short-Term%' OR duration LIKE '%Mid-Term%' OR duration LIKE '%Government-Funded%');
+UPDATE public.courses SET duration = '48 Hours', total_hours = '48 Hours' WHERE code IN ('ITEE-11', 'ARVR-12', 'AIML-13') AND (duration LIKE '%Short-Term%' OR duration LIKE '%Mid-Term%' OR duration LIKE '%Government-Funded%');
 
 -- Seed Initial Notices
 INSERT INTO public.notices (id, title, description, content, category, is_active, is_pinned)

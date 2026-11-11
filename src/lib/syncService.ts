@@ -11,7 +11,7 @@ import {
   Certificate,
   LeaveRequest,
 } from "./types";
-import { crmStore } from "./store";
+import { crmStore, CRMSystemSettings } from "./store";
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -35,6 +35,7 @@ class GlobalSyncService {
   private broadcastChannel: BroadcastChannel | null = null;
   private subscriberCount: number = 0;
   private activeFetchPromise: Promise<void> | null = null;
+  private pendingMutations: Set<Promise<any>> = new Set();
   private lastFetchedAt: number = 0;
   private hasWindowListeners: boolean = false;
   private activeSessions: Record<string, string> = {};
@@ -85,6 +86,9 @@ class GlobalSyncService {
         case "UPDATE_LANDING_SETTINGS":
           this.syncLandingSettings(payload);
           break;
+        case "UPDATE_CRM_SETTINGS":
+          this.syncCrmSettings(payload);
+          break;
         case "ADD_WORK_LOG":
         case "UPDATE_WORK_LOG":
           this.syncWorkLogToCloud(payload);
@@ -116,6 +120,8 @@ class GlobalSyncService {
         this.broadcastChannel.onmessage = (event) => {
           if (event.data?.type === "LANDING_SETTINGS_UPDATED") {
             crmStore.setLandingSettingsFromSync(event.data.payload);
+          } else if (event.data?.type === "CRM_SETTINGS_UPDATED") {
+            crmStore.setCrmSystemSettingsFromSync(event.data.payload);
           } else if (event.data?.type === "NOTICES_UPDATED") {
             crmStore.setNoticesFromSync(event.data.payload);
           } else if (event.data?.type === "COURSES_UPDATED") {
@@ -130,16 +136,24 @@ class GlobalSyncService {
 
   private async postDbAction(action: string, payload: any) {
     if (typeof window === "undefined") return null;
+    const promise = (async () => {
+      try {
+        const res = await fetch("/api/db", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Cache-Control": "no-cache" },
+          cache: "no-store",
+          body: JSON.stringify({ action, payload }),
+        });
+        return await res.json();
+      } catch (e) {
+        return null;
+      }
+    })();
+    this.pendingMutations.add(promise);
     try {
-      const res = await fetch("/api/db", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "Cache-Control": "no-cache" },
-        cache: "no-store",
-        body: JSON.stringify({ action, payload }),
-      });
-      return await res.json();
-    } catch (e) {
-      return null;
+      return await promise;
+    } finally {
+      this.pendingMutations.delete(promise);
     }
   }
 
@@ -168,6 +182,9 @@ class GlobalSyncService {
   // Hydrate entire CRM from PostgreSQL backend
   public async fetchAllCloudData(): Promise<void> {
     if (typeof window === "undefined") return;
+    if (this.pendingMutations.size > 0) {
+      await Promise.allSettled(Array.from(this.pendingMutations));
+    }
     if (this.activeFetchPromise) {
       return this.activeFetchPromise;
     }
@@ -195,6 +212,9 @@ class GlobalSyncService {
 
         if (data.landingSettings) {
           crmStore.setLandingSettingsFromSync(data.landingSettings);
+        }
+        if (data.crmSystemSettings) {
+          crmStore.setCrmSystemSettingsFromSync(data.crmSystemSettings);
         }
         if (data.notices && data.notices.length > 0) {
           crmStore.setNoticesFromSync(data.notices);
@@ -845,6 +865,16 @@ class GlobalSyncService {
       });
     }
     await this.postDbAction("UPSERT_LANDING_SETTINGS", { data: settings });
+  }
+
+  public async syncCrmSettings(settings: CRMSystemSettings) {
+    if (this.broadcastChannel) {
+      this.broadcastChannel.postMessage({
+        type: "CRM_SETTINGS_UPDATED",
+        payload: settings,
+      });
+    }
+    await this.postDbAction("UPSERT_CRM_SETTINGS", { data: settings });
   }
 
   public async syncNotices(notices: NoticeItem[]) {

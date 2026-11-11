@@ -4,7 +4,7 @@ import React, { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import confetti from "canvas-confetti";
-import { crmStore } from "../../lib/store";
+import { crmStore, normalizeCourseHours } from "../../lib/store";
 import { Course, StudentApplication } from "../../lib/types";
 import { formatBDT } from "../../lib/utils";
 import { syncService } from "../../lib/syncService";
@@ -1026,7 +1026,7 @@ function ApplyFormContent() {
                         {lang === "BN" ? "কোর্স ব্যাপ্তি:" : "Duration:"}
                       </span>
                       <span className="font-bold text-slate-800">
-                        {selectedCourse.duration} ({selectedCourse.totalHours})
+                        {normalizeCourseHours(selectedCourse.duration, selectedCourse.totalHours, selectedCourse.code)}
                       </span>
                     </div>
                   </div>

@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { crmStore } from "../lib/store";
+import { crmStore, normalizeCourseHours } from "../lib/store";
 import { Course, NoticeItem, LandingPageSettings } from "../lib/types";
 import { formatBDT } from "../lib/utils";
 import { syncService } from "../lib/syncService";
@@ -51,7 +51,7 @@ import {
 } from "lucide-react";
 
 export default function PublicLandingPage() {
-  const [courses, setCourses] = useState<Course[]>([]);
+  const [courses, setCourses] = useState<Course[]>(crmStore.courses);
   const [showAllCourses, setShowAllCourses] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [lang, setLang] = useState<"BN" | "EN">("EN");
@@ -71,16 +71,25 @@ export default function PublicLandingPage() {
 
   useEffect(() => {
     const loadLandingData = () => {
-      setCourses(crmStore.courses);
+      setCourses([...crmStore.courses]);
       setLang(crmStore.currentLanguage || "EN");
-      setLandingSettings(crmStore.landingSettings);
-      setNotices(crmStore.notices);
+      setLandingSettings({ ...crmStore.landingSettings });
+      setNotices([...crmStore.notices]);
     };
+    crmStore.reload();
     loadLandingData();
     const unsub = crmStore.subscribe(loadLandingData);
     const cleanupRealtime = syncService.initRealtimeListeners();
+    const handlePageShow = () => {
+      crmStore.reload();
+      loadLandingData();
+    };
+    window.addEventListener("pageshow", handlePageShow);
+    window.addEventListener("popstate", handlePageShow);
     return () => {
       unsub();
+      window.removeEventListener("pageshow", handlePageShow);
+      window.removeEventListener("popstate", handlePageShow);
       if (cleanupRealtime) cleanupRealtime();
     };
   }, []);
@@ -563,15 +572,37 @@ export default function PublicLandingPage() {
               {/* Clean Professional Headline */}
               <div>
                 {lang === "BN" ? (
-                  <h1 className="text-3xl sm:text-5xl lg:text-[52px] font-extrabold text-slate-950 tracking-tight leading-[1.22] font-bangla">
-                    <span className="block">কর্মমুখী দক্ষতায় গড়ুন</span>
+                  landingSettings.heroTitle1 &&
+                  landingSettings.heroTitle1 !== "কর্মমুখী দক্ষতায় গড়ুন উজ্জ্বল ভবিষ্যৎ" ? (
+                    <h1 className="text-3xl sm:text-5xl lg:text-[52px] font-extrabold text-slate-950 tracking-tight leading-[1.22] font-bangla">
+                      <span className="block">{landingSettings.heroTitle1}</span>
+                      <span className="block text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600">
+                        {landingSettings.heroTitle2}
+                      </span>
+                    </h1>
+                  ) : (
+                    <h1 className="text-3xl sm:text-5xl lg:text-[52px] font-extrabold text-slate-950 tracking-tight leading-[1.22] font-bangla">
+                      <span className="block">কর্মমুখী দক্ষতায় গড়ুন</span>
+                      <span className="block">
+                        <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600">
+                          উজ্জ্বল ভবিষ্যৎ
+                        </span>{" "}
+                        BUBT TAFE
+                      </span>
+                      <span className="block text-slate-950">ট্রেনিং সেন্টারে</span>
+                    </h1>
+                  )
+                ) : (landingSettings.heroTitle1_en &&
+                    landingSettings.heroTitle1_en !== "Master Industry Skills at") ||
+                  (landingSettings.heroTitle1 &&
+                    landingSettings.heroTitle1 !== "কর্মমুখী দক্ষতায় গড়ুন উজ্জ্বল ভবিষ্যৎ") ? (
+                  <h1 className="text-[32px] sm:text-5xl lg:text-[56px] font-extrabold text-slate-950 tracking-[-0.03em] leading-[1.14]">
                     <span className="block">
-                      <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600">
-                        উজ্জ্বল ভবিষ্যৎ
-                      </span>{" "}
-                      BUBT TAFE
+                      {landingSettings.heroTitle1_en || landingSettings.heroTitle1}
                     </span>
-                    <span className="block text-slate-950">ট্রেনিং সেন্টারে</span>
+                    <span className="block text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-blue-700 to-indigo-600 mt-1">
+                      {landingSettings.heroTitle2_en || landingSettings.heroTitle2}
+                    </span>
                   </h1>
                 ) : (
                   <h1 className="text-[32px] sm:text-5xl lg:text-[56px] font-extrabold text-slate-950 tracking-[-0.03em] leading-[1.14]">
@@ -826,7 +857,7 @@ export default function PublicLandingPage() {
                           </div>
                           <div className="flex items-center gap-2">
                             <Calendar className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
-                            <span>{course.duration} ({course.totalHours})</span>
+                            <span>{normalizeCourseHours(course.duration, course.totalHours, course.code)}</span>
                           </div>
                         </div>
                       </div>

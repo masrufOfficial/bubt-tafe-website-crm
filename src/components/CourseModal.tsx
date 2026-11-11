@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { Course, CourseCategory } from "../lib/types";
-import { crmStore } from "../lib/store";
+import { crmStore, normalizeCourseHours } from "../lib/store";
 import { X, BookOpen, Plus, Trash2, CheckCircle2 } from "lucide-react";
 
 interface CourseModalProps {
@@ -28,12 +28,13 @@ export default function CourseModal({ course, isOpen, onClose }: CourseModalProp
 
   useEffect(() => {
     if (course) {
+      const pureHours = normalizeCourseHours(course.duration, course.totalHours, course.code);
       setCode(course.code);
       setTitle(course.title);
       setCategory(course.category);
       setDescription(course.description);
-      setDuration(course.duration);
-      setTotalHours(course.totalHours);
+      setDuration(pureHours);
+      setTotalHours(pureHours);
       setFees(course.fees);
       setDiscountFee(course.discountFee || course.fees);
       setSchedule(course.schedule);
@@ -41,12 +42,12 @@ export default function CourseModal({ course, isOpen, onClose }: CourseModalProp
       setTrainerName(course.trainerName || "");
       setSyllabus(course.syllabus || []);
     } else {
-      setCode("TAFE-NEW-" + Math.floor(100 + Math.random() * 900));
+      setCode("COURSE-" + Math.floor(100 + Math.random() * 900));
       setTitle("");
       setCategory("IT");
       setDescription("");
-      setDuration("3 Months (12 Weeks)");
-      setTotalHours("60 Hours");
+      setDuration("12 Hours");
+      setTotalHours("12 Hours");
       setFees(10000);
       setDiscountFee(9000);
       setSchedule("Saturday (10:00 AM - 1:00 PM)");
@@ -71,6 +72,7 @@ export default function CourseModal({ course, isOpen, onClose }: CourseModalProp
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const pureHours = normalizeCourseHours(duration, totalHours, code);
 
     if (course) {
       crmStore.updateCourse(course.id, {
@@ -78,8 +80,8 @@ export default function CourseModal({ course, isOpen, onClose }: CourseModalProp
         title,
         category,
         description,
-        duration,
-        totalHours,
+        duration: pureHours,
+        totalHours: pureHours,
         fees,
         discountFee,
         schedule,
@@ -93,8 +95,8 @@ export default function CourseModal({ course, isOpen, onClose }: CourseModalProp
         title,
         category,
         description,
-        duration,
-        totalHours,
+        duration: pureHours,
+        totalHours: pureHours,
         fees,
         discountFee,
         schedule,
@@ -224,12 +226,15 @@ export default function CourseModal({ course, isOpen, onClose }: CourseModalProp
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Duration</label>
+              <label className="block text-xs font-bold text-slate-700 mb-1">Duration (Hours)</label>
               <input
                 type="text"
                 value={duration}
-                onChange={(e) => setDuration(e.target.value)}
-                placeholder="3 Months"
+                onChange={(e) => {
+                  setDuration(e.target.value);
+                  setTotalHours(e.target.value);
+                }}
+                placeholder="e.g. 12 Hours"
                 className="w-full bg-white border border-slate-300 text-slate-900 text-xs rounded-xl px-3 py-2"
               />
             </div>

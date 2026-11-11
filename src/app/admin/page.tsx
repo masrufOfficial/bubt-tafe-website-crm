@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Navbar from "../../components/Navbar";
@@ -9,7 +9,7 @@ import CourseModal from "../../components/CourseModal";
 import TaskModal from "../../components/TaskModal";
 import LeaveModal from "../../components/LeaveModal";
 import AiCopilotModal from "../../components/AiCopilotModal";
-import { crmStore } from "../../lib/store";
+import { crmStore, normalizeCourseHours } from "../../lib/store";
 import { syncService } from "../../lib/syncService";
 import {
   Course,
@@ -299,37 +299,99 @@ export default function AdminDashboardPage() {
   const [selectedDonutCourse, setSelectedDonutCourse] = useState<string | null>(null);
 
   // CRM Settings State
-  const [crmCenterName, setCrmCenterName] = useState("BUBT TAFE Vocational & Academic Center");
-  const [crmHotline, setCrmHotline] = useState("+8801935734566");
-  const [crmEmail, setCrmEmail] = useState("tafe@bubt.edu.bd");
-  const [crmAddress, setCrmAddress] = useState("Plot # 77-78, Main Road, Rupnagar, Mirpur-2, Dhaka-1216");
-  const [crmStudentDiscount, setCrmStudentDiscount] = useState(10);
-  const [crmBkashNumber, setCrmBkashNumber] = useState("+8801935734566 (Merchant)");
-  const [crmAiModel, setCrmAiModel] = useState("gemini-2.5-flash");
-  const [crmSessionYear, setCrmSessionYear] = useState("2026");
+  const [crmCenterName, setCrmCenterName] = useState(crmStore.crmSystemSettings.crmCenterName);
+  const [crmHotline, setCrmHotline] = useState(crmStore.crmSystemSettings.crmHotline);
+  const [crmEmail, setCrmEmail] = useState(crmStore.crmSystemSettings.crmEmail);
+  const [crmAddress, setCrmAddress] = useState(crmStore.crmSystemSettings.crmAddress);
+  const [crmStudentDiscount, setCrmStudentDiscount] = useState(crmStore.crmSystemSettings.crmStudentDiscount);
+  const [crmBkashNumber, setCrmBkashNumber] = useState(crmStore.crmSystemSettings.crmBkashNumber);
+  const [crmAiModel, setCrmAiModel] = useState(crmStore.crmSystemSettings.crmAiModel);
+  const [crmSessionYear, setCrmSessionYear] = useState(crmStore.crmSystemSettings.crmSessionYear);
 
   // Software & System Settings
-  const [crmTheme, setCrmTheme] = useState<"LIGHT" | "DARK" | "AUTO">("LIGHT");
-  const [crmDensity, setCrmDensity] = useState<"COMFORTABLE" | "COMPACT">("COMFORTABLE");
-  const [crmTimezone, setCrmTimezone] = useState("Asia/Dhaka (GMT+6)");
-  const [crmDateFormat, setCrmDateFormat] = useState("DD/MM/YYYY");
-  const [crmNotifyEmail, setCrmNotifyEmail] = useState(true);
-  const [crmNotifySms, setCrmNotifySms] = useState(true);
-  const [crmNotifyDailyDigest, setCrmNotifyDailyDigest] = useState(true);
-  const [crmSessionTimeout, setCrmSessionTimeout] = useState("30m");
-  const [crm2FaEnabled, setCrm2FaEnabled] = useState(false);
-  const [crmMaintenanceMode, setCrmMaintenanceMode] = useState(false);
-  const [crmAutoBackup, setCrmAutoBackup] = useState(true);
-  const [crmAdminPin, setCrmAdminPin] = useState("1234");
+  const [crmTheme, setCrmTheme] = useState<"LIGHT" | "DARK" | "AUTO">(
+    (crmStore.crmSystemSettings.crmTheme as any) || "LIGHT"
+  );
+  const [crmDensity, setCrmDensity] = useState<"COMFORTABLE" | "COMPACT">(
+    crmStore.crmSystemSettings.crmDensity
+  );
+  const [crmTimezone, setCrmTimezone] = useState(crmStore.crmSystemSettings.crmTimezone);
+  const [crmDateFormat, setCrmDateFormat] = useState(crmStore.crmSystemSettings.crmDateFormat);
+  const [crmNotifyEmail, setCrmNotifyEmail] = useState(crmStore.crmSystemSettings.crmNotifyEmail);
+  const [crmNotifySms, setCrmNotifySms] = useState(crmStore.crmSystemSettings.crmNotifySms);
+  const [crmNotifyDailyDigest, setCrmNotifyDailyDigest] = useState(
+    crmStore.crmSystemSettings.crmNotifyDailyDigest
+  );
+  const [crmSessionTimeout, setCrmSessionTimeout] = useState(
+    crmStore.crmSystemSettings.crmSessionTimeout
+  );
+  const [crm2FaEnabled, setCrm2FaEnabled] = useState(crmStore.crmSystemSettings.crm2FaEnabled);
+  const [crmMaintenanceMode, setCrmMaintenanceMode] = useState(
+    crmStore.crmSystemSettings.crmMaintenanceMode
+  );
+  const [crmAutoBackup, setCrmAutoBackup] = useState(crmStore.crmSystemSettings.crmAutoBackup);
+  const [crmAdminPin, setCrmAdminPin] = useState(crmStore.crmSystemSettings.crmAdminPin || "2026");
+
+  const activeTabRef = useRef(activeTab);
+  activeTabRef.current = activeTab;
+  const isEditingProfileRef = useRef(isEditingProfile);
+  isEditingProfileRef.current = isEditingProfile;
+  const hasHydratedFormsRef = useRef(false);
 
   const handleLogout = () => {
     crmStore.setCurrentUser(null);
     router.push("/login");
   };
 
-  const handleSaveCrmSettings = (e: React.FormEvent) => {
-    e.preventDefault();
-    setSuccessBanner("CRM System Settings updated successfully!");
+  const handleSaveCrmSettings = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const effectivePin =
+      (profilePin && profilePin !== "••••" ? profilePin.trim() : "") ||
+      (crmAdminPin && crmAdminPin !== "••••" ? crmAdminPin.trim() : "") ||
+      currentUser?.pin ||
+      "2026";
+
+    crmStore.updateCrmSystemSettings({
+      crmCenterName: crmCenterName.trim() || "BUBT TAFE Training Center",
+      crmHotline: crmHotline.trim() || "+8801935734566",
+      crmEmail: crmEmail.trim() || "tafe@bubt.edu.bd",
+      crmAddress: crmAddress.trim() || "Mirpur-2, Dhaka-1216",
+      crmStudentDiscount: Number(crmStudentDiscount) || 10,
+      crmBkashNumber: crmBkashNumber.trim() || "+8801935734566 (Merchant)",
+      crmAiModel,
+      crmSessionYear: crmSessionYear.trim() || "2026",
+      crmTheme: (crmTheme as any) || "LIGHT",
+      crmDensity,
+      crmTimezone,
+      crmDateFormat,
+      crmNotifyEmail,
+      crmNotifySms,
+      crmNotifyDailyDigest,
+      crmSessionTimeout,
+      crm2FaEnabled,
+      crmMaintenanceMode,
+      crmAutoBackup,
+      crmAdminPin: effectivePin,
+    });
+
+    if (currentUser) {
+      const updatedUser = {
+        id: currentUser.id || "11111111-1111-1111-1111-111111111111",
+        name: profileName.trim() || currentUser.name,
+        email: profileEmail.trim() || currentUser.email,
+        phone: profilePhone.trim() || currentUser.phone || "",
+        pin: effectivePin,
+        department: profileDept.trim() || currentUser.department || "Executive Management",
+        avatar: profileAvatar || currentUser.avatar || "/logo.png",
+        role: currentUser.role,
+      };
+      const saved = crmStore.updateUser(updatedUser);
+      setCurrentUser(saved || { ...currentUser, ...updatedUser });
+      setProfilePin(effectivePin);
+      setCrmAdminPin(effectivePin);
+    }
+
+    setSuccessBanner("Super Admin Account & CRM System Settings saved & synced to Cloud!");
     setTimeout(() => setSuccessBanner(null), 4000);
   };
 
@@ -345,6 +407,7 @@ export default function AdminDashboardPage() {
       users: crmStore.users,
       notices: crmStore.notices,
       landingSettings: crmStore.landingSettings,
+      crmSystemSettings: crmStore.crmSystemSettings,
     };
     const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
@@ -360,18 +423,22 @@ export default function AdminDashboardPage() {
   };
 
   const loadData = () => {
-    setCourses(crmStore.courses);
-    setTasks(crmStore.tasks);
-    setApplications(crmStore.applications);
-    setInvoices(crmStore.invoices);
-    setCertificates(crmStore.certificates);
-    setLeaves(crmStore.leaves);
-    setAttendance(crmStore.attendance);
-    setWorkLogs(crmStore.workLogs);
+    setCourses([...crmStore.courses]);
+    setTasks([...crmStore.tasks]);
+    setApplications([...crmStore.applications]);
+    setInvoices([...crmStore.invoices]);
+    setCertificates([...crmStore.certificates]);
+    setLeaves([...crmStore.leaves]);
+    setAttendance([...crmStore.attendance]);
+    setWorkLogs([...crmStore.workLogs]);
     setInterns(crmStore.users.filter((u) => u.role === "INTERN"));
-    setLandingSettings(crmStore.landingSettings);
-    setNotices(crmStore.notices);
+    setNotices([...crmStore.notices]);
     setLang(crmStore.currentLanguage);
+
+    // Do not clobber Landing CMS inputs while the admin is actively editing in LANDING_CMS tab
+    if (!hasHydratedFormsRef.current || activeTabRef.current !== "LANDING_CMS") {
+      setLandingSettings(crmStore.landingSettings);
+    }
 
     const adminUser = crmStore.currentUser;
     if (!adminUser || adminUser.role !== "ADMIN") {
@@ -379,13 +446,41 @@ export default function AdminDashboardPage() {
       return;
     }
     setCurrentUser(adminUser);
-    if (adminUser && !isEditingProfile) {
+
+    // Do not clobber Admin Account or CRM Settings inputs while actively editing in SETTINGS tab or Profile Modal
+    if (
+      !hasHydratedFormsRef.current ||
+      (!isEditingProfileRef.current && activeTabRef.current !== "SETTINGS")
+    ) {
       setProfileName(adminUser.name);
       setProfileEmail(adminUser.email);
       setProfilePhone(adminUser.phone || "");
-      setProfilePin(adminUser.pin || "");
+      setProfilePin(adminUser.pin || crmStore.crmSystemSettings.crmAdminPin || "2026");
       setProfileDept(adminUser.department || "Executive Management");
-      setProfileAvatar(adminUser.avatar || "");
+      setProfileAvatar(adminUser.avatar || "/logo.png");
+
+      const sys = crmStore.crmSystemSettings;
+      setCrmCenterName(sys.crmCenterName);
+      setCrmHotline(sys.crmHotline);
+      setCrmEmail(sys.crmEmail);
+      setCrmAddress(sys.crmAddress);
+      setCrmStudentDiscount(sys.crmStudentDiscount);
+      setCrmBkashNumber(sys.crmBkashNumber);
+      setCrmAiModel(sys.crmAiModel);
+      setCrmSessionYear(sys.crmSessionYear);
+      setCrmTheme((sys.crmTheme as any) || "LIGHT");
+      setCrmDensity(sys.crmDensity);
+      setCrmTimezone(sys.crmTimezone);
+      setCrmDateFormat(sys.crmDateFormat);
+      setCrmNotifyEmail(sys.crmNotifyEmail);
+      setCrmNotifySms(sys.crmNotifySms);
+      setCrmNotifyDailyDigest(sys.crmNotifyDailyDigest);
+      setCrmSessionTimeout(sys.crmSessionTimeout);
+      setCrm2FaEnabled(sys.crm2FaEnabled);
+      setCrmMaintenanceMode(sys.crmMaintenanceMode);
+      setCrmAutoBackup(sys.crmAutoBackup);
+      setCrmAdminPin(adminUser.pin || sys.crmAdminPin || "2026");
+      hasHydratedFormsRef.current = true;
     }
   };
 
@@ -528,23 +623,31 @@ export default function AdminDashboardPage() {
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentUser) return;
+    const effectivePin =
+      (profilePin && profilePin !== "••••" ? profilePin.trim() : "") ||
+      (crmAdminPin && crmAdminPin !== "••••" ? crmAdminPin.trim() : "") ||
+      currentUser.pin ||
+      "2026";
     const updated = {
-      id: currentUser.id,
+      id: currentUser.id || "11111111-1111-1111-1111-111111111111",
       name: profileName.trim() || currentUser.name,
       email: profileEmail.trim() || currentUser.email,
       phone: profilePhone.trim(),
-      pin: profilePin.trim() || currentUser.pin,
-      department: profileDept.trim() || currentUser.department,
+      pin: effectivePin,
+      department: profileDept.trim() || currentUser.department || "Executive Management",
       avatar: profileAvatar || currentUser.avatar || "/logo.png",
       role: currentUser.role,
     };
-    crmStore.updateUser(updated);
-    setCurrentUser({
+    const saved = crmStore.updateUser(updated);
+    crmStore.updateCrmSystemSettings({ crmAdminPin: effectivePin });
+    setCurrentUser(saved || {
       ...currentUser,
       ...updated,
     });
+    setProfilePin(effectivePin);
+    setCrmAdminPin(effectivePin);
     setIsEditingProfile(false);
-    setSuccessBanner("Super Admin profile updated and synchronized to Supabase Cloud!");
+    setSuccessBanner("Super Admin profile & PIN updated and synchronized to Cloud!");
     setTimeout(() => setSuccessBanner(null), 4000);
   };
 
@@ -2994,7 +3097,7 @@ export default function AdminDashboardPage() {
                         </div>
                         <div className="flex items-center gap-1.5">
                           <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                          <span>{course.duration} ({course.totalHours})</span>
+                          <span>{normalizeCourseHours(course.duration, course.totalHours, course.code)}</span>
                         </div>
                       </div>
                     </div>
@@ -3929,6 +4032,7 @@ export default function AdminDashboardPage() {
                         setLandingSettings({
                           ...landingSettings,
                           heroBadge: e.target.value,
+                          heroBadge_en: e.target.value,
                         })
                       }
                       className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-bubt-blue"
@@ -3948,6 +4052,7 @@ export default function AdminDashboardPage() {
                           setLandingSettings({
                             ...landingSettings,
                             heroTitle1: e.target.value,
+                            heroTitle1_en: e.target.value,
                           })
                         }
                         className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-bubt-blue"
@@ -3964,6 +4069,7 @@ export default function AdminDashboardPage() {
                           setLandingSettings({
                             ...landingSettings,
                             heroTitle2: e.target.value,
+                            heroTitle2_en: e.target.value,
                           })
                         }
                         className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-bubt-blue text-bubt-navy font-bold"
@@ -3983,6 +4089,7 @@ export default function AdminDashboardPage() {
                         setLandingSettings({
                           ...landingSettings,
                           heroDesc: e.target.value,
+                          heroDesc_en: e.target.value,
                         })
                       }
                       className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-bubt-blue"
@@ -4343,6 +4450,7 @@ export default function AdminDashboardPage() {
                           aboutTrainingCenter: {
                             ...landingSettings.aboutTrainingCenter,
                             badge: e.target.value,
+                            badge_en: e.target.value,
                           },
                         })
                       }
@@ -4351,7 +4459,7 @@ export default function AdminDashboardPage() {
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-700 block">Main Heading (Bangla)</label>
+                    <label className="text-xs font-bold text-slate-700 block">Main Heading</label>
                     <input
                       type="text"
                       value={landingSettings.aboutTrainingCenter.title}
@@ -4361,6 +4469,7 @@ export default function AdminDashboardPage() {
                           aboutTrainingCenter: {
                             ...landingSettings.aboutTrainingCenter,
                             title: e.target.value,
+                            title_en: e.target.value,
                           },
                         })
                       }
@@ -4402,6 +4511,7 @@ export default function AdminDashboardPage() {
                           aboutTrainingCenter: {
                             ...landingSettings.aboutTrainingCenter,
                             mainDescription: e.target.value,
+                            mainDescription_en: e.target.value,
                           },
                         })
                       }
@@ -4422,6 +4532,7 @@ export default function AdminDashboardPage() {
                           aboutTrainingCenter: {
                             ...landingSettings.aboutTrainingCenter,
                             secondaryDescription: e.target.value,
+                            secondaryDescription_en: e.target.value,
                           },
                         })
                       }
@@ -4445,6 +4556,7 @@ export default function AdminDashboardPage() {
                           aboutTrainingCenter: {
                             ...landingSettings.aboutTrainingCenter,
                             mission: e.target.value,
+                            mission_en: e.target.value,
                           },
                         })
                       }
@@ -4465,6 +4577,7 @@ export default function AdminDashboardPage() {
                           aboutTrainingCenter: {
                             ...landingSettings.aboutTrainingCenter,
                             vision: e.target.value,
+                            vision_en: e.target.value,
                           },
                         })
                       }
@@ -5301,18 +5414,70 @@ export default function AdminDashboardPage() {
 
                   {/* Details and Upload Options */}
                   <div className="flex-1 space-y-4 text-xs w-full">
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                      <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100">
-                        <span className="text-slate-400 font-semibold block text-[10px] uppercase">Super Admin</span>
-                        <span className="font-extrabold text-slate-900 text-sm">{currentUser?.name || "Administrator"}</span>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                      <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200/80 space-y-1">
+                        <label className="text-slate-400 font-semibold block text-[10px] uppercase">Super Admin Name</label>
+                        <input
+                          type="text"
+                          value={profileName}
+                          onChange={(e) => setProfileName(e.target.value)}
+                          placeholder="Super Admin Name"
+                          className="w-full bg-white border border-slate-200 rounded-xl px-3 py-1.5 font-extrabold text-slate-900 text-xs focus:ring-2 focus:ring-blue-500 outline-none"
+                        />
                       </div>
-                      <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100">
-                        <span className="text-slate-400 font-semibold block text-[10px] uppercase">Official Email</span>
-                        <span className="font-mono font-bold text-slate-800 text-xs truncate block">{currentUser?.email || "admin@bubt.edu.bd"}</span>
+                      <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200/80 space-y-1">
+                        <label className="text-slate-400 font-semibold block text-[10px] uppercase">Official Email</label>
+                        <input
+                          type="email"
+                          value={profileEmail}
+                          onChange={(e) => setProfileEmail(e.target.value)}
+                          placeholder="admin@bubt.edu.bd"
+                          className="w-full bg-white border border-slate-200 rounded-xl px-3 py-1.5 font-mono font-bold text-slate-800 text-xs focus:ring-2 focus:ring-blue-500 outline-none"
+                        />
                       </div>
-                      <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100">
-                        <span className="text-slate-400 font-semibold block text-[10px] uppercase">Department</span>
-                        <span className="font-bold text-slate-800 text-xs">{currentUser?.department || "Executive Management"}</span>
+                      <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200/80 space-y-1">
+                        <label className="text-slate-400 font-semibold block text-[10px] uppercase">Department / Designation</label>
+                        <input
+                          type="text"
+                          value={profileDept}
+                          onChange={(e) => setProfileDept(e.target.value)}
+                          placeholder="Executive Management"
+                          className="w-full bg-white border border-slate-200 rounded-xl px-3 py-1.5 font-bold text-slate-800 text-xs focus:ring-2 focus:ring-blue-500 outline-none"
+                        />
+                      </div>
+                      <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200/80 space-y-1">
+                        <label className="text-slate-400 font-semibold block text-[10px] uppercase">Contact Phone</label>
+                        <input
+                          type="text"
+                          value={profilePhone}
+                          onChange={(e) => setProfilePhone(e.target.value)}
+                          placeholder="017XXXXXXXX"
+                          className="w-full bg-white border border-slate-200 rounded-xl px-3 py-1.5 font-bold text-slate-800 text-xs focus:ring-2 focus:ring-blue-500 outline-none"
+                        />
+                      </div>
+                      <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200/80 space-y-1">
+                        <label className="text-slate-400 font-semibold block text-[10px] uppercase">Admin Login PIN</label>
+                        <input
+                          type="password"
+                          maxLength={6}
+                          value={profilePin}
+                          onChange={(e) => {
+                            setProfilePin(e.target.value);
+                            setCrmAdminPin(e.target.value);
+                          }}
+                          placeholder="4-6 Digit PIN"
+                          className="w-full bg-white border border-slate-200 rounded-xl px-3 py-1.5 font-mono font-black tracking-widest text-slate-900 text-xs focus:ring-2 focus:ring-blue-500 outline-none"
+                        />
+                      </div>
+                      <div className="p-3 bg-blue-50/60 rounded-2xl border border-blue-100 flex items-center justify-center">
+                        <button
+                          type="button"
+                          onClick={handleSaveProfile}
+                          className="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-extrabold shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer"
+                        >
+                          <Save className="w-3.5 h-3.5" />
+                          <span>Save Admin Account</span>
+                        </button>
                       </div>
                     </div>
 
@@ -5349,7 +5514,7 @@ export default function AdminDashboardPage() {
                         className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-all flex items-center gap-2 border border-slate-200/80"
                       >
                         <Edit className="w-3.5 h-3.5 text-blue-600" />
-                        <span>Edit Profile Details</span>
+                        <span>Open Profile Modal</span>
                       </button>
                     </div>
 
@@ -5786,7 +5951,10 @@ export default function AdminDashboardPage() {
                         type="password"
                         maxLength={6}
                         value={crmAdminPin}
-                        onChange={(e) => setCrmAdminPin(e.target.value)}
+                        onChange={(e) => {
+                          setCrmAdminPin(e.target.value);
+                          setProfilePin(e.target.value);
+                        }}
                         className="w-full bg-slate-50 focus:bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-slate-900 font-mono font-black tracking-widest focus:ring-2 focus:ring-blue-500 outline-none"
                       />
                       <span className="px-3 py-2 bg-blue-50 text-blue-700 font-bold text-[10px] rounded-xl border border-blue-200 whitespace-nowrap">

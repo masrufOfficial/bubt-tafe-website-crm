@@ -45,6 +45,58 @@ const INITIAL_USERS: User[] = [
 
 const INITIAL_WORK_LOGS: WorkLog[] = [];
 
+const COURSE_DEFAULT_HOURS_BY_CODE: Record<string, string> = {
+  "EXCEL-PBI-01": "12 Hours",
+  "COMP-AI-02": "8 Hours",
+  "CAREER-03": "8 Hours",
+  "CONTENT-04": "12 Hours",
+  "ODOO-05": "10 Hours",
+  "MIKROTIK-06": "36 Hours",
+  "IELTS-07": "36 Hours",
+  "CYBER-08": "40 Hours",
+  "DIGITAL-09": "30 Hours",
+  "PYTHON-10": "36 Hours",
+  "ITEE-11": "48 Hours",
+  "ARVR-12": "48 Hours",
+  "AIML-13": "48 Hours",
+};
+
+export function normalizeCourseHours(
+  duration?: string | null,
+  totalHours?: string | null,
+  code?: string | null
+): string {
+  const cleanCode = (code || "").trim().toUpperCase();
+  const dur = (duration || "").trim();
+  const tot = (totalHours || "").trim();
+
+  const isLegacyNonHourText = (val: string) =>
+    /short-term|mid-term|government-funded|month|week|series|training|certification/i.test(val);
+
+  if (dur && !isLegacyNonHourText(dur)) {
+    const m = dur.match(/(\d+(?:\.\d+)?)\s*(?:hours?|hrs?|h\b)/i) || dur.match(/^\s*(\d+(?:\.\d+)?)\s*$/);
+    if (m) return `${m[1]} Hours`;
+  }
+
+  if (tot && !isLegacyNonHourText(tot)) {
+    const m = tot.match(/(\d+(?:\.\d+)?)\s*(?:hours?|hrs?|h\b)/i) || tot.match(/^\s*(\d+(?:\.\d+)?)\s*$/);
+    if (m) return `${m[1]} Hours`;
+  }
+
+  const embeddedHourMatch =
+    dur.match(/(\d+(?:\.\d+)?)\s*(?:hours?|hrs?)/i) ||
+    tot.match(/(\d+(?:\.\d+)?)\s*(?:hours?|hrs?)/i);
+  if (embeddedHourMatch) {
+    return `${embeddedHourMatch[1]} Hours`;
+  }
+
+  if (cleanCode && COURSE_DEFAULT_HOURS_BY_CODE[cleanCode]) {
+    return COURSE_DEFAULT_HOURS_BY_CODE[cleanCode];
+  }
+
+  return "12 Hours";
+}
+
 const INITIAL_COURSES: Course[] = [
   {
     id: "course-excel-pbi",
@@ -53,7 +105,7 @@ const INITIAL_COURSES: Course[] = [
     category: "IT",
     description:
       "Master high-impact data analysis, functions & formulas, pivot tables, dashboard design, Power Query, and Power BI interactive reporting.",
-    duration: "Short-Term (3 Training Series)",
+    duration: "12 Hours",
     totalHours: "12 Hours",
     fees: 1800,
     schedule: "Saturday (10:00 AM - 1:00 PM)",
@@ -75,7 +127,7 @@ const INITIAL_COURSES: Course[] = [
     category: "IT",
     description:
       "Fundamental modern workplace skills: MS Office, Internet & Email, Google Workspace, Generative AI Tools, Digital Productivity, and Research Tools.",
-    duration: "Short-Term (1 Training)",
+    duration: "8 Hours",
     totalHours: "8 Hours",
     fees: 1000,
     schedule: "Saturday (2:00 PM - 5:00 PM)",
@@ -97,7 +149,7 @@ const INITIAL_COURSES: Course[] = [
     category: "IT",
     description:
       "Accelerate corporate readiness: Professional CV Writing, Cover Letters, LinkedIn Profile optimization, Interview Skills, HR Questions, and Mock Sessions.",
-    duration: "Short-Term (1 Training)",
+    duration: "8 Hours",
     totalHours: "8 Hours",
     fees: 1000,
     schedule: "Friday (3:00 PM - 6:00 PM)",
@@ -119,7 +171,7 @@ const INITIAL_COURSES: Course[] = [
     category: "CREATIVE",
     description:
       "Become a digital creator: Canva graphic design, video editing for social media, viral content strategy, personal branding, and portfolio development.",
-    duration: "Short-Term (3 Training Series)",
+    duration: "12 Hours",
     totalHours: "12 Hours",
     fees: 1800,
     schedule: "Friday (10:00 AM - 1:00 PM)",
@@ -141,7 +193,7 @@ const INITIAL_COURSES: Course[] = [
     category: "IT",
     description:
       "Enterprise ERP development: Odoo Architecture, Python Basics, PostgreSQL, Custom Module Development, Models, Views, QWeb Reports, and REST API Integration.",
-    duration: "Short-Term Series",
+    duration: "10 Hours",
     totalHours: "10 Hours",
     fees: 1000,
     schedule: "Saturday (6:00 PM - 8:30 PM)",
@@ -163,7 +215,7 @@ const INITIAL_COURSES: Course[] = [
     category: "IT",
     description:
       "Carrier-grade networking: RouterOS configuration, static/dynamic routing, enterprise firewalls, DHCP server/client, VPN tunneling, wireless, and network troubleshooting.",
-    duration: "Mid-Term Certification (2.5 Months)",
+    duration: "36 Hours",
     totalHours: "36 Hours",
     fees: 8000,
     schedule: "Saturday (10:00 AM - 1:00 PM)",
@@ -185,7 +237,7 @@ const INITIAL_COURSES: Course[] = [
     category: "IELTS",
     description:
       "Official computer-delivered test simulation: Listening audio labs, Academic/General Reading, Task 1 & 2 Writing frameworks, One-on-One Speaking, and full software mocks.",
-    duration: "Mid-Term Certification (3 Months)",
+    duration: "36 Hours",
     totalHours: "36 Hours",
     fees: 8000,
     schedule: "Saturday (2:00 PM - 5:00 PM)",
@@ -207,7 +259,7 @@ const INITIAL_COURSES: Course[] = [
     category: "IT",
     description:
       "Hands-on offensive & defensive security: Linux command line, network vulnerability scanning, web security (OWASP Top 10), penetration testing, and security tools.",
-    duration: "Mid-Term Certification (3 Months)",
+    duration: "40 Hours",
     totalHours: "40 Hours",
     fees: 8000,
     schedule: "Friday (3:00 PM - 6:00 PM)",
@@ -229,7 +281,7 @@ const INITIAL_COURSES: Course[] = [
     category: "CREATIVE",
     description:
       "Drive business growth: Search Engine Optimization (SEO), Facebook & Instagram Ads, Google Search & Display Ads, Content Marketing, and Fiverr/Upwork client acquisition.",
-    duration: "Mid-Term Certification (2.5 Months)",
+    duration: "30 Hours",
     totalHours: "30 Hours",
     fees: 5000,
     schedule: "Saturday (10:00 AM - 1:00 PM)",
@@ -251,7 +303,7 @@ const INITIAL_COURSES: Course[] = [
     category: "AI_DATA",
     description:
       "Turn raw data into business intelligence: Python programming, NumPy arrays, Pandas dataframes, statistical analysis, data cleaning, Seaborn visualization, and ML basics.",
-    duration: "Mid-Term Certification (3 Months)",
+    duration: "36 Hours",
     totalHours: "36 Hours",
     fees: 8000,
     schedule: "Saturday (2:00 PM - 5:00 PM)",
@@ -273,7 +325,7 @@ const INITIAL_COURSES: Course[] = [
     category: "GOVT",
     description:
       "Government-funded Japan standard engineering: Programming fundamentals, relational databases, network protocols, information security, algorithms, and FE exam preparation.",
-    duration: "Government-Funded (3 Months)",
+    duration: "48 Hours",
     totalHours: "48 Hours",
     fees: 0,
     schedule: "Saturday & Sunday (Batch Scheduled)",
@@ -295,7 +347,7 @@ const INITIAL_COURSES: Course[] = [
     category: "GOVT",
     description:
       "Government-funded spatial computing: Unity 3D engine, C# scripting, 3D interaction design, AR Foundation for mobile AR, Meta Quest VR immersion, and real-world project development.",
-    duration: "Government-Funded (3 Months)",
+    duration: "48 Hours",
     totalHours: "48 Hours",
     fees: 0,
     schedule: "Saturday & Sunday (Batch Scheduled)",
@@ -317,7 +369,7 @@ const INITIAL_COURSES: Course[] = [
     category: "GOVT",
     description:
       "Government-funded advanced AI: High-performance Python, data pipelines, Scikit-Learn algorithms, Deep Learning with PyTorch, NLP, Computer Vision, and Applied AI deployments.",
-    duration: "Government-Funded (3 Months)",
+    duration: "48 Hours",
     totalHours: "48 Hours",
     fees: 0,
     schedule: "Saturday & Sunday (Batch Scheduled)",
@@ -847,6 +899,54 @@ const STORAGE_KEY = "bubt_tafe_crm_data_v5";
 const CMS_SETTINGS_KEY = "bubt_tafe_cms_settings_v6";
 const COURSES_STORAGE_KEY = "bubt_tafe_courses_v6";
 const NOTICES_STORAGE_KEY = "bubt_tafe_notices_v6";
+const CRM_SYSTEM_SETTINGS_KEY = "bubt_tafe_crm_system_settings_v1";
+const LANG_SESSION_KEY = "bubt_tafe_lang_session";
+
+export interface CRMSystemSettings {
+  crmCenterName: string;
+  crmHotline: string;
+  crmEmail: string;
+  crmAddress: string;
+  crmStudentDiscount: number;
+  crmBkashNumber: string;
+  crmAiModel: string;
+  crmSessionYear: string;
+  crmTheme: "LIGHT" | "DARK" | "SYSTEM";
+  crmDensity: "COMFORTABLE" | "COMPACT";
+  crmTimezone: string;
+  crmDateFormat: string;
+  crmNotifyEmail: boolean;
+  crmNotifySms: boolean;
+  crmNotifyDailyDigest: boolean;
+  crmSessionTimeout: string;
+  crm2FaEnabled: boolean;
+  crmMaintenanceMode: boolean;
+  crmAutoBackup: boolean;
+  crmAdminPin: string;
+}
+
+export const INITIAL_CRM_SYSTEM_SETTINGS: CRMSystemSettings = {
+  crmCenterName: "BUBT TAFE Training Center",
+  crmHotline: "+880 1935-734566",
+  crmEmail: "tafe@bubt.edu.bd",
+  crmAddress: "Rupnagar, Mirpur-2, Dhaka-1216",
+  crmStudentDiscount: 10,
+  crmBkashNumber: "01935734566 (Merchant)",
+  crmAiModel: "gemini-2.5-flash",
+  crmSessionYear: "2026-2027 Academic Session",
+  crmTheme: "LIGHT",
+  crmDensity: "COMFORTABLE",
+  crmTimezone: "Asia/Dhaka (GMT+06:00)",
+  crmDateFormat: "DD MMM YYYY",
+  crmNotifyEmail: true,
+  crmNotifySms: true,
+  crmNotifyDailyDigest: false,
+  crmSessionTimeout: "24 Hours",
+  crm2FaEnabled: true,
+  crmMaintenanceMode: false,
+  crmAutoBackup: true,
+  crmAdminPin: "2026",
+};
 
 interface StoredData {
   courses: Course[];
@@ -860,8 +960,64 @@ interface StoredData {
   currentPortal: "TAFE" | "FREELANCING";
   currentLanguage: "BN" | "EN";
   landingSettings: LandingPageSettings;
+  crmSystemSettings: CRMSystemSettings;
   notices: NoticeItem[];
   certificates: Certificate[];
+}
+
+const LEGACY_DEMO_CODES = ["FSD-02", "UIUX-04", "GD-05", "TAFE-NEW-387", "IELTS-01", "AI-03"];
+
+function isLegacyDemoCourseCode(code?: string | null): boolean {
+  if (!code) return true;
+  const clean = code.trim().toUpperCase();
+  return clean.startsWith("TAFE-") || LEGACY_DEMO_CODES.includes(clean);
+}
+
+function normalizeCourseList(rawCourses?: Course[] | null): Course[] {
+  if (!Array.isArray(rawCourses) || rawCourses.length === 0) {
+    return INITIAL_COURSES;
+  }
+  const valid = rawCourses.filter((c) => c && c.code && !isLegacyDemoCourseCode(c.code));
+  if (valid.length === 0) return INITIAL_COURSES;
+
+  const byCode = new Map<string, Course>();
+  for (const base of INITIAL_COURSES) {
+    byCode.set(base.code.toUpperCase(), { ...base });
+  }
+
+  for (const c of valid) {
+    const codeKey = c.code.trim().toUpperCase();
+    const base = byCode.get(codeKey);
+    const pureHours = normalizeCourseHours(c.duration, c.totalHours, codeKey);
+    const merged: Course = {
+      ...(base || {}),
+      ...c,
+      id: base?.id || c.id || generateUUID(),
+      code: codeKey,
+      title: c.title || base?.title || "",
+      category: (c.category || base?.category || "IT") as any,
+      description: c.description || base?.description || "",
+      duration: pureHours,
+      totalHours: pureHours,
+      fees: c.fees !== undefined && c.fees !== null ? Number(c.fees) : (base?.fees ?? 0),
+      discountFee:
+        c.discountFee !== undefined && c.discountFee !== null
+          ? Number(c.discountFee)
+          : (base?.discountFee ?? Number(c.fees ?? base?.fees ?? 0) * 0.9),
+      schedule: c.schedule || base?.schedule || "",
+      seats: Number(c.seats || base?.seats || 25),
+      enrolledCount: Number(c.enrolledCount ?? base?.enrolledCount ?? 0),
+      isActive: c.isActive !== undefined ? Boolean(c.isActive) : (base?.isActive ?? true),
+      trainerName: c.trainerName || base?.trainerName || "",
+      syllabus:
+        Array.isArray(c.syllabus) && c.syllabus.length > 0
+          ? c.syllabus
+          : (base?.syllabus || []),
+    };
+    byCode.set(codeKey, merged);
+  }
+
+  return Array.from(byCode.values());
 }
 
 function normalizeNotices(rawNotices?: any[] | null): NoticeItem[] {
@@ -928,12 +1084,17 @@ class CRMStore {
     currentPortal: "TAFE",
     currentLanguage: "EN",
     landingSettings: INITIAL_LANDING_SETTINGS,
+    crmSystemSettings: INITIAL_CRM_SYSTEM_SETTINGS,
     notices: INITIAL_NOTICES,
     certificates: INITIAL_CERTIFICATES,
   };
 
   private listeners: Array<() => void> = [];
   private _currentUser: User | null = null;
+  private lastCourseMutationAt: number = 0;
+  private lastLandingMutationAt: number = 0;
+  private lastUserMutationAt: number = 0;
+  private lastCrmSettingsMutationAt: number = 0;
 
   public get currentUser(): User | null {
     if (this._currentUser) return this._currentUser;
@@ -971,14 +1132,19 @@ class CRMStore {
           this.currentUser = null;
         }
       }
+      const sessionLang =
+        typeof sessionStorage !== "undefined"
+          ? sessionStorage.getItem(LANG_SESSION_KEY)
+          : null;
+      const activeLang: "BN" | "EN" = sessionLang === "BN" ? "BN" : "EN";
+
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        const legacyDemoCodes = ["FSD-02", "UIUX-04", "GD-05", "TAFE-NEW-387"];
         const hasOutdatedCourses =
           !Array.isArray(parsed.courses) ||
-          parsed.courses.length === 0 ||
-          parsed.courses.some((c: any) => c.code && legacyDemoCodes.includes(c.code));
+          parsed.courses.length < 13 ||
+          parsed.courses.some((c: any) => isLegacyDemoCourseCode(c?.code));
 
         const hasTestApplications = (parsed.applications || []).some((a: any) =>
           ["TAFE-2026-8812", "TAFE-2026-8813", "TAFE-2026-8814", "TAFE-2026-5802", "TAFE-2026-3356", "TAFE-2026-6557"].includes(a.applicationNo) ||
@@ -992,13 +1158,17 @@ class CRMStore {
         this.data = {
           ...this.data,
           ...parsed,
-          courses: hasOutdatedCourses ? INITIAL_COURSES : parsed.courses,
+          courses: hasOutdatedCourses ? INITIAL_COURSES : normalizeCourseList(parsed.courses),
           users: parsed.users?.length ? parsed.users : INITIAL_USERS,
           applications: hasTestApplications ? [] : (parsed.applications || []),
           invoices: hasTestInvoices ? [] : (parsed.invoices || []),
           workLogs: parsed.workLogs?.length ? parsed.workLogs : INITIAL_WORK_LOGS,
-          currentLanguage: parsed.currentLanguage === "BN" ? "BN" : "EN",
+          currentLanguage: activeLang,
           landingSettings: mergeLandingSettings(parsed.landingSettings),
+          crmSystemSettings: {
+            ...INITIAL_CRM_SYSTEM_SETTINGS,
+            ...(parsed.crmSystemSettings || {}),
+          },
           notices: normalizeNotices(parsed.notices),
           certificates: parsed.certificates?.length ? parsed.certificates : INITIAL_CERTIFICATES,
         };
@@ -1011,15 +1181,17 @@ class CRMStore {
             ...this.data,
             ...parsedOld,
             courses: INITIAL_COURSES,
+            currentLanguage: activeLang,
             workLogs: parsedOld.workLogs?.length ? parsedOld.workLogs : INITIAL_WORK_LOGS,
             landingSettings: mergeLandingSettings(parsedOld.landingSettings),
+            crmSystemSettings: INITIAL_CRM_SYSTEM_SETTINGS,
             notices: normalizeNotices(parsedOld.notices),
             certificates: parsedOld.certificates?.length ? parsedOld.certificates : INITIAL_CERTIFICATES,
           };
         }
       }
 
-      // Overlay dedicated CMS / Courses / Notices keys if available (prevents quota loss)
+      // Overlay dedicated CMS / Courses / Notices / CRM System Settings keys if available
       try {
         const cmsRaw = localStorage.getItem(CMS_SETTINGS_KEY);
         if (cmsRaw) {
@@ -1028,8 +1200,8 @@ class CRMStore {
         const coursesRaw = localStorage.getItem(COURSES_STORAGE_KEY);
         if (coursesRaw) {
           const parsedCourses = JSON.parse(coursesRaw);
-          if (Array.isArray(parsedCourses) && parsedCourses.length > 0) {
-            this.data.courses = parsedCourses;
+          if (Array.isArray(parsedCourses) && parsedCourses.length >= 13) {
+            this.data.courses = normalizeCourseList(parsedCourses);
           }
         }
         const noticesRaw = localStorage.getItem(NOTICES_STORAGE_KEY);
@@ -1039,18 +1211,19 @@ class CRMStore {
             this.data.notices = normalizeNotices(parsedNotices);
           }
         }
+        const crmSysRaw = localStorage.getItem(CRM_SYSTEM_SETTINGS_KEY);
+        if (crmSysRaw) {
+          this.data.crmSystemSettings = {
+            ...INITIAL_CRM_SYSTEM_SETTINGS,
+            ...JSON.parse(crmSysRaw),
+          };
+        }
       } catch {
         // ignore dedicated key parse errors
       }
 
-      // Guarantee courses exist and obsolete demo courses are removed
-      if (
-        !this.data.courses ||
-        this.data.courses.length === 0 ||
-        this.data.courses.some((c: any) => c.code && ["FSD-02", "UIUX-04", "GD-05", "TAFE-NEW-387"].includes(c.code))
-      ) {
-        this.data.courses = INITIAL_COURSES;
-      }
+      // Guarantee courses exist, obsolete demo courses are removed, and durations are pure hours
+      this.data.courses = normalizeCourseList(this.data.courses);
 
       // Remove legacy test applications & invoices
       if (this.data.applications && this.data.applications.some((a) =>
@@ -1069,13 +1242,26 @@ class CRMStore {
 
       // Ensure admin user exists
       if (this.data.users) {
-        for (const u of INITIAL_USERS) {
-          const exists = this.data.users.some(
-            (existing) => existing.id === u.id || existing.email.toLowerCase() === u.email.toLowerCase()
-          );
-          if (!exists) {
-            this.data.users.push(u);
-          }
+        const hasAdmin = this.data.users.some((u) => u.role === "ADMIN");
+        if (!hasAdmin) {
+          this.data.users.unshift(INITIAL_USERS[0]);
+        }
+      }
+
+      // Sync currentUser with users list if logged in
+      if (this._currentUser && this.data.users) {
+        const match = this.data.users.find(
+          (u) =>
+            u.id === this._currentUser?.id ||
+            (this._currentUser?.role === "ADMIN" && u.role === "ADMIN") ||
+            u.email.toLowerCase() === (this._currentUser?.email || "").toLowerCase()
+        );
+        if (match) {
+          this._currentUser = {
+            ...this._currentUser,
+            ...match,
+            pin: match.pin || this._currentUser.pin,
+          };
         }
       }
 
@@ -1108,6 +1294,7 @@ class CRMStore {
       try {
         localStorage.setItem(COURSES_STORAGE_KEY, JSON.stringify(this.data.courses));
         localStorage.setItem(NOTICES_STORAGE_KEY, JSON.stringify(this.data.notices));
+        localStorage.setItem(CRM_SYSTEM_SETTINGS_KEY, JSON.stringify(this.data.crmSystemSettings));
       } catch {
         // ignore
       }
@@ -1181,6 +1368,9 @@ class CRMStore {
   get landingSettings() {
     return this.data.landingSettings;
   }
+  get crmSystemSettings() {
+    return this.data.crmSystemSettings;
+  }
   get notices() {
     return this.data.notices;
   }
@@ -1191,12 +1381,17 @@ class CRMStore {
   // Language management
   setLanguage(lang: "BN" | "EN") {
     this.data.currentLanguage = lang;
+    if (typeof window !== "undefined" && typeof sessionStorage !== "undefined") {
+      try {
+        sessionStorage.setItem(LANG_SESSION_KEY, lang);
+      } catch {}
+    }
     this.save();
   }
 
   toggleLanguage() {
-    this.data.currentLanguage = this.data.currentLanguage === "BN" ? "EN" : "BN";
-    this.save();
+    const nextLang = this.data.currentLanguage === "BN" ? "EN" : "BN";
+    this.setLanguage(nextLang);
   }
 
   // Portal Management
@@ -1240,11 +1435,15 @@ class CRMStore {
   }
 
   setUsersFromSync(cloudUsers: User[]) {
+    if (Date.now() - this.lastUserMutationAt < 8000) return;
     // Merge cloud users and local users, ensuring accounts are not wiped
     const merged: User[] = [...cloudUsers];
     for (const localUser of this.data.users) {
       const idx = merged.findIndex(
-        (u) => u.id === localUser.id || u.email.toLowerCase() === localUser.email.toLowerCase()
+        (u) =>
+          u.id === localUser.id ||
+          (localUser.role === "ADMIN" && u.role === "ADMIN") ||
+          u.email.toLowerCase() === localUser.email.toLowerCase()
       );
       if (idx === -1) {
         merged.push(localUser);
@@ -1252,7 +1451,7 @@ class CRMStore {
         merged[idx] = {
           ...localUser,
           ...merged[idx],
-          pin: merged[idx].pin || localUser.pin,
+          pin: merged[idx].pin && merged[idx].pin !== "••••" ? merged[idx].pin : localUser.pin,
           internCertificateId: merged[idx].internCertificateId || localUser.internCertificateId,
           position: merged[idx].position || localUser.position,
           contribution: merged[idx].contribution || localUser.contribution,
@@ -1265,12 +1464,16 @@ class CRMStore {
     this.data.users = merged.length > 0 ? merged : INITIAL_USERS;
     if (this.currentUser) {
       const updatedCurrent = this.data.users.find(
-        (u) => u.id === this.currentUser?.id || u.email.toLowerCase() === this.currentUser?.email.toLowerCase()
+        (u) =>
+          u.id === this.currentUser?.id ||
+          (this.currentUser?.role === "ADMIN" && u.role === "ADMIN") ||
+          u.email.toLowerCase() === this.currentUser?.email.toLowerCase()
       );
       if (updatedCurrent) {
         this.currentUser = {
           ...this.currentUser,
           ...updatedCurrent,
+          pin: updatedCurrent.pin || this.currentUser.pin,
         };
       }
     }
@@ -1281,7 +1484,7 @@ class CRMStore {
     const merged = [...cloudLogs];
     for (const localLog of this.data.workLogs) {
       const exists = merged.some(
-        (m) => m.id === localLog.id || m.date === localLog.date && m.internId === localLog.internId
+        (m) => m.id === localLog.id || (m.date === localLog.date && m.internId === localLog.internId)
       );
       if (!exists) {
         merged.push(localLog);
@@ -1298,27 +1501,13 @@ class CRMStore {
 
   setCoursesFromSync(courses: Course[]) {
     if (!courses || courses.length === 0) return;
-    const legacyDemoCodes = ["FSD-02", "UIUX-04", "GD-05", "TAFE-NEW-387"];
+    if (Date.now() - this.lastCourseMutationAt < 8000) return;
     const validCloudCourses = courses.filter(
-      (c) => c && c.code && !legacyDemoCodes.includes(c.code)
+      (c) => c && c.code && !isLegacyDemoCourseCode(c.code)
     );
     if (validCloudCourses.length === 0) return;
 
-    const merged: Course[] = validCloudCourses.map((cc) => {
-      const local =
-        this.data.courses.find((c) => c.code === cc.code || c.id === cc.id) ||
-        INITIAL_COURSES.find((c) => c.code === cc.code || c.id === cc.id);
-      return {
-        ...local,
-        ...cc,
-        description: cc.description || local?.description || "",
-        syllabus: cc.syllabus && cc.syllabus.length > 0 ? cc.syllabus : (local?.syllabus || []),
-        totalHours: cc.totalHours || local?.totalHours || "",
-        discountFee: cc.discountFee !== undefined ? Number(cc.discountFee) : (local?.discountFee ?? Number(cc.fees) * 0.9),
-      };
-    });
-
-    this.data.courses = merged;
+    this.data.courses = normalizeCourseList(validCloudCourses);
     this.save();
   }
 
@@ -1337,6 +1526,7 @@ class CRMStore {
     endingDate?: string;
     issueCertificateNow?: boolean;
   }) {
+    this.lastUserMutationAt = Date.now();
     const certId = intern.internCertificateId?.trim() || this.getNextInternCertificateId();
     const newUser: User = {
       id: generateUUID(),
@@ -1408,25 +1598,45 @@ class CRMStore {
   }
 
   updateUser(updated: Partial<User> & { id: string }) {
-    const index = this.data.users.findIndex((u) => u.id === updated.id);
+    this.lastUserMutationAt = Date.now();
+    let index = this.data.users.findIndex((u) => u.id === updated.id);
+    if (index === -1 && updated.role === "ADMIN") {
+      index = this.data.users.findIndex((u) => u.role === "ADMIN");
+    }
+    if (index === -1 && updated.email) {
+      index = this.data.users.findIndex(
+        (u) => u.email.toLowerCase() === updated.email!.toLowerCase()
+      );
+    }
+
     if (index !== -1) {
-      this.data.users[index] = {
-        ...this.data.users[index],
+      const existing = this.data.users[index];
+      const mergedUser: User = {
+        ...existing,
         ...updated,
+        id: existing.id,
+        pin: updated.pin && updated.pin !== "••••" ? updated.pin : existing.pin,
       };
-      if (this.currentUser && this.currentUser.id === updated.id) {
+      this.data.users[index] = mergedUser;
+      if (
+        this.currentUser &&
+        (this.currentUser.id === updated.id ||
+          this.currentUser.id === existing.id ||
+          (this.currentUser.role === "ADMIN" && mergedUser.role === "ADMIN"))
+      ) {
         this.currentUser = {
           ...this.currentUser,
-          ...updated,
+          ...mergedUser,
         };
       }
       this.save();
-      this.cloudSyncHandler?.("UPDATE_USER", this.data.users[index]);
-      return this.data.users[index];
-    } else if (this.currentUser && (this.currentUser.id === updated.id || this.currentUser.email.toLowerCase() === (updated.email || "").toLowerCase())) {
+      this.cloudSyncHandler?.("UPDATE_USER", mergedUser);
+      return mergedUser;
+    } else if (this.currentUser) {
       const newUser: User = {
         ...this.currentUser,
         ...updated,
+        id: this.currentUser.id || updated.id || "11111111-1111-1111-1111-111111111111",
       };
       this.data.users.push(newUser);
       this.currentUser = newUser;
@@ -1438,6 +1648,7 @@ class CRMStore {
   }
 
   deleteInternUser(userId: string, removeCertificate: boolean = false) {
+    this.lastUserMutationAt = Date.now();
     const userToDelete = this.data.users.find((u) => u.id === userId);
     if (removeCertificate && userToDelete?.internCertificateId) {
       const certId = userToDelete.internCertificateId;
@@ -1453,9 +1664,13 @@ class CRMStore {
 
   // Course Actions
   addCourse(course: Omit<Course, "id" | "enrolledCount">) {
+    this.lastCourseMutationAt = Date.now();
+    const pureHours = normalizeCourseHours(course.duration, course.totalHours, course.code);
     const newCourse: Course = {
       ...course,
       id: generateUUID(),
+      duration: pureHours,
+      totalHours: pureHours,
       enrolledCount: 0,
       isActive: course.isActive !== undefined ? course.isActive : true,
     };
@@ -1466,17 +1681,35 @@ class CRMStore {
   }
 
   updateCourse(id: string, updates: Partial<Course>) {
-    this.data.courses = this.data.courses.map((c) =>
-      c.id === id ? { ...c, ...updates } : c
-    );
+    this.lastCourseMutationAt = Date.now();
+    this.data.courses = this.data.courses.map((c) => {
+      if (c.id === id || (updates.code && c.code === updates.code)) {
+        const nextCode = updates.code || c.code;
+        const pureHours = normalizeCourseHours(
+          updates.duration !== undefined ? updates.duration : c.duration,
+          updates.totalHours !== undefined ? updates.totalHours : c.totalHours,
+          nextCode
+        );
+        return {
+          ...c,
+          ...updates,
+          duration: pureHours,
+          totalHours: pureHours,
+        };
+      }
+      return c;
+    });
     this.save();
-    const updated = this.data.courses.find((c) => c.id === id);
+    const updated = this.data.courses.find(
+      (c) => c.id === id || (updates.code && c.code === updates.code)
+    );
     if (updated) {
       this.cloudSyncHandler?.("UPDATE_COURSE", updated);
     }
   }
 
   deleteCourse(id: string) {
+    this.lastCourseMutationAt = Date.now();
     this.data.courses = this.data.courses.filter((c) => c.id !== id);
     this.save();
     this.cloudSyncHandler?.("DELETE_COURSE", { id });
@@ -2029,6 +2262,7 @@ class CRMStore {
   // Hydrate landing settings from Cloud/Broadcast without triggering a write-back loop
   setLandingSettingsFromSync(settings: Partial<LandingPageSettings> | null) {
     if (!settings) return;
+    if (Date.now() - this.lastLandingMutationAt < 8000) return;
     this.data.landingSettings = mergeLandingSettings({
       ...this.data.landingSettings,
       ...settings,
@@ -2038,6 +2272,7 @@ class CRMStore {
 
   // Landing Page CMS Management (Admin explicit save)
   updateLandingSettings(settings: Partial<LandingPageSettings>) {
+    this.lastLandingMutationAt = Date.now();
     this.data.landingSettings = {
       ...this.data.landingSettings,
       ...settings,
@@ -2065,9 +2300,33 @@ class CRMStore {
   }
 
   resetLandingSettings() {
+    this.lastLandingMutationAt = Date.now();
     this.data.landingSettings = INITIAL_LANDING_SETTINGS;
     this.save();
     this.cloudSyncHandler?.("UPDATE_LANDING_SETTINGS", this.data.landingSettings);
+  }
+
+  // CRM System Settings Management (Admin Panel -> Settings Tab)
+  setCrmSystemSettingsFromSync(settings: Partial<CRMSystemSettings> | null) {
+    if (!settings) return;
+    if (Date.now() - this.lastCrmSettingsMutationAt < 8000) return;
+    this.data.crmSystemSettings = {
+      ...INITIAL_CRM_SYSTEM_SETTINGS,
+      ...this.data.crmSystemSettings,
+      ...settings,
+    };
+    this.save();
+  }
+
+  updateCrmSystemSettings(settings: Partial<CRMSystemSettings>) {
+    this.lastCrmSettingsMutationAt = Date.now();
+    this.data.crmSystemSettings = {
+      ...INITIAL_CRM_SYSTEM_SETTINGS,
+      ...this.data.crmSystemSettings,
+      ...settings,
+    };
+    this.save();
+    this.cloudSyncHandler?.("UPDATE_CRM_SETTINGS", this.data.crmSystemSettings);
   }
 
   addNotice(notice: Omit<NoticeItem, "id">) {
@@ -2140,6 +2399,7 @@ class CRMStore {
       currentPortal: "TAFE",
       currentLanguage: "EN",
       landingSettings: INITIAL_LANDING_SETTINGS,
+      crmSystemSettings: INITIAL_CRM_SYSTEM_SETTINGS,
       notices: INITIAL_NOTICES,
       certificates: INITIAL_CERTIFICATES,
     };
