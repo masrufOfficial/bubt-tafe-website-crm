@@ -44,6 +44,8 @@ import {
   Smartphone,
   Database,
   Copy,
+  Headphones,
+  FileText,
 } from 'lucide-react';
 import { Candidate, TestAttempt, MockTest } from '@/ielts-portal/types';
 import {
@@ -59,10 +61,24 @@ import {
   getVisitCount,
   getInstitutionalUnlockCode,
   setInstitutionalUnlockCode,
+  syncIeltsFromServer,
+  isPlayableAudioUrl,
+  attemptHasAnyPlayableAudio,
 } from '@/ielts-portal/lib/storage';
 import { generateCandidateTRFPdf, generateBatchSummaryPdf, exportBatchSummaryCsv } from '@/ielts-portal/lib/pdf-generator';
 import { SpeakingEvaluationLab } from '@/ielts-portal/components/Admin/SpeakingEvaluationLab';
 import { MockTestBuilder } from '@/ielts-portal/components/Admin/MockTestBuilder';
+
+const computeBandFromCriteria = (fc: number, lr: number, gra: number, pr: number): number => {
+  const avg = (fc + lr + gra + pr) / 4;
+  const decimal = avg - Math.floor(avg);
+  if (decimal < 0.25) return Math.floor(avg);
+  if (decimal < 0.75) return Math.floor(avg) + 0.5;
+  return Math.floor(avg) + 1.0;
+};
+
+const isAttemptEvaluated = (attempt?: TestAttempt | null): boolean =>
+  Boolean(attempt && attempt.status === 'evaluated');
 
 export default function AdminPage() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -73,11 +89,13 @@ export default function AdminPage() {
   const [attempts, setAttempts] = useState<TestAttempt[]>([]);
   const [mockTests, setMockTests] = useState<MockTest[]>([]);
   const [visitCount, setVisitCount] = useState<number>(1428);
+  const [isSyncing, setIsSyncing] = useState(false);
 
   const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'evaluated' | 'pending' | 'high'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'evaluated' | 'pending' | 'unattempted' | 'high'>('all');
   const [adminSection, setAdminSection] = useState<'dashboard' | 'archive' | 'candidates' | 'speaking' | 'builder' | 'settings'>('dashboard');
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
+  const [labSelectedAttemptId, setLabSelectedAttemptId] = useState<string | null>(null);
 
   // Archive filtering & search
   const [archiveSearch, setArchiveSearch] = useState('');
@@ -93,6 +111,9 @@ export default function AdminPage() {
 
   // Evaluation modal state
   const [selectedAttempt, setSelectedAttempt] = useState<TestAttempt | null>(null);
+  const [inspectorTab, setInspectorTab] = useState<'speaking' | 'writing' | 'lr'>('speaking');
+  const [editingListeningBand, setEditingListeningBand] = useState<number>(0);
+  const [editingReadingBand, setEditingReadingBand] = useState<number>(0);
   const [editingWritingBand, setEditingWritingBand] = useState<number>(7.0);
   const [editingWritingFeedback, setEditingWritingFeedback] = useState<string>('');
   const [editingSpeakingBand, setEditingSpeakingBand] = useState<number>(7.0);
@@ -114,12 +135,28 @@ export default function AdminPage() {
       }
     }
     loadData();
+    setIsSyncing(true);
+    syncIeltsFromServer(true)
+      .then(() => loadData())
+      .catch(() => {})
+      .finally(() => setIsSyncing(false));
+
     const handleSync = () => loadData();
     if (typeof window !== 'undefined') {
       window.addEventListener('bubt_ielts_synced', handleSync);
       return () => window.removeEventListener('bubt_ielts_synced', handleSync);
     }
   }, []);
+
+  const handleForceSync = async () => {
+    setIsSyncing(true);
+    try {
+      await syncIeltsFromServer(true);
+      loadData();
+    } finally {
+      setIsSyncing(false);
+    }
+  };
 
   const loadData = () => {
     let loadedCandidates = getCandidates();
@@ -231,7 +268,14 @@ export default function AdminPage() {
 
   const handleOpenEvaluation = (attempt: TestAttempt) => {
     setSelectedAttempt(attempt);
-    setEditingWritingBand(attempt.scores.writing.bandScore || 7.0);
+    const hasAudio = attemptHasAnyPlayableAudio(attempt);
+    const hasWriting =
+      (attempt.scores.writing.task1WordCount || 0) + (attempt.scores.writing.task2WordCount || 0) > 0;
+    setInspectorTab(hasAudio ? 'speaking' : hasWriting ? 'writing' : 'speaking');
+
+    setEditingListeningBand(attempt.scores.listening.bandScore || 0);
+    setEditingReadingBand(attempt.scores.reading.bandScore || 0);
+    setEditingWritingBand(attempt.scores.writing.bandScore || 6.5);
     setEditingWritingFeedback(attempt.scores.writing.feedback || '');
     setEditingSpeakingBand(attempt.scores.speaking.bandScore || 7.0);
     setEditingSpeakingFeedback(attempt.scores.speaking.feedback || '');
@@ -245,6 +289,8 @@ export default function AdminPage() {
     if (!selectedAttempt) return;
 
     updateAttemptEvaluation(selectedAttempt.id, {
+      listeningBand: editingListeningBand,
+      readingBand: editingReadingBand,
       writingBand: editingWritingBand,
       writingFeedback: editingWritingFeedback,
       speakingBand: editingSpeakingBand,
@@ -268,26 +314,33 @@ export default function AdminPage() {
       c.mobile.includes(searchTerm);
 
     const attempt = attempts.find((a) => a.candidateId === c.id);
-    if (statusFilter === 'evaluated') return matchesSearch && attempt && attempt.overallBandScore > 0;
-    if (statusFilter === 'pending') return matchesSearch && (!attempt || attempt.overallBandScore === 0);
-    if (statusFilter === 'high') return matchesSearch && attempt && attempt.overallBandScore >= 7.0;
+    if (statusFilter === 'evaluated') return matchesSearch && isAttemptEvaluated(attempt);
+    if (statusFilter === 'pending') return matchesSearch && Boolean(attempt && !isAttemptEvaluated(attempt));
+    if (statusFilter === 'unattempted') return matchesSearch && !attempt;
+    if (statusFilter === 'high') {
+      return matchesSearch && Boolean(attempt && isAttemptEvaluated(attempt) && attempt.overallBandScore >= 7.0);
+    }
     return matchesSearch;
   });
 
   const totalCount = candidates.length;
   const evaluatedCandidatesCount = candidates.filter((c) => {
     const attempt = attempts.find((a) => a.candidateId === c.id);
-    return attempt && attempt.overallBandScore > 0;
+    return isAttemptEvaluated(attempt);
   }).length;
 
   const pendingCandidatesCount = candidates.filter((c) => {
     const attempt = attempts.find((a) => a.candidateId === c.id);
-    return !attempt || attempt.overallBandScore === 0;
+    return Boolean(attempt && !isAttemptEvaluated(attempt));
+  }).length;
+
+  const unattemptedCandidatesCount = candidates.filter((c) => {
+    return !attempts.some((a) => a.candidateId === c.id);
   }).length;
 
   const highScorersCount = candidates.filter((c) => {
     const attempt = attempts.find((a) => a.candidateId === c.id);
-    return attempt && attempt.overallBandScore >= 7.0;
+    return Boolean(attempt && isAttemptEvaluated(attempt) && attempt.overallBandScore >= 7.0);
   }).length;
 
   const attemptsWithScores = attempts.filter((a) => a.overallBandScore > 0);
@@ -373,12 +426,23 @@ export default function AdminPage() {
             </Link>
           </div>
 
-          {/* Right: Live Roster Pill, Portal Link & Logout */}
+          {/* Right: Live Roster Pill, Sync Button, Portal Link & Logout */}
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <div className="hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
               <span>Live System</span>
             </div>
+
+            <button
+              type="button"
+              onClick={handleForceSync}
+              disabled={isSyncing}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-bold transition-colors disabled:opacity-60"
+              title="Fetch latest candidates, audio & attempts from VPS database"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 text-[#0b2860] ${isSyncing ? 'animate-spin' : ''}`} />
+              <span className="hidden sm:inline">{isSyncing ? 'Syncing...' : 'Sync DB'}</span>
+            </button>
 
             <Link
               href="/ielts-portal"
@@ -959,7 +1023,14 @@ export default function AdminPage() {
                               <tr key={attempt.id} className="hover:bg-slate-50 transition-colors">
                                 <td className="py-3 px-4">
                                   <div className="font-bold text-slate-900">{cand?.name || attempt.candidateId}</div>
-                                  <div className="text-[10px] text-slate-400 font-mono">{attempt.candidateId}</div>
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <span className="text-[10px] text-slate-400 font-mono">{attempt.candidateId}</span>
+                                    {attemptHasAnyPlayableAudio(attempt) && (
+                                      <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800">
+                                        Audio ✓
+                                      </span>
+                                    )}
+                                  </div>
                                 </td>
                                 <td className="py-3 px-4">
                                   <div className="font-semibold text-slate-700 max-w-xs truncate">
@@ -1014,7 +1085,10 @@ export default function AdminPage() {
                                   <div className="flex items-center justify-end gap-1.5">
                                     {isSpeakingPending ? (
                                       <button
-                                        onClick={() => setAdminSection('speaking')}
+                                        onClick={() => {
+                                          setLabSelectedAttemptId(attempt.id);
+                                          setAdminSection('speaking');
+                                        }}
                                         className="px-2.5 py-1 rounded-lg bg-[#df5647] hover:bg-[#c94537] text-white text-[11px] font-bold shadow-2xs"
                                       >
                                         Grade Speaking
@@ -1518,6 +1592,14 @@ export default function AdminPage() {
                       Under Review ({pendingCandidatesCount})
                     </button>
                     <button
+                      onClick={() => setStatusFilter('unattempted')}
+                      className={`shrink-0 px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${
+                        statusFilter === 'unattempted' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-800'
+                      }`}
+                    >
+                      No Submission ({unattemptedCandidatesCount})
+                    </button>
+                    <button
                       onClick={() => setStatusFilter('high')}
                       className={`shrink-0 px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${
                         statusFilter === 'high' ? 'bg-white text-red-700 shadow-2xs' : 'text-slate-500 hover:text-slate-800'
@@ -1591,7 +1673,11 @@ export default function AdminPage() {
                       ) : (
                         filteredCandidates.map((candidate) => {
                           const attempt = attempts.find((a) => a.candidateId === candidate.id);
-                          const hasScore = attempt && attempt.overallBandScore > 0;
+                          const isEvaluated = isAttemptEvaluated(attempt);
+                          const hasVoiceAudio = attemptHasAnyPlayableAudio(attempt);
+                          const totalWords = attempt
+                            ? (attempt.scores.writing.task1WordCount || 0) + (attempt.scores.writing.task2WordCount || 0)
+                            : 0;
 
                           return (
                             <tr key={candidate.id} className="hover:bg-slate-50 transition-colors">
@@ -1606,26 +1692,70 @@ export default function AdminPage() {
                               <td className="py-3.5 px-4">
                                 <div className="font-extrabold text-slate-900 text-xs">{candidate.name}</div>
                                 <div className="text-[11px] text-slate-500 truncate max-w-xs">{candidate.university}</div>
+                                {attempt && (
+                                  <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                                    {hasVoiceAudio ? (
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setLabSelectedAttemptId(attempt.id);
+                                          setAdminSection('speaking');
+                                        }}
+                                        className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition-colors"
+                                        title="Open candidate audio in Speaking Evaluation Lab"
+                                      >
+                                        <Mic className="w-2.5 h-2.5" />
+                                        <span>Voice Audio ✓</span>
+                                      </button>
+                                    ) : attempt.scores.speaking.mode === 'examiner_interview' ? (
+                                      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                        Room 307 Viva
+                                      </span>
+                                    ) : null}
+                                    {totalWords > 0 && (
+                                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                                        {totalWords}w Essay
+                                      </span>
+                                    )}
+                                  </div>
+                                )}
                               </td>
 
                               {/* L, R, W, S Sub-scores */}
                               <td className="py-3.5 px-3 text-center font-mono font-bold text-slate-800">
-                                {hasScore ? attempt.scores.listening.bandScore.toFixed(1) : '-'}
+                                {attempt ? attempt.scores.listening.bandScore.toFixed(1) : '-'}
                               </td>
                               <td className="py-3.5 px-3 text-center font-mono font-bold text-slate-800">
-                                {hasScore ? attempt.scores.reading.bandScore.toFixed(1) : '-'}
+                                {attempt ? attempt.scores.reading.bandScore.toFixed(1) : '-'}
                               </td>
                               <td className="py-3.5 px-3 text-center font-mono font-bold text-slate-800">
-                                {hasScore ? attempt.scores.writing.bandScore.toFixed(1) : '-'}
+                                {attempt ? attempt.scores.writing.bandScore.toFixed(1) : '-'}
                               </td>
                               <td className="py-3.5 px-3 text-center font-mono font-bold text-slate-800">
-                                {hasScore ? attempt.scores.speaking.bandScore.toFixed(1) : '-'}
+                                {attempt ? (
+                                  attempt.scores.speaking.bandScore > 0 ? (
+                                    attempt.scores.speaking.bandScore.toFixed(1)
+                                  ) : (
+                                    <span className="text-[10px] font-sans font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded">
+                                      Pending
+                                    </span>
+                                  )
+                                ) : (
+                                  '-'
+                                )}
                               </td>
 
                               {/* Overall Band */}
                               <td className="py-3.5 px-4 text-center">
-                                {hasScore ? (
-                                  <span className="font-black text-sm text-[#0b2860] font-mono bg-blue-50 px-2 py-0.5 rounded-lg border border-blue-100">
+                                {attempt && attempt.overallBandScore > 0 ? (
+                                  <span
+                                    className={`font-black text-sm font-mono px-2 py-0.5 rounded-lg border ${
+                                      isEvaluated
+                                        ? 'text-[#0b2860] bg-blue-50 border-blue-100'
+                                        : 'text-amber-800 bg-amber-50 border-amber-200'
+                                    }`}
+                                    title={isEvaluated ? 'Official Moderated Band' : 'Provisional Band (Pending Speaking/Evaluation)'}
+                                  >
                                     {attempt.overallBandScore.toFixed(1)}
                                   </span>
                                 ) : (
@@ -1635,15 +1765,19 @@ export default function AdminPage() {
 
                               {/* Office Status */}
                               <td className="py-3.5 px-4 text-center">
-                                {hasScore ? (
+                                {isEvaluated ? (
                                   <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
                                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                                     <span>Ready at Room 307</span>
                                   </span>
-                                ) : (
+                                ) : attempt ? (
                                   <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full">
                                     <Clock className="w-3.5 h-3.5 text-amber-600" />
                                     <span>Under Review</span>
+                                  </span>
+                                ) : (
+                                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-600 bg-slate-100 border border-slate-200 px-2.5 py-0.5 rounded-full">
+                                    <span>Registered · No Test</span>
                                   </span>
                                 )}
                               </td>
@@ -1651,7 +1785,7 @@ export default function AdminPage() {
                               {/* Actions */}
                               <td className="py-3.5 px-4 text-right whitespace-nowrap sticky right-0 bg-white group-hover:bg-slate-50 border-l border-slate-100 z-10 shadow-[-6px_0_10px_rgba(0,0,0,0.03)]">
                                 <div className="flex items-center justify-end gap-1.5">
-                                  {hasScore && (
+                                  {isEvaluated && attempt && (
                                     <button
                                       onClick={() => generateCandidateTRFPdf(candidate, attempt)}
                                       className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#df5647] hover:bg-[#c94537] text-white text-[11px] font-bold shadow-2xs transition-all active:scale-95"
@@ -1662,11 +1796,25 @@ export default function AdminPage() {
                                     </button>
                                   )}
 
+                                  {attempt && hasVoiceAudio && (
+                                    <button
+                                      onClick={() => {
+                                        setLabSelectedAttemptId(attempt.id);
+                                        setAdminSection('speaking');
+                                      }}
+                                      className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shadow-2xs transition-all active:scale-95"
+                                      title="Listen & Grade Voice Audio in Speaking Lab"
+                                    >
+                                      <Mic className="w-3 h-3" />
+                                      <span>Audio</span>
+                                    </button>
+                                  )}
+
                                   {attempt && (
                                     <button
                                       onClick={() => handleOpenEvaluation(attempt)}
                                       className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#0b2860] hover:bg-blue-900 text-white text-[11px] font-bold shadow-2xs transition-all active:scale-95"
-                                      title="Grade &amp; Faculty Evaluation"
+                                      title="Inspect Essays, Answers, Audio &amp; Grade"
                                     >
                                       <Edit3 className="w-3 h-3 text-amber-300" />
                                       <span>Grade</span>
@@ -1694,7 +1842,8 @@ export default function AdminPage() {
                 <div className="lg:hidden divide-y divide-slate-100 p-3 space-y-3">
                   {filteredCandidates.map((candidate) => {
                     const attempt = attempts.find((a) => a.candidateId === candidate.id);
-                    const hasScore = attempt && attempt.overallBandScore > 0;
+                    const isEvaluated = isAttemptEvaluated(attempt);
+                    const hasVoiceAudio = attemptHasAnyPlayableAudio(attempt);
 
                     return (
                       <div key={candidate.id} className="p-3 bg-slate-50 rounded-2xl border border-slate-200 space-y-2.5">
@@ -1702,6 +1851,20 @@ export default function AdminPage() {
                           <div>
                             <div className="font-extrabold text-slate-900 text-sm">{candidate.name}</div>
                             <div className="text-[11px] text-slate-500">{candidate.university}</div>
+                            {attempt && (
+                              <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                                {hasVoiceAudio && (
+                                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                    Voice Audio ✓
+                                  </span>
+                                )}
+                                {attempt.scores.speaking.mode === 'examiner_interview' && !hasVoiceAudio && (
+                                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                    Room 307 Viva
+                                  </span>
+                                )}
+                              </div>
+                            )}
                           </div>
                           <span className="font-mono text-xs font-bold text-slate-700 bg-white px-2 py-0.5 rounded-lg border border-slate-200">
                             {candidate.id}
@@ -1713,31 +1876,35 @@ export default function AdminPage() {
                           <div>
                             <span className="text-[9px] font-bold text-slate-400 block uppercase">L</span>
                             <strong className="text-xs font-mono font-bold text-slate-800">
-                              {hasScore ? attempt.scores.listening.bandScore.toFixed(1) : '-'}
+                              {attempt ? attempt.scores.listening.bandScore.toFixed(1) : '-'}
                             </strong>
                           </div>
                           <div>
                             <span className="text-[9px] font-bold text-slate-400 block uppercase">R</span>
                             <strong className="text-xs font-mono font-bold text-slate-800">
-                              {hasScore ? attempt.scores.reading.bandScore.toFixed(1) : '-'}
+                              {attempt ? attempt.scores.reading.bandScore.toFixed(1) : '-'}
                             </strong>
                           </div>
                           <div>
                             <span className="text-[9px] font-bold text-slate-400 block uppercase">W</span>
                             <strong className="text-xs font-mono font-bold text-slate-800">
-                              {hasScore ? attempt.scores.writing.bandScore.toFixed(1) : '-'}
+                              {attempt ? attempt.scores.writing.bandScore.toFixed(1) : '-'}
                             </strong>
                           </div>
                           <div>
                             <span className="text-[9px] font-bold text-slate-400 block uppercase">S</span>
                             <strong className="text-xs font-mono font-bold text-slate-800">
-                              {hasScore ? attempt.scores.speaking.bandScore.toFixed(1) : '-'}
+                              {attempt
+                                ? attempt.scores.speaking.bandScore > 0
+                                  ? attempt.scores.speaking.bandScore.toFixed(1)
+                                  : 'Pend.'
+                                : '-'}
                             </strong>
                           </div>
                           <div className="bg-slate-50 rounded-lg border border-slate-200 shadow-2xs">
                             <span className="text-[9px] font-black text-[#df5647] block uppercase">Band</span>
                             <strong className="text-xs font-black text-[#0b2860] font-mono">
-                              {hasScore ? attempt.overallBandScore.toFixed(1) : '—'}
+                              {attempt && attempt.overallBandScore > 0 ? attempt.overallBandScore.toFixed(1) : '—'}
                             </strong>
                           </div>
                         </div>
@@ -1745,25 +1912,42 @@ export default function AdminPage() {
                         {/* Status & Actions */}
                         <div className="flex items-center justify-between pt-1 border-t border-slate-100 gap-2">
                           <div>
-                            {hasScore ? (
+                            {isEvaluated ? (
                               <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
                                 <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Ready Room 307
                               </span>
-                            ) : (
+                            ) : attempt ? (
                               <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">
                                 <Clock className="w-3 h-3 text-amber-600" /> Under Review
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-600 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-full">
+                                No Test Yet
                               </span>
                             )}
                           </div>
 
                           <div className="flex items-center gap-1.5 shrink-0">
-                            {hasScore && (
+                            {isEvaluated && attempt && (
                               <button
                                 onClick={() => generateCandidateTRFPdf(candidate, attempt)}
                                 className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#df5647] text-white text-[11px] font-bold"
                               >
                                 <Download className="w-3 h-3" />
                                 <span>TRF</span>
+                              </button>
+                            )}
+
+                            {attempt && hasVoiceAudio && (
+                              <button
+                                onClick={() => {
+                                  setLabSelectedAttemptId(attempt.id);
+                                  setAdminSection('speaking');
+                                }}
+                                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold"
+                              >
+                                <Mic className="w-3 h-3" />
+                                <span>Audio</span>
                               </button>
                             )}
 
@@ -1801,6 +1985,7 @@ export default function AdminPage() {
               candidates={candidates}
               attempts={attempts}
               onDataUpdated={loadData}
+              initialAttemptId={labSelectedAttemptId}
             />
           )}
 
@@ -2030,166 +2215,476 @@ export default function AdminPage() {
       </div>
 
       {/* ── 3. Evaluation & Grading Modal ────────────────────────────────────── */}
-      {selectedAttempt && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="relative w-full max-w-2xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden max-h-[90vh] flex flex-col">
-            <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-[#0b2860] text-white flex items-center justify-center font-bold">
-                  <Edit3 className="w-4 h-4" />
+      {selectedAttempt && (() => {
+        const modalCandidate = candidates.find((c) => c.id === selectedAttempt.candidateId);
+        const modalMockTest = mockTests.find((t) => t.id === selectedAttempt.testId);
+        const bandOptions = [0, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0];
+        const partEntries = [
+          { key: 'part1', label: 'Part 1: Interview', url: selectedAttempt.scores.speaking.recordings?.part1AudioUrl },
+          { key: 'part2', label: 'Part 2: Cue Card', url: selectedAttempt.scores.speaking.recordings?.part2AudioUrl },
+          { key: 'part3', label: 'Part 3: Discussion', url: selectedAttempt.scores.speaking.recordings?.part3AudioUrl },
+        ];
+        const listeningQuestions = modalMockTest?.listeningQuestions || [];
+        const readingQuestions = modalMockTest?.readingPassages
+          ? modalMockTest.readingPassages.flatMap((p) => p.questions)
+          : [];
+        const listeningTotal = listeningQuestions.length || 40;
+        const readingTotal = readingQuestions.length || 40;
+        const listeningAnswerKeys = Object.keys(selectedAttempt.scores.listening.answers || {}).sort(
+          (a, b) => Number(a) - Number(b)
+        );
+        const readingAnswerKeys = Object.keys(selectedAttempt.scores.reading.answers || {}).sort(
+          (a, b) => Number(a) - Number(b)
+        );
+
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
+            <div className="relative w-full max-w-4xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden max-h-[92vh] flex flex-col">
+              {/* Modal Header */}
+              <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50 gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-[#0b2860] text-white flex items-center justify-center font-bold shrink-0">
+                    <Edit3 className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h3 className="font-bold text-slate-900 text-sm sm:text-base truncate">
+                        {modalCandidate?.name || selectedAttempt.candidateId}
+                      </h3>
+                      <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-blue-50 text-[#0b2860] border border-blue-200">
+                        {selectedAttempt.candidateId}
+                      </span>
+                      <span
+                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                          selectedAttempt.status === 'evaluated'
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            : 'bg-amber-50 text-amber-800 border-amber-200'
+                        }`}
+                      >
+                        {selectedAttempt.status === 'evaluated' ? 'Evaluated' : 'Under Review'}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-500 font-mono truncate">
+                      {selectedAttempt.testTitle || selectedAttempt.testId} &bull; Attempt: {selectedAttempt.id}
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="font-bold text-slate-900 text-sm">Faculty Evaluation &amp; Scoring Panel</h3>
-                  <p className="text-[11px] text-slate-500 font-mono">Attempt ID: {selectedAttempt.id}</p>
-                </div>
+
+                <button
+                  onClick={() => setSelectedAttempt(null)}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200 transition-colors shrink-0"
+                >
+                  <X className="w-5 h-5" />
+                </button>
               </div>
 
-              <button
-                onClick={() => setSelectedAttempt(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200 transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="p-5 sm:p-6 overflow-y-auto space-y-5 text-xs text-slate-800">
-              {/* Listening & Reading Auto-scores */}
-              <div className="grid grid-cols-2 gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-200">
-                <div>
-                  <span className="text-slate-500 font-bold block mb-1">Listening Module (Auto-Graded)</span>
-                  <div className="text-lg font-black text-[#0b2860] font-mono">
-                    Band {selectedAttempt.scores.listening.bandScore.toFixed(1)}{' '}
-                    <span className="text-xs font-normal text-slate-500">
-                      ({selectedAttempt.scores.listening.rawScore}/40 raw)
+              {/* Inspector Navigation Tabs */}
+              <div className="px-5 pt-3 pb-2 border-b border-slate-100 bg-white flex items-center gap-2 overflow-x-auto no-scrollbar">
+                <button
+                  type="button"
+                  onClick={() => setInspectorTab('speaking')}
+                  className={`shrink-0 flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
+                    inspectorTab === 'speaking'
+                      ? 'bg-[#0b2860] text-white shadow-xs'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  }`}
+                >
+                  <Mic className="w-3.5 h-3.5" />
+                  <span>Speaking &amp; Audio</span>
+                  {attemptHasAnyPlayableAudio(selectedAttempt) && (
+                    <span className="px-1.5 py-0.2 rounded bg-emerald-400/20 text-emerald-300 text-[9px] font-extrabold">
+                      Audio ✓
                     </span>
-                  </div>
-                </div>
-                <div>
-                  <span className="text-slate-500 font-bold block mb-1">Reading Module (Auto-Graded)</span>
-                  <div className="text-lg font-black text-[#0b2860] font-mono">
-                    Band {selectedAttempt.scores.reading.bandScore.toFixed(1)}{' '}
-                    <span className="text-xs font-normal text-slate-500">
-                      ({selectedAttempt.scores.reading.rawScore}/40 raw)
-                    </span>
-                  </div>
-                </div>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setInspectorTab('writing')}
+                  className={`shrink-0 flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
+                    inspectorTab === 'writing'
+                      ? 'bg-[#0b2860] text-white shadow-xs'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  }`}
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                  <span>
+                    Writing Essays ({(selectedAttempt.scores.writing.task1WordCount || 0) + (selectedAttempt.scores.writing.task2WordCount || 0)}w)
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setInspectorTab('lr')}
+                  className={`shrink-0 flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
+                    inspectorTab === 'lr'
+                      ? 'bg-[#0b2860] text-white shadow-xs'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  }`}
+                >
+                  <Headphones className="w-3.5 h-3.5" />
+                  <span>
+                    L &amp; R Answers ({selectedAttempt.scores.listening.rawScore}/{listeningTotal} &bull;{' '}
+                    {selectedAttempt.scores.reading.rawScore}/{readingTotal})
+                  </span>
+                </button>
               </div>
 
-              {/* Writing Evaluation */}
-              <div className="space-y-3 p-4 rounded-2xl border border-slate-200">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <PenTool className="w-4 h-4 text-[#df5647]" />
-                    <h4 className="font-bold text-slate-900 text-sm">Writing Module Assessment</h4>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-semibold text-slate-600">Assign Band:</span>
-                    <select
-                      value={editingWritingBand}
-                      onChange={(e) => setEditingWritingBand(parseFloat(e.target.value))}
-                      className="px-2.5 py-1 font-bold rounded-lg border border-slate-300 bg-white"
-                    >
-                      {[5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0].map((b) => (
-                        <option key={b} value={b}>
-                          Band {b.toFixed(1)}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
+              {/* Tab Content Body */}
+              <div className="p-5 sm:p-6 overflow-y-auto space-y-5 text-xs text-slate-800 flex-1">
+                {inspectorTab === 'speaking' && (
+                  <div className="space-y-5">
+                    {/* Audio Playback Cards */}
+                    <div className="p-4 rounded-2xl bg-[#fbf9f5] border border-slate-200 space-y-3">
+                      <div className="flex items-center justify-between flex-wrap gap-2">
+                        <div className="flex items-center gap-2">
+                          <Volume2 className="w-4 h-4 text-[#df5647]" />
+                          <h4 className="font-bold text-slate-900 text-sm">Candidate Voice Recordings</h4>
+                        </div>
+                        <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white border border-slate-200 text-slate-700">
+                          Mode:{' '}
+                          {selectedAttempt.scores.speaking.mode === 'examiner_interview'
+                            ? 'In-Person Room 307 Viva'
+                            : 'Microphone Audio Capture'}
+                        </span>
+                      </div>
 
-                <div className="bg-slate-50 p-3 rounded-xl space-y-1 text-slate-600">
-                  <div className="flex justify-between font-semibold">
-                    <span>Task 1 Word Count: {selectedAttempt.scores.writing.task1WordCount} words</span>
-                    <span>Task 2 Word Count: {selectedAttempt.scores.writing.task2WordCount} words</span>
-                  </div>
-                </div>
+                      <div className="grid grid-cols-1 gap-3">
+                        {partEntries.map((part) => {
+                          const playable = isPlayableAudioUrl(part.url);
+                          return (
+                            <div
+                              key={part.key}
+                              className="p-3 rounded-xl bg-white border border-slate-200 space-y-2"
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="font-bold text-slate-800">{part.label}</span>
+                                <div className="flex items-center gap-2">
+                                  <span
+                                    className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                                      playable
+                                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                        : 'bg-slate-100 text-slate-500'
+                                    }`}
+                                  >
+                                    {playable ? 'Audio Available ✓' : 'Not Recorded'}
+                                  </span>
+                                  {playable && part.url && (
+                                    <a
+                                      href={part.url}
+                                      download={`${selectedAttempt.candidateId}-${part.key}.webm`}
+                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-[10px] font-bold text-slate-700"
+                                    >
+                                      <Download className="w-3 h-3" />
+                                      <span>Download</span>
+                                    </a>
+                                  )}
+                                </div>
+                              </div>
+                              {playable && part.url ? (
+                                <audio controls preload="metadata" src={part.url} className="w-full h-10" />
+                              ) : (
+                                <p className="text-[11px] text-slate-500 italic">
+                                  {selectedAttempt.scores.speaking.mode === 'examiner_interview'
+                                    ? 'Candidate opted for live face-to-face Room 307 examiner interview.'
+                                    : part.url?.startsWith('simulated-')
+                                    ? `Legacy placeholder ("${part.url}") — no audio was captured for this part.`
+                                    : 'No voice recording was captured for this part.'}
+                                </p>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
 
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Examiner Writing Feedback:</label>
-                  <textarea
-                    rows={2}
-                    value={editingWritingFeedback}
-                    onChange={(e) => setEditingWritingFeedback(e.target.value)}
-                    placeholder="Enter rubric remarks on Task Achievement, Coherence, Lexical Resource..."
-                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0b2860]"
-                  />
-                </div>
+                    {/* Speaking Rubric & Band Moderation */}
+                    <div className="space-y-4 p-4 rounded-2xl border border-slate-200">
+                      <div className="flex items-center justify-between flex-wrap gap-2">
+                        <div className="flex items-center gap-2">
+                          <Mic className="w-4 h-4 text-[#df5647]" />
+                          <h4 className="font-bold text-slate-900 text-sm">Speaking Criteria &amp; Band</h4>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-slate-600">Final Speaking Band:</span>
+                          <select
+                            value={editingSpeakingBand}
+                            onChange={(e) => setEditingSpeakingBand(parseFloat(e.target.value))}
+                            className="px-2.5 py-1 font-bold rounded-lg border border-slate-300 bg-white text-[#df5647]"
+                          >
+                            {bandOptions.map((b) => (
+                              <option key={b} value={b}>
+                                {b === 0 ? '0.0 (Pending)' : `Band ${b.toFixed(1)}`}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {[
+                          { label: 'Fluency & Coherence (FC)', value: fcScore, setter: setFcScore, fc: true },
+                          { label: 'Lexical Resource (LR)', value: lrScore, setter: setLrScore, lr: true },
+                          { label: 'Grammatical Range (GRA)', value: graScore, setter: setGraScore, gra: true },
+                          { label: 'Pronunciation (PR)', value: prScore, setter: setPrScore, pr: true },
+                        ].map((crit) => (
+                          <div key={crit.label} className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                            <div className="flex items-center justify-between">
+                              <span className="text-[11px] font-bold text-slate-700">{crit.label}</span>
+                              <strong className="text-xs font-mono text-[#0b2860]">{crit.value.toFixed(1)}</strong>
+                            </div>
+                            <div className="flex items-center gap-1 flex-wrap">
+                              {[5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0].map((v) => (
+                                <button
+                                  key={v}
+                                  type="button"
+                                  onClick={() => {
+                                    crit.setter(v);
+                                    const nextFc = crit.fc ? v : fcScore;
+                                    const nextLr = crit.lr ? v : lrScore;
+                                    const nextGra = crit.gra ? v : graScore;
+                                    const nextPr = crit.pr ? v : prScore;
+                                    setEditingSpeakingBand(computeBandFromCriteria(nextFc, nextLr, nextGra, nextPr));
+                                  }}
+                                  className={`flex-1 py-1 text-[10px] font-bold rounded border transition-all ${
+                                    crit.value === v
+                                      ? 'bg-[#0b2860] text-white border-[#0b2860]'
+                                      : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
+                                  }`}
+                                >
+                                  {v}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+
+                      <div>
+                        <label className="block font-semibold text-slate-700 mb-1">Examiner Speaking Remarks:</label>
+                        <textarea
+                          rows={2}
+                          value={editingSpeakingFeedback}
+                          onChange={(e) => setEditingSpeakingFeedback(e.target.value)}
+                          placeholder="Enter comments on acoustic delivery, fluency, lexical range..."
+                          className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0b2860]"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {inspectorTab === 'writing' && (
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between flex-wrap gap-2 p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                      <div className="flex items-center gap-2">
+                        <PenTool className="w-4 h-4 text-[#df5647]" />
+                        <h4 className="font-bold text-slate-900 text-sm">Writing Module Evaluation</h4>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-slate-600">Assign Writing Band:</span>
+                        <select
+                          value={editingWritingBand}
+                          onChange={(e) => setEditingWritingBand(parseFloat(e.target.value))}
+                          className="px-2.5 py-1 font-bold rounded-lg border border-slate-300 bg-white text-[#0b2860]"
+                        >
+                          {bandOptions.map((b) => (
+                            <option key={b} value={b}>
+                              Band {b.toFixed(1)}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="p-4 rounded-2xl border border-slate-200 bg-white space-y-2">
+                        <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                          <span className="font-bold text-slate-900">Task 1 Response</span>
+                          <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-blue-50 text-[#0b2860]">
+                            {selectedAttempt.scores.writing.task1WordCount} words
+                          </span>
+                        </div>
+                        <div className="text-xs text-slate-700 whitespace-pre-wrap leading-relaxed max-h-64 overflow-y-auto bg-slate-50 p-3 rounded-xl border border-slate-100">
+                          {selectedAttempt.scores.writing.task1Response || 'No Task 1 essay text recorded for this attempt.'}
+                        </div>
+                      </div>
+
+                      <div className="p-4 rounded-2xl border border-slate-200 bg-white space-y-2">
+                        <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                          <span className="font-bold text-slate-900">Task 2 Essay</span>
+                          <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-blue-50 text-[#0b2860]">
+                            {selectedAttempt.scores.writing.task2WordCount} words
+                          </span>
+                        </div>
+                        <div className="text-xs text-slate-700 whitespace-pre-wrap leading-relaxed max-h-64 overflow-y-auto bg-slate-50 p-3 rounded-xl border border-slate-100">
+                          {selectedAttempt.scores.writing.task2Response || 'No Task 2 essay text recorded for this attempt.'}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block font-semibold text-slate-700 mb-1">Examiner Writing Feedback:</label>
+                      <textarea
+                        rows={3}
+                        value={editingWritingFeedback}
+                        onChange={(e) => setEditingWritingFeedback(e.target.value)}
+                        placeholder="Enter rubric remarks on Task Achievement, Coherence, Lexical Resource..."
+                        className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0b2860]"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {inspectorTab === 'lr' && (
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <span className="text-slate-500 font-bold block">Listening Module</span>
+                          <div className="text-base font-black text-[#0b2860] font-mono">
+                            {selectedAttempt.scores.listening.rawScore}/{listeningTotal} raw
+                          </div>
+                        </div>
+                        <select
+                          value={editingListeningBand}
+                          onChange={(e) => setEditingListeningBand(parseFloat(e.target.value))}
+                          className="px-2.5 py-1 font-bold rounded-lg border border-slate-300 bg-white text-[#0b2860]"
+                        >
+                          {bandOptions.map((b) => (
+                            <option key={b} value={b}>
+                              Band {b.toFixed(1)}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <span className="text-slate-500 font-bold block">Reading Module</span>
+                          <div className="text-base font-black text-[#0b2860] font-mono">
+                            {selectedAttempt.scores.reading.rawScore}/{readingTotal} raw
+                          </div>
+                        </div>
+                        <select
+                          value={editingReadingBand}
+                          onChange={(e) => setEditingReadingBand(parseFloat(e.target.value))}
+                          className="px-2.5 py-1 font-bold rounded-lg border border-slate-300 bg-white text-[#0b2860]"
+                        >
+                          {bandOptions.map((b) => (
+                            <option key={b} value={b}>
+                              Band {b.toFixed(1)}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {/* Listening submitted answers */}
+                      <div className="p-4 rounded-2xl border border-slate-200 space-y-2">
+                        <h5 className="font-bold text-slate-900">
+                          Listening Submitted Answers ({listeningAnswerKeys.length} answered)
+                        </h5>
+                        {listeningAnswerKeys.length === 0 ? (
+                          <p className="text-slate-500 italic">No per-question Listening responses stored for this attempt.</p>
+                        ) : (
+                          <div className="max-h-64 overflow-y-auto divide-y divide-slate-100">
+                            {listeningAnswerKeys.map((qId) => {
+                              const ans = selectedAttempt.scores.listening.answers[qId];
+                              const qObj = listeningQuestions.find(
+                                (q) => String(q.id) === String(qId) || String(q.questionNumber) === String(qId)
+                              );
+                              const expected = qObj?.correctAnswer || null;
+                              const isCorrect =
+                                expected !== null &&
+                                expected.trim().toLowerCase() === String(ans || '').trim().toLowerCase();
+                              return (
+                                <div key={qId} className="py-1.5 flex items-center justify-between gap-2 text-[11px]">
+                                  <span className="font-mono font-bold text-slate-500">Q{qId}</span>
+                                  <span className="font-semibold text-slate-900 truncate flex-1">{ans || '—'}</span>
+                                  {expected && (
+                                    <span
+                                      className={`font-mono px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                                        isCorrect ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'
+                                      }`}
+                                    >
+                                      {isCorrect ? '✓' : `✗ (${expected})`}
+                                    </span>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Reading submitted answers */}
+                      <div className="p-4 rounded-2xl border border-slate-200 space-y-2">
+                        <h5 className="font-bold text-slate-900">
+                          Reading Submitted Answers ({readingAnswerKeys.length} answered)
+                        </h5>
+                        {readingAnswerKeys.length === 0 ? (
+                          <p className="text-slate-500 italic">No per-question Reading responses stored for this attempt.</p>
+                        ) : (
+                          <div className="max-h-64 overflow-y-auto divide-y divide-slate-100">
+                            {readingAnswerKeys.map((qId) => {
+                              const ans = selectedAttempt.scores.reading.answers[qId];
+                              const qObj = readingQuestions.find(
+                                (q) => String(q.id) === String(qId) || String(q.questionNumber) === String(qId)
+                              );
+                              const expected = qObj?.correctAnswer || null;
+                              const isCorrect =
+                                expected !== null &&
+                                expected.trim().toLowerCase() === String(ans || '').trim().toLowerCase();
+                              return (
+                                <div key={qId} className="py-1.5 flex items-center justify-between gap-2 text-[11px]">
+                                  <span className="font-mono font-bold text-slate-500">Q{qId}</span>
+                                  <span className="font-semibold text-slate-900 truncate flex-1">{ans || '—'}</span>
+                                  {expected && (
+                                    <span
+                                      className={`font-mono px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                                        isCorrect ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'
+                                      }`}
+                                    >
+                                      {isCorrect ? '✓' : `✗ (${expected})`}
+                                    </span>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
 
-              {/* Speaking Evaluation */}
-              <div className="space-y-3 p-4 rounded-2xl border border-slate-200">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Mic className="w-4 h-4 text-[#df5647]" />
-                    <h4 className="font-bold text-slate-900 text-sm">Speaking Module Assessment</h4>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-semibold text-slate-600">Assign Band:</span>
-                    <select
-                      value={editingSpeakingBand}
-                      onChange={(e) => setEditingSpeakingBand(parseFloat(e.target.value))}
-                      className="px-2.5 py-1 font-bold rounded-lg border border-slate-300 bg-white text-[#df5647]"
-                    >
-                      {[5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0].map((b) => (
-                        <option key={b} value={b}>
-                          Band {b.toFixed(1)}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+              <div className="p-4 sm:p-5 border-t border-slate-100 flex items-center justify-between gap-3 bg-slate-50 flex-wrap">
+                <div className="text-[11px] font-mono font-bold text-slate-600">
+                  L:{editingListeningBand.toFixed(1)} &bull; R:{editingReadingBand.toFixed(1)} &bull; W:
+                  {editingWritingBand.toFixed(1)} &bull; S:{editingSpeakingBand.toFixed(1)}
                 </div>
-
-                {/* Sub criteria */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  <div className="p-2 rounded-lg bg-slate-50 border border-slate-200 text-center">
-                    <span className="text-[10px] text-slate-500 font-semibold block">Fluency &amp; Coherence</span>
-                    <strong className="text-slate-900 font-mono">{fcScore.toFixed(1)}</strong>
-                  </div>
-                  <div className="p-2 rounded-lg bg-slate-50 border border-slate-200 text-center">
-                    <span className="text-[10px] text-slate-500 font-semibold block">Lexical Resource</span>
-                    <strong className="text-slate-900 font-mono">{lrScore.toFixed(1)}</strong>
-                  </div>
-                  <div className="p-2 rounded-lg bg-slate-50 border border-slate-200 text-center">
-                    <span className="text-[10px] text-slate-500 font-semibold block">Grammatical Range</span>
-                    <strong className="text-slate-900 font-mono">{graScore.toFixed(1)}</strong>
-                  </div>
-                  <div className="p-2 rounded-lg bg-slate-50 border border-slate-200 text-center">
-                    <span className="text-[10px] text-slate-500 font-semibold block">Pronunciation</span>
-                    <strong className="text-slate-900 font-mono">{prScore.toFixed(1)}</strong>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Examiner Speaking Remarks:</label>
-                  <textarea
-                    rows={2}
-                    value={editingSpeakingFeedback}
-                    onChange={(e) => setEditingSpeakingFeedback(e.target.value)}
-                    placeholder="Enter comments on acoustic delivery, intonation, lexical range..."
-                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0b2860]"
-                  />
+                <div className="flex items-center gap-3">
+                  <button
+                    onClick={() => setSelectedAttempt(null)}
+                    className="px-4 py-2 border border-slate-300 text-slate-700 font-bold rounded-xl hover:bg-slate-100 transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleSaveEvaluation}
+                    className="px-5 py-2 bg-[#df5647] hover:bg-[#c94537] text-white font-bold rounded-xl shadow-md transition-all active:scale-95"
+                  >
+                    Save &amp; Update Official TRF
+                  </button>
                 </div>
               </div>
-            </div>
-
-            <div className="p-4 sm:p-5 border-t border-slate-100 flex items-center justify-end gap-3 bg-slate-50">
-              <button
-                onClick={() => setSelectedAttempt(null)}
-                className="px-4 py-2 border border-slate-300 text-slate-700 font-bold rounded-xl hover:bg-slate-100 transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleSaveEvaluation}
-                className="px-5 py-2 bg-[#df5647] hover:bg-[#c94537] text-white font-bold rounded-xl shadow-md transition-all active:scale-95"
-              >
-                Save &amp; Update Official TRF
-              </button>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* Footer */}
       <footer className="py-4 border-t border-slate-200 bg-white text-center text-xs text-slate-500">

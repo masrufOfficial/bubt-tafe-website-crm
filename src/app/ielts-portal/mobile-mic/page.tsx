@@ -115,7 +115,12 @@ function MobileMicContent() {
         }
       }
 
-      const recorder = new MediaRecorder(stream, { mimeType });
+      let recorder: MediaRecorder;
+      try {
+        recorder = new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 48000 });
+      } catch {
+        recorder = new MediaRecorder(stream, { mimeType });
+      }
       mediaRecorderRef.current = recorder;
 
       recorder.ondataavailable = (e) => {

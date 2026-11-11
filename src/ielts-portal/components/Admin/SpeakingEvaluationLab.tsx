@@ -22,31 +22,56 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { Candidate, TestAttempt } from '@/ielts-portal/types';
-import { updateAttemptEvaluation, loadSampleDemoData } from '@/ielts-portal/lib/storage';
+import {
+  updateAttemptEvaluation,
+  loadSampleDemoData,
+  isPlayableAudioUrl,
+  attemptHasAnyPlayableAudio,
+} from '@/ielts-portal/lib/storage';
 import { generateCandidateTRFPdf } from '@/ielts-portal/lib/pdf-generator';
+
+const formatAudioTime = (seconds: number): string => {
+  if (!Number.isFinite(seconds) || seconds < 0) return '--:--';
+  const mins = Math.floor(seconds / 60);
+  const secs = Math.floor(seconds % 60);
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+};
+
+const pickBestPartForAttempt = (attempt?: TestAttempt | null): 'part1' | 'part2' | 'part3' => {
+  const rec = attempt?.scores?.speaking?.recordings;
+  if (isPlayableAudioUrl(rec?.part1AudioUrl)) return 'part1';
+  if (isPlayableAudioUrl(rec?.part2AudioUrl)) return 'part2';
+  if (isPlayableAudioUrl(rec?.part3AudioUrl)) return 'part3';
+  return 'part1';
+};
 
 interface SpeakingEvaluationLabProps {
   candidates: Candidate[];
   attempts: TestAttempt[];
   onDataUpdated: () => void;
+  initialAttemptId?: string | null;
 }
 
 export const SpeakingEvaluationLab: React.FC<SpeakingEvaluationLabProps> = ({
   candidates,
   attempts,
   onDataUpdated,
+  initialAttemptId,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterMode, setFilterMode] = useState<'all' | 'pending' | 'evaluated'>('all');
   const [selectedAttemptId, setSelectedAttemptId] = useState<string>(
-    attempts.length > 0 ? attempts[0].id : ''
+    initialAttemptId || (attempts.length > 0 ? attempts[0].id : '')
   );
 
   // Audio Player State
   const [isPlaying, setIsPlaying] = useState(false);
   const [activePart, setActivePart] = useState<'part1' | 'part2' | 'part3'>('part1');
   const [playbackSpeed, setPlaybackSpeed] = useState<number>(1);
-  const [audioProgress, setAudioProgress] = useState<number>(24); // simulated progress %
+  const [audioProgress, setAudioProgress] = useState<number>(0);
+  const [audioCurrentTime, setAudioCurrentTime] = useState<number>(0);
+  const [audioDuration, setAudioDuration] = useState<number>(0);
+  const [showWrittenSummary, setShowWrittenSummary] = useState<boolean>(false);
 
   // Examiner Criteria Scores
   const selectedAttempt = attempts.find((a) => a.id === selectedAttemptId) || attempts[0];
@@ -73,9 +98,7 @@ export const SpeakingEvaluationLab: React.FC<SpeakingEvaluationLabProps> = ({
 
   const [saveSuccess, setSaveSuccess] = useState(false);
 
-  // When candidate selection changes
-  const handleSelectAttempt = (attempt: TestAttempt) => {
-    setSelectedAttemptId(attempt.id);
+  const syncCriteriaFromAttempt = (attempt: TestAttempt) => {
     setFcScore(attempt.scores.speaking.fcScore || 7.0);
     setLrScore(attempt.scores.speaking.lrScore || 7.0);
     setGraScore(attempt.scores.speaking.graScore || 7.0);
@@ -84,108 +107,95 @@ export const SpeakingEvaluationLab: React.FC<SpeakingEvaluationLabProps> = ({
       attempt.scores.speaking.feedback ||
         'Candidate speech captured during examination session. Ready for Cambridge rubric scoring.'
     );
+    setActivePart(pickBestPartForAttempt(attempt));
     setIsPlaying(false);
+  };
+
+  // Sync when initialAttemptId changes (e.g. opened from Candidate Dossiers)
+  useEffect(() => {
+    if (!initialAttemptId) return;
+    const target = attempts.find((a) => a.id === initialAttemptId);
+    if (target) {
+      setSelectedAttemptId(target.id);
+      syncCriteriaFromAttempt(target);
+    }
+  }, [initialAttemptId, attempts]);
+
+  // Sync automatically if attempts hydrate asynchronously from IndexedDB / PostgreSQL
+  useEffect(() => {
+    if (attempts.length === 0) return;
+    const exists = attempts.some((a) => a.id === selectedAttemptId);
+    if (!selectedAttemptId || !exists) {
+      const first = attempts[0];
+      setSelectedAttemptId(first.id);
+      syncCriteriaFromAttempt(first);
+    }
+  }, [attempts, selectedAttemptId]);
+
+  // When candidate selection changes manually
+  const handleSelectAttempt = (attempt: TestAttempt) => {
+    setSelectedAttemptId(attempt.id);
+    syncCriteriaFromAttempt(attempt);
   };
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
-  const getActiveAudioUrl = () => {
+  const getPartAudioUrl = (part: 'part1' | 'part2' | 'part3'): string | null => {
     const recordings = selectedAttempt?.scores?.speaking?.recordings;
     if (!recordings) return null;
-    if (activePart === 'part1') return recordings.part1AudioUrl;
-    if (activePart === 'part2') return recordings.part2AudioUrl;
-    if (activePart === 'part3') return recordings.part3AudioUrl;
+    if (part === 'part1') return recordings.part1AudioUrl || null;
+    if (part === 'part2') return recordings.part2AudioUrl || null;
+    if (part === 'part3') return recordings.part3AudioUrl || null;
     return null;
   };
+
+  const getActiveAudioUrl = () => getPartAudioUrl(activePart);
+  const activeAudioUrl = getActiveAudioUrl();
+  const hasRealAudio = isPlayableAudioUrl(activeAudioUrl);
 
   useEffect(() => {
     if (audioRef.current) {
       audioRef.current.pause();
     }
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
     setIsPlaying(false);
     setAudioProgress(0);
+    setAudioCurrentTime(0);
+    setAudioDuration(0);
   }, [activePart, selectedAttemptId]);
 
   useEffect(() => {
     if (audioRef.current) {
       audioRef.current.playbackRate = playbackSpeed;
     }
-  }, [playbackSpeed]);
+  }, [playbackSpeed, activePart, selectedAttemptId]);
 
   const handleTogglePlay = () => {
-    const audioUrl = getActiveAudioUrl();
+    if (!hasRealAudio || !audioRef.current) return;
 
-    if (isPlaying) {
-      if (audioRef.current) {
-        audioRef.current.pause();
-      }
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
+    if (!audioRef.current.paused) {
+      audioRef.current.pause();
       setIsPlaying(false);
       return;
     }
 
-    if (audioUrl && audioUrl.startsWith('data:audio')) {
-      if (!audioRef.current) {
-        audioRef.current = new Audio(audioUrl);
-      } else {
-        audioRef.current.src = audioUrl;
-      }
-
-      audioRef.current.playbackRate = playbackSpeed;
-      audioRef.current.ontimeupdate = () => {
-        if (audioRef.current && audioRef.current.duration) {
-          setAudioProgress((audioRef.current.currentTime / audioRef.current.duration) * 100);
-        }
-      };
-      audioRef.current.onended = () => {
-        setIsPlaying(false);
-        setAudioProgress(100);
-      };
-
-      audioRef.current.play().catch((err) => {
+    audioRef.current.playbackRate = playbackSpeed;
+    audioRef.current
+      .play()
+      .then(() => setIsPlaying(true))
+      .catch((err) => {
         console.warn('Audio playback error:', err);
+        setIsPlaying(false);
       });
-      setIsPlaying(true);
-    } else {
-      // SpeechSynthesis narration fallback
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-        const candName = selectedCandidate ? selectedCandidate.name : 'Candidate';
-        let sampleText = '';
-        if (activePart === 'part1') {
-          sampleText = `Candidate response for Part 1 by ${candName}. I am enrolled at BUBT, and preparing for the IELTS examination has enhanced my academic English fluency, particularly in seminar presentations and formal discussions.`;
-        } else if (activePart === 'part2') {
-          sampleText = `Candidate response for Part 2 cue card by ${candName}. A significant academic challenge I encountered was managing a major research software project under tight deadlines. I coordinated with team members, delegated technical modules, and successfully delivered the prototype on schedule.`;
-        } else {
-          sampleText = `Candidate response for Part 3 two-way discussion by ${candName}. In my view, higher education institutions must balance theoretical foundations with hands-on problem solving to best equip graduates for international careers.`;
-        }
-
-        const utterance = new SpeechSynthesisUtterance(sampleText);
-        utterance.rate = playbackSpeed;
-        utterance.onend = () => {
-          setIsPlaying(false);
-          setAudioProgress(100);
-        };
-        window.speechSynthesis.speak(utterance);
-        setIsPlaying(true);
-      }
-    }
   };
 
   const handleReplay = () => {
-    if (audioRef.current) {
-      audioRef.current.currentTime = 0;
-      audioRef.current.play().catch(() => {});
-      setIsPlaying(true);
-    } else {
-      setAudioProgress(0);
-      handleTogglePlay();
-    }
+    if (!hasRealAudio || !audioRef.current) return;
+    audioRef.current.currentTime = 0;
+    audioRef.current.playbackRate = playbackSpeed;
+    audioRef.current
+      .play()
+      .then(() => setIsPlaying(true))
+      .catch(() => setIsPlaying(false));
   };
 
   // Real-time Cambridge Band rounding calculation
@@ -349,6 +359,8 @@ export const SpeakingEvaluationLab: React.FC<SpeakingEvaluationLabProps> = ({
                 const cand = candidates.find((c) => c.id === att.candidateId);
                 const isSelected = att.id === selectedAttemptId;
                 const spBand = att.scores.speaking.bandScore;
+                const hasVoice = attemptHasAnyPlayableAudio(att);
+                const isViva = att.scores.speaking.mode === 'examiner_interview';
 
                 return (
                   <button
@@ -371,8 +383,23 @@ export const SpeakingEvaluationLab: React.FC<SpeakingEvaluationLabProps> = ({
                         <div className="text-[10px] text-slate-500 font-mono">
                           ID: {att.candidateId}
                         </div>
-                        <div className="text-[10px] text-slate-400 truncate">
-                          {cand ? cand.university : 'BUBT TAFE'}
+                        <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                          {hasVoice ? (
+                            <span className="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">
+                              Voice Audio ✓
+                            </span>
+                          ) : isViva ? (
+                            <span className="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800">
+                              Room 307 Viva
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">
+                              No Audio
+                            </span>
+                          )}
+                          <span className="text-[9px] font-mono text-slate-400">
+                            L:{att.scores.listening.bandScore || 0} R:{att.scores.reading.bandScore || 0} W:{att.scores.writing.bandScore || 0}
+                          </span>
                         </div>
                       </div>
                     </div>
@@ -446,38 +473,44 @@ export const SpeakingEvaluationLab: React.FC<SpeakingEvaluationLabProps> = ({
                   </span>
                 </div>
 
-                {/* Part Switcher */}
-                <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-slate-200 text-xs font-bold shadow-2xs">
-                  <button
-                    onClick={() => setActivePart('part1')}
-                    className={`px-3 py-1 rounded-lg transition-all ${
-                      activePart === 'part1'
-                        ? 'bg-[#0b2860] text-white shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    Part 1: Interview
-                  </button>
-                  <button
-                    onClick={() => setActivePart('part2')}
-                    className={`px-3 py-1 rounded-lg transition-all ${
-                      activePart === 'part2'
-                        ? 'bg-[#0b2860] text-white shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    Part 2: Cue Card
-                  </button>
-                  <button
-                    onClick={() => setActivePart('part3')}
-                    className={`px-3 py-1 rounded-lg transition-all ${
-                      activePart === 'part3'
-                        ? 'bg-[#0b2860] text-white shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    Part 3: Discussion
-                  </button>
+                {/* Part Switcher with Live Audio Availability */}
+                <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-slate-200 text-xs font-bold shadow-2xs flex-wrap">
+                  {(['part1', 'part2', 'part3'] as const).map((part) => {
+                    const partHasAudio = isPlayableAudioUrl(getPartAudioUrl(part));
+                    const label =
+                      part === 'part1'
+                        ? 'Part 1: Interview'
+                        : part === 'part2'
+                        ? 'Part 2: Cue Card'
+                        : 'Part 3: Discussion';
+                    return (
+                      <button
+                        key={part}
+                        type="button"
+                        onClick={() => setActivePart(part)}
+                        className={`px-3 py-1 rounded-lg transition-all flex items-center gap-1.5 ${
+                          activePart === part
+                            ? 'bg-[#0b2860] text-white shadow-xs'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        <span>{label}</span>
+                        <span
+                          className={`text-[9px] px-1.5 py-0.2 rounded font-extrabold ${
+                            partHasAudio
+                              ? activePart === part
+                                ? 'bg-emerald-400/20 text-emerald-200'
+                                : 'bg-emerald-100 text-emerald-700'
+                              : activePart === part
+                              ? 'bg-white/15 text-slate-300'
+                              : 'bg-slate-100 text-slate-400'
+                          }`}
+                        >
+                          {partHasAudio ? 'Audio ✓' : 'Empty'}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -485,72 +518,187 @@ export const SpeakingEvaluationLab: React.FC<SpeakingEvaluationLabProps> = ({
               <div className="bg-white rounded-xl p-4 border border-slate-200/90 shadow-2xs space-y-3">
                 <div className="flex items-center justify-between text-xs text-slate-500 font-mono">
                   <span>
-                    Track: {activePart.toUpperCase()} &bull; Captured Audio Stream
+                    Track: {activePart.toUpperCase()} &bull;{' '}
+                    {hasRealAudio ? 'Recorded Candidate Voice' : 'No Audio File'}
                   </span>
-                  <span>02:14 / 04:30</span>
+                  <span>
+                    {formatAudioTime(audioCurrentTime)} / {formatAudioTime(audioDuration)}
+                  </span>
                 </div>
 
-                {/* Simulated Audio Waveform Visualizer */}
-                <div className="h-10 bg-slate-50 rounded-lg flex items-center justify-center gap-1 px-3 border border-slate-100 overflow-hidden">
-                  {[20, 45, 75, 30, 85, 95, 60, 40, 70, 80, 50, 65, 90, 35, 60, 80, 45, 70, 95, 60, 40, 80, 55, 35, 75, 90, 65, 45, 80, 70, 40, 60, 85, 50, 75, 90, 60, 40, 30].map(
-                    (height, i) => (
-                      <span
-                        key={i}
-                        style={{ height: `${height}%` }}
-                        className={`w-1 rounded-full transition-all ${
-                          i < (audioProgress / 100) * 39
-                            ? 'bg-[#df5647]'
-                            : 'bg-slate-200'
-                        }`}
-                      />
-                    )
-                  )}
-                </div>
-
-                {/* Playback Button & Speed Toggle */}
-                <div className="flex items-center justify-between pt-1">
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={handleTogglePlay}
-                      className="w-10 h-10 rounded-xl bg-[#df5647] hover:bg-red-700 text-white flex items-center justify-center shadow-md transition-all active:scale-95"
-                    >
-                      {isPlaying ? (
-                        <Pause className="w-4 h-4 fill-current" />
-                      ) : (
-                        <Play className="w-4 h-4 fill-current ml-0.5" />
+                {hasRealAudio && activeAudioUrl ? (
+                  <>
+                    {/* Audio Waveform Visualizer */}
+                    <div className="h-10 bg-slate-50 rounded-lg flex items-center justify-center gap-1 px-3 border border-slate-100 overflow-hidden">
+                      {[20, 45, 75, 30, 85, 95, 60, 40, 70, 80, 50, 65, 90, 35, 60, 80, 45, 70, 95, 60, 40, 80, 55, 35, 75, 90, 65, 45, 80, 70, 40, 60, 85, 50, 75, 90, 60, 40, 30].map(
+                        (height, i) => (
+                          <span
+                            key={i}
+                            style={{ height: `${height}%` }}
+                            className={`w-1 rounded-full transition-all ${
+                              i < (audioProgress / 100) * 39
+                                ? 'bg-[#df5647]'
+                                : 'bg-slate-200'
+                            }`}
+                          />
+                        )
                       )}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleReplay}
-                      className="p-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 transition-colors"
-                      title="Replay from start"
-                    >
-                      <RotateCcw className="w-4 h-4" />
-                    </button>
-                    <span className="text-xs font-semibold text-slate-600 pl-2">
-                      {isPlaying ? 'Playing candidate voice audio...' : 'Paused'}
+                    </div>
+
+                    {/* Playback Button & Speed Toggle */}
+                    <div className="flex items-center justify-between pt-1 flex-wrap gap-2">
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={handleTogglePlay}
+                          className="w-10 h-10 rounded-xl bg-[#df5647] hover:bg-red-700 text-white flex items-center justify-center shadow-md transition-all active:scale-95"
+                        >
+                          {isPlaying ? (
+                            <Pause className="w-4 h-4 fill-current" />
+                          ) : (
+                            <Play className="w-4 h-4 fill-current ml-0.5" />
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleReplay}
+                          className="p-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 transition-colors"
+                          title="Replay from start"
+                        >
+                          <RotateCcw className="w-4 h-4" />
+                        </button>
+                        <a
+                          href={activeAudioUrl}
+                          download={`${selectedCandidate.id}-${activePart}.webm`}
+                          className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-[11px] font-bold transition-colors"
+                          title="Download recorded audio"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                          <span>Save Audio</span>
+                        </a>
+                        <span className="text-xs font-semibold text-slate-600 pl-1">
+                          {isPlaying ? 'Playing candidate voice...' : 'Ready'}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 text-xs">
+                        <span className="text-slate-400 font-medium">Speed:</span>
+                        {[1, 1.25, 1.5].map((spd) => (
+                          <button
+                            key={spd}
+                            type="button"
+                            onClick={() => setPlaybackSpeed(spd)}
+                            className={`px-2 py-0.5 rounded-md font-bold ${
+                              playbackSpeed === spd
+                                ? 'bg-[#0b2860] text-white'
+                                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                            }`}
+                          >
+                            {spd}x
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Native HTML5 Audio Scrubbing Player */}
+                    <audio
+                      key={`${selectedAttempt.id}-${activePart}`}
+                      ref={audioRef}
+                      src={activeAudioUrl}
+                      controls
+                      preload="metadata"
+                      onLoadedMetadata={(e) => {
+                        const dur = e.currentTarget.duration;
+                        setAudioDuration(Number.isFinite(dur) ? dur : 0);
+                      }}
+                      onDurationChange={(e) => {
+                        const dur = e.currentTarget.duration;
+                        if (Number.isFinite(dur) && dur > 0) setAudioDuration(dur);
+                      }}
+                      onTimeUpdate={(e) => {
+                        const el = e.currentTarget;
+                        setAudioCurrentTime(el.currentTime);
+                        if (Number.isFinite(el.duration) && el.duration > 0) {
+                          setAudioDuration(el.duration);
+                          setAudioProgress((el.currentTime / el.duration) * 100);
+                        } else {
+                          setAudioProgress((el.currentTime % 60) * (100 / 60));
+                        }
+                      }}
+                      onPlay={() => setIsPlaying(true)}
+                      onPause={() => setIsPlaying(false)}
+                      onEnded={() => {
+                        setIsPlaying(false);
+                        setAudioProgress(100);
+                      }}
+                      className="w-full h-10 mt-1"
+                    />
+                  </>
+                ) : (
+                  <div className="bg-slate-50 border border-dashed border-slate-300 rounded-xl p-4 text-xs text-slate-600 flex items-start gap-3">
+                    <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                    <div className="space-y-1">
+                      <div className="font-bold text-slate-800">
+                        {selectedAttempt.scores.speaking.mode === 'examiner_interview'
+                          ? 'In-Person Examiner Interview Mode (Room 307)'
+                          : `No Voice Recording Uploaded for ${activePart.toUpperCase()}`}
+                      </div>
+                      <p className="text-[11px] text-slate-500">
+                        {selectedAttempt.scores.speaking.mode === 'examiner_interview'
+                          ? 'Candidate chose live face-to-face examiner interview rather than microphone recording. Enter rubric scores directly after the Room 307 interview.'
+                          : activeAudioUrl?.startsWith('simulated-')
+                          ? `Legacy placeholder ("${activeAudioUrl}") — candidate submitted before audio was recorded for this part.`
+                          : 'Switch tabs above if another Part has a green "Audio ✓" badge, or score based on live Room 307 assessment.'}
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Candidate Written & Objective Context Drawer */}
+              <div className="bg-white rounded-xl border border-slate-200/90 p-3 space-y-2">
+                <div className="flex items-center justify-between flex-wrap gap-2">
+                  <div className="flex items-center gap-2 text-[11px] font-bold text-slate-700 flex-wrap">
+                    <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-800">
+                      Listening: {selectedAttempt.scores.listening.bandScore.toFixed(1)} ({selectedAttempt.scores.listening.rawScore}/40)
+                    </span>
+                    <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800">
+                      Reading: {selectedAttempt.scores.reading.bandScore.toFixed(1)} ({selectedAttempt.scores.reading.rawScore}/40)
+                    </span>
+                    <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-800">
+                      Writing: {selectedAttempt.scores.writing.bandScore.toFixed(1)} (T1: {selectedAttempt.scores.writing.task1WordCount}w &bull; T2: {selectedAttempt.scores.writing.task2WordCount}w)
                     </span>
                   </div>
-
-                  <div className="flex items-center gap-1.5 text-xs">
-                    <span className="text-slate-400 font-medium">Speed:</span>
-                    {[1, 1.25, 1.5].map((spd) => (
-                      <button
-                        key={spd}
-                        onClick={() => setPlaybackSpeed(spd)}
-                        className={`px-2 py-0.5 rounded-md font-bold ${
-                          playbackSpeed === spd
-                            ? 'bg-[#0b2860] text-white'
-                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                        }`}
-                      >
-                        {spd}x
-                      </button>
-                    ))}
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowWrittenSummary((v) => !v)}
+                    className="text-[11px] font-bold text-[#0b2860] hover:underline flex items-center gap-1"
+                  >
+                    <FileText className="w-3.5 h-3.5" />
+                    <span>{showWrittenSummary ? 'Hide Writing Scripts' : 'Read Writing Scripts'}</span>
+                  </button>
                 </div>
+
+                {showWrittenSummary && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-slate-100 text-[11px]">
+                    <div className="bg-slate-50 rounded-lg p-3 space-y-1">
+                      <div className="font-bold text-slate-800">
+                        Writing Task 1 ({selectedAttempt.scores.writing.task1WordCount} words)
+                      </div>
+                      <p className="text-slate-600 whitespace-pre-wrap max-h-40 overflow-y-auto leading-relaxed">
+                        {selectedAttempt.scores.writing.task1Response || 'No Task 1 text submitted.'}
+                      </p>
+                    </div>
+                    <div className="bg-slate-50 rounded-lg p-3 space-y-1">
+                      <div className="font-bold text-slate-800">
+                        Writing Task 2 ({selectedAttempt.scores.writing.task2WordCount} words)
+                      </div>
+                      <p className="text-slate-600 whitespace-pre-wrap max-h-40 overflow-y-auto leading-relaxed">
+                        {selectedAttempt.scores.writing.task2Response || 'No Task 2 text submitted.'}
+                      </p>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Cue Card Prompt for Active Part */}

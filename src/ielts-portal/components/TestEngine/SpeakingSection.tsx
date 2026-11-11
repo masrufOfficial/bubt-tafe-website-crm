@@ -253,7 +253,12 @@ export const SpeakingSection: React.FC<SpeakingSectionProps> = ({
         }
       }
 
-      const recorder = new MediaRecorder(stream, { mimeType });
+      let recorder: MediaRecorder;
+      try {
+        recorder = new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 48000 });
+      } catch {
+        recorder = new MediaRecorder(stream, { mimeType });
+      }
       mediaRecorderRef.current = recorder;
 
       recorder.ondataavailable = (e) => {
@@ -363,9 +368,9 @@ export const SpeakingSection: React.FC<SpeakingSectionProps> = ({
       onCompleteTest({
         mode: 'audio_record',
         recordings: {
-          part1AudioUrl: recordedAudios.part1 || 'simulated-part1.wav',
-          part2AudioUrl: recordedAudios.part2 || 'simulated-part2.wav',
-          part3AudioUrl: recordedAudios.part3 || 'simulated-part3.wav',
+          part1AudioUrl: recordedAudios.part1 || undefined,
+          part2AudioUrl: recordedAudios.part2 || undefined,
+          part3AudioUrl: recordedAudios.part3 || undefined,
         },
         bandScore: 0, // 0 signifies pending faculty examiner assessment at Room 307
         feedback: 'Candidate spoken voice recording captured. Transmitted to Room 307 certified examiner board for manual rubric evaluation.',

@@ -10,6 +10,43 @@ const CURRENT_CANDIDATE_KEY = 'bubt_ielts_current_candidate';
 const MOCK_TESTS_KEY = 'bubt_ielts_mock_tests';
 const STORAGE_SCHEMA_VERSION_KEY = 'bubt_ielts_schema_version';
 const CURRENT_SCHEMA_VERSION = 'v6_cambridge_33_plus_neural_audio';
+const IDB_NAME = 'bubt_ielts_portal_db';
+const IDB_STORE = 'kv';
+
+// In-memory primary runtime cache (never truncated by 5MB localStorage quota)
+let memCandidates: Candidate[] | null = null;
+let memAttempts: TestAttempt[] | null = null;
+let memMockTests: MockTest[] | null = null;
+let idbHydrationStarted = false;
+let lastServerSyncAt = 0;
+let inFlightSyncPromise: Promise<void> | null = null;
+let lastAttemptMutationAt = 0;
+
+export function isPlayableAudioUrl(url?: string | null): boolean {
+  if (!url || typeof url !== 'string') return false;
+  const trimmed = url.trim();
+  if (!trimmed || trimmed.startsWith('simulated-')) return false;
+  return (
+    trimmed.startsWith('data:audio') ||
+    trimmed.startsWith('data:video/webm') ||
+    trimmed.startsWith('data:application/octet-stream') ||
+    trimmed.startsWith('blob:') ||
+    trimmed.startsWith('/audio/') ||
+    trimmed.startsWith('/api/') ||
+    trimmed.startsWith('http://') ||
+    trimmed.startsWith('https://')
+  );
+}
+
+export function attemptHasAnyPlayableAudio(attempt?: TestAttempt | null): boolean {
+  const rec = attempt?.scores?.speaking?.recordings;
+  if (!rec) return false;
+  return (
+    isPlayableAudioUrl(rec.part1AudioUrl) ||
+    isPlayableAudioUrl(rec.part2AudioUrl) ||
+    isPlayableAudioUrl(rec.part3AudioUrl)
+  );
+}
 
 const MOJIBAKE_MAP: Array<[string, string]> = [
   ['\u00E2\u20AC\u201D', '\u2014'],
@@ -41,6 +78,154 @@ function repairMojibakeString(input: string): string {
     }
   }
   return out;
+}
+
+// IndexedDB large-object persistence (handles large voice recordings cleanly)
+function openIeltsIdb(): Promise<IDBDatabase | null> {
+  if (typeof window === 'undefined' || !('indexedDB' in window)) {
+    return Promise.resolve(null);
+  }
+  return new Promise((resolve) => {
+    try {
+      const req = window.indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(IDB_STORE)) {
+          db.createObjectStore(IDB_STORE);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+async function idbGet<T>(key: string): Promise<T | null> {
+  const db = await openIeltsIdb();
+  if (!db) return null;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(IDB_STORE, 'readonly');
+      const store = tx.objectStore(IDB_STORE);
+      const req = store.get(key);
+      req.onsuccess = () => resolve((req.result as T) ?? null);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+async function idbSet(key: string, value: unknown): Promise<void> {
+  const db = await openIeltsIdb();
+  if (!db) return;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      const store = tx.objectStore(IDB_STORE);
+      store.put(value, key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    } catch {
+      resolve();
+    }
+  });
+}
+
+function hydrateIdbCachesInBackground(): void {
+  if (typeof window === 'undefined' || idbHydrationStarted) return;
+  idbHydrationStarted = true;
+  void (async () => {
+    try {
+      const [idbCands, idbAttempts] = await Promise.all([
+        idbGet<Candidate[]>(CANDIDATES_KEY),
+        idbGet<TestAttempt[]>(ATTEMPTS_KEY),
+      ]);
+      let changed = false;
+      if (Array.isArray(idbCands) && idbCands.length > 0) {
+        if (!memCandidates || idbCands.length > memCandidates.length) {
+          memCandidates = sortCandidatesNewestFirst(idbCands);
+          changed = true;
+        }
+      }
+      if (Array.isArray(idbAttempts) && idbAttempts.length > 0) {
+        if (!memAttempts || idbAttempts.length > memAttempts.length) {
+          memAttempts = sortAttemptsNewestFirst(idbAttempts);
+          changed = true;
+        }
+      }
+      if (changed && typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('bubt_ielts_synced'));
+      }
+    } catch {
+      // ignore IndexedDB read errors
+    }
+  })();
+}
+
+// Strip oversized base64 audio only for localStorage fallback when Chrome's 5MB quota is tight
+function compactAttemptsForLocalStorage(attempts: TestAttempt[]): TestAttempt[] {
+  return attempts.map((att) => {
+    const rec = att.scores?.speaking?.recordings;
+    if (!rec) return att;
+    const shrink = (val?: string) =>
+      val && val.startsWith('data:') && val.length > 16000 ? '' : val;
+    return {
+      ...att,
+      scores: {
+        ...att.scores,
+        speaking: {
+          ...att.scores.speaking,
+          recordings: {
+            part1AudioUrl: shrink(rec.part1AudioUrl),
+            part2AudioUrl: shrink(rec.part2AudioUrl),
+            part3AudioUrl: shrink(rec.part3AudioUrl),
+          },
+        },
+      },
+    };
+  });
+}
+
+function safeWriteLocalStorage(key: string, value: unknown): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    localStorage.setItem(key, typeof value === 'string' ? value : JSON.stringify(value));
+    return true;
+  } catch {
+    if (key === ATTEMPTS_KEY && Array.isArray(value)) {
+      try {
+        localStorage.setItem(key, JSON.stringify(compactAttemptsForLocalStorage(value as TestAttempt[])));
+        return true;
+      } catch {
+        return false;
+      }
+    }
+    // If MOCK_TESTS_KEY doesn't fit in 5MB localStorage alongside CRM data, clear redundant copy (RAM & IndexedDB hold it)
+    if (key === MOCK_TESTS_KEY) {
+      try {
+        localStorage.removeItem(MOCK_TESTS_KEY);
+      } catch {}
+    }
+    return false;
+  }
+}
+
+function sortCandidatesNewestFirst(list: Candidate[]): Candidate[] {
+  return [...list].sort(
+    (a, b) =>
+      new Date(b.registeredAt || 0).getTime() - new Date(a.registeredAt || 0).getTime()
+  );
+}
+
+function sortAttemptsNewestFirst(list: TestAttempt[]): TestAttempt[] {
+  return [...list].sort(
+    (a, b) =>
+      new Date(b.completedAt || b.startedAt || 0).getTime() -
+      new Date(a.completedAt || a.startedAt || 0).getTime()
+  );
 }
 
 function hydrateMockTestDefaults(t: MockTest): MockTest {
@@ -101,135 +286,178 @@ function ensureCleanUtf8Storage(): void {
         } catch {}
       }
       const nextTests = [...customTests, ...INITIAL_MOCK_TESTS];
-      localStorage.setItem(MOCK_TESTS_KEY, JSON.stringify(nextTests));
-      postIeltsAction('UPSERT_IELTS_MOCK_TESTS', { mockTests: nextTests });
+      memMockTests = nextTests;
+      void idbSet(MOCK_TESTS_KEY, nextTests);
+      safeWriteLocalStorage(MOCK_TESTS_KEY, nextTests);
+      void postIeltsAction('UPSERT_IELTS_MOCK_TESTS', { mockTests: nextTests });
 
       for (const key of [CANDIDATES_KEY, ATTEMPTS_KEY, CURRENT_CANDIDATE_KEY]) {
         const val = localStorage.getItem(key);
         if (val) {
-          localStorage.setItem(key, repairMojibakeString(val));
+          safeWriteLocalStorage(key, repairMojibakeString(val));
         }
       }
-      localStorage.setItem(STORAGE_SCHEMA_VERSION_KEY, CURRENT_SCHEMA_VERSION);
+      try {
+        localStorage.setItem(STORAGE_SCHEMA_VERSION_KEY, CURRENT_SCHEMA_VERSION);
+      } catch {}
     }
   } catch {}
 }
 
-let lastServerSyncAt = 0;
-
 export async function syncIeltsFromServer(force = false): Promise<void> {
   if (typeof window === 'undefined') return;
   const now = Date.now();
+  if (!force && inFlightSyncPromise) return inFlightSyncPromise;
   if (!force && now - lastServerSyncAt < 2500) return;
+
   lastServerSyncAt = now;
-
-  try {
-    const res = await fetch(`/api/db?table=ielts&_t=${now}`, {
-      cache: 'no-store',
-      headers: { 'Cache-Control': 'no-cache, no-store, must-revalidate' },
-    });
-    if (!res.ok) return;
-    const data = await res.json();
-    if (!data.configured) return;
-
-    let changed = false;
-
-    if (Array.isArray(data.mockTests) && data.mockTests.length > 0) {
-      const serverMap = new Map<string, MockTest>();
-      data.mockTests.forEach((t: MockTest) => {
-        if (t && t.id) {
-          serverMap.set(t.id, hydrateMockTestDefaults(t));
-        }
+  const runSync = async () => {
+    try {
+      const syncStartTime = Date.now();
+      const res = await fetch(`/api/db?table=ielts&_t=${syncStartTime}`, {
+        cache: 'no-store',
+        headers: { 'Cache-Control': 'no-cache, no-store, must-revalidate' },
       });
-      // Ensure all 33 Cambridge tests + 2 default mock tests are present if server had an older partial snapshot
-      if (serverMap.size < INITIAL_MOCK_TESTS.length) {
-        INITIAL_MOCK_TESTS.forEach((initTest) => {
-          if (!serverMap.has(initTest.id)) {
-            serverMap.set(initTest.id, initTest);
+      if (!res.ok) return;
+      const data = await res.json();
+      if (!data.configured) return;
+
+      let changed = false;
+
+      if (Array.isArray(data.mockTests) && data.mockTests.length > 0) {
+        const serverMap = new Map<string, MockTest>();
+        data.mockTests.forEach((t: MockTest) => {
+          if (t && t.id) {
+            serverMap.set(t.id, hydrateMockTestDefaults(t));
           }
         });
-      }
-      const hydrated = Array.from(serverMap.values());
-      localStorage.setItem(MOCK_TESTS_KEY, JSON.stringify(hydrated));
-      changed = true;
-    }
-
-    if (data.portalConfig?.unlockCode) {
-      localStorage.setItem(MOCK_UNLOCK_CODE_KEY, String(data.portalConfig.unlockCode).toUpperCase().trim());
-      changed = true;
-    }
-
-    const explicitlyCleared = sessionStorage.getItem('bubt_db_explicitly_cleared') === 'true';
-    if (!explicitlyCleared) {
-      if (Array.isArray(data.candidates) && data.candidates.length > 0) {
-        const localCands = getCandidatesLocalOnly();
-        const mergedMap = new Map<string, Candidate>();
-        localCands.forEach((c) => mergedMap.set(c.id, c));
-        data.candidates.forEach((row: any) => {
-          const existing = mergedMap.get(row.id);
-          mergedMap.set(row.id, {
-            id: row.id,
-            name: row.name,
-            email: row.email,
-            mobile: row.mobile || existing?.mobile || '',
-            university: row.university || existing?.university || 'BUBT',
-            address: row.address || existing?.address || 'Dhaka, Bangladesh',
-            targetBand: Number(row.targetBand ?? row.target_band) || existing?.targetBand || 7.0,
-            registeredAt: row.registeredAt || row.registered_at || existing?.registeredAt || new Date().toISOString(),
-            avatarUrl: row.avatarUrl || row.avatar || existing?.avatarUrl || undefined,
+        if (serverMap.size < INITIAL_MOCK_TESTS.length) {
+          INITIAL_MOCK_TESTS.forEach((initTest) => {
+            if (!serverMap.has(initTest.id)) {
+              serverMap.set(initTest.id, initTest);
+            }
           });
-        });
-        localStorage.setItem(CANDIDATES_KEY, JSON.stringify(Array.from(mergedMap.values())));
+        }
+        const hydrated = Array.from(serverMap.values());
+        memMockTests = hydrated;
+        void idbSet(MOCK_TESTS_KEY, hydrated);
+        safeWriteLocalStorage(MOCK_TESTS_KEY, hydrated);
         changed = true;
       }
 
-      if (Array.isArray(data.attempts) && data.attempts.length > 0) {
-        const localAttempts = getTestAttemptsLocalOnly();
-        const mergedAttempts = new Map<string, TestAttempt>();
-        localAttempts.forEach((a) => mergedAttempts.set(a.id, a));
-        data.attempts.forEach((row: any) => {
-          const existing = mergedAttempts.get(row.id);
-          mergedAttempts.set(row.id, {
-            id: row.id,
-            candidateId: row.candidateId || row.candidate_id,
-            testId: row.testId || row.test_id,
-            testTitle: row.testTitle || row.test_title,
-            testType: row.testType || existing?.testType || 'academic',
-            startedAt: row.startedAt || existing?.startedAt || row.completedAt || row.completed_at || new Date().toISOString(),
-            completedAt: row.completedAt || row.completed_at,
-            status: row.status,
-            overallBandScore: Number(row.overallBandScore ?? row.overall_band_score) || 0,
-            cefrLevel: row.cefrLevel || row.cefr_level || 'B2',
-            scores: typeof row.scores === 'string' ? JSON.parse(row.scores) : row.scores,
-            isLockedMock: row.isLockedMock ?? existing?.isLockedMock,
-            requiresPhysicalTRF: row.requiresPhysicalTRF ?? existing?.requiresPhysicalTRF,
-          });
-        });
-        localStorage.setItem(ATTEMPTS_KEY, JSON.stringify(Array.from(mergedAttempts.values())));
+      if (data.portalConfig?.unlockCode) {
+        try {
+          localStorage.setItem(MOCK_UNLOCK_CODE_KEY, String(data.portalConfig.unlockCode).toUpperCase().trim());
+        } catch {}
         changed = true;
       }
-    }
 
-    if (changed && typeof window !== 'undefined') {
-      window.dispatchEvent(new Event('bubt_ielts_synced'));
+      const explicitlyCleared = sessionStorage.getItem('bubt_db_explicitly_cleared') === 'true';
+      if (!explicitlyCleared) {
+        if (Array.isArray(data.candidates) && data.candidates.length > 0) {
+          const localCands = getCandidatesLocalOnly();
+          const mergedMap = new Map<string, Candidate>();
+          localCands.forEach((c) => mergedMap.set(c.id, c));
+          data.candidates.forEach((row: any) => {
+            const existing = mergedMap.get(row.id);
+            mergedMap.set(row.id, {
+              id: row.id,
+              name: row.name,
+              email: row.email,
+              mobile: row.mobile || existing?.mobile || '',
+              university: row.university || existing?.university || 'BUBT',
+              address: row.address || existing?.address || 'Dhaka, Bangladesh',
+              targetBand: Number(row.targetBand ?? row.target_band) || existing?.targetBand || 7.0,
+              registeredAt: row.registeredAt || row.registered_at || existing?.registeredAt || new Date().toISOString(),
+              avatarUrl: row.avatarUrl || row.avatar || existing?.avatarUrl || undefined,
+            });
+          });
+          const mergedCandidates = sortCandidatesNewestFirst(Array.from(mergedMap.values()));
+          memCandidates = mergedCandidates;
+          void idbSet(CANDIDATES_KEY, mergedCandidates);
+          safeWriteLocalStorage(CANDIDATES_KEY, mergedCandidates);
+          changed = true;
+        }
+
+        if (Array.isArray(data.attempts) && data.attempts.length > 0) {
+          // Do not overwrite freshly saved local evaluation/submission while request was in flight
+          if (lastAttemptMutationAt <= syncStartTime) {
+            const localAttempts = getTestAttemptsLocalOnly();
+            const mergedAttempts = new Map<string, TestAttempt>();
+            localAttempts.forEach((a) => mergedAttempts.set(a.id, a));
+            data.attempts.forEach((row: any) => {
+              const existing = mergedAttempts.get(row.id);
+              const parsedScores = typeof row.scores === 'string' ? JSON.parse(row.scores) : row.scores;
+              // Clean legacy placeholder strings like 'simulated-part2.wav' if empty
+              const rec = parsedScores?.speaking?.recordings || {};
+              const cleanedRecordings = {
+                part1AudioUrl: rec.part1AudioUrl || existing?.scores?.speaking?.recordings?.part1AudioUrl,
+                part2AudioUrl: rec.part2AudioUrl || existing?.scores?.speaking?.recordings?.part2AudioUrl,
+                part3AudioUrl: rec.part3AudioUrl || existing?.scores?.speaking?.recordings?.part3AudioUrl,
+              };
+              mergedAttempts.set(row.id, {
+                id: row.id,
+                candidateId: row.candidateId || row.candidate_id,
+                testId: row.testId || row.test_id,
+                testTitle: row.testTitle || row.test_title,
+                testType: row.testType || existing?.testType || 'academic',
+                startedAt: row.startedAt || existing?.startedAt || row.completedAt || row.completed_at || new Date().toISOString(),
+                completedAt: row.completedAt || row.completed_at,
+                status: row.status,
+                overallBandScore: Number(row.overallBandScore ?? row.overall_band_score) || 0,
+                cefrLevel: row.cefrLevel || row.cefr_level || 'B2',
+                scores: {
+                  ...parsedScores,
+                  speaking: {
+                    ...parsedScores?.speaking,
+                    recordings: cleanedRecordings,
+                  },
+                },
+                isLockedMock: row.isLockedMock ?? existing?.isLockedMock,
+                requiresPhysicalTRF: row.requiresPhysicalTRF ?? existing?.requiresPhysicalTRF,
+              });
+            });
+            const mergedList = sortAttemptsNewestFirst(Array.from(mergedAttempts.values()));
+            memAttempts = mergedList;
+            void idbSet(ATTEMPTS_KEY, mergedList);
+            safeWriteLocalStorage(ATTEMPTS_KEY, mergedList);
+            changed = true;
+          }
+        }
+      }
+
+      if (changed && typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('bubt_ielts_synced'));
+      }
+    } catch {
+      // Fallback silently when offline
+    } finally {
+      inFlightSyncPromise = null;
     }
-  } catch {
-    // Fallback silently to localStorage when offline
-  }
+  };
+
+  inFlightSyncPromise = runSync();
+  return inFlightSyncPromise;
 }
 
-function postIeltsAction(action: string, payload?: any): void {
-  if (typeof window === 'undefined') return;
-  fetch('/api/db', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' },
-    cache: 'no-store',
-    body: JSON.stringify({ action, payload }),
-  }).catch(() => {});
+async function postIeltsAction(action: string, payload?: any): Promise<boolean> {
+  if (typeof window === 'undefined') return false;
+  try {
+    const res = await fetch('/api/db', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' },
+      cache: 'no-store',
+      body: JSON.stringify({ action, payload }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
 }
 
 function getCandidatesLocalOnly(): Candidate[] {
   if (typeof window === 'undefined') return INITIAL_CANDIDATES;
+  if (memCandidates) return memCandidates;
   const stored = localStorage.getItem(CANDIDATES_KEY);
   const explicitlyCleared = sessionStorage.getItem('bubt_db_explicitly_cleared');
   if (!stored || stored === '[]' || stored === 'null') {
@@ -244,6 +472,7 @@ function getCandidatesLocalOnly(): Candidate[] {
 
 function getTestAttemptsLocalOnly(): TestAttempt[] {
   if (typeof window === 'undefined') return INITIAL_TEST_ATTEMPTS;
+  if (memAttempts) return memAttempts;
   const stored = localStorage.getItem(ATTEMPTS_KEY);
   const explicitlyCleared = sessionStorage.getItem('bubt_db_explicitly_cleared');
   if (!stored || stored === '[]' || stored === 'null') {
@@ -259,15 +488,22 @@ function getTestAttemptsLocalOnly(): TestAttempt[] {
 export function getCandidates(): Candidate[] {
   if (typeof window === 'undefined') return INITIAL_CANDIDATES;
   ensureCleanUtf8Storage();
+  hydrateIdbCachesInBackground();
   void syncIeltsFromServer();
-  const stored = localStorage.getItem(CANDIDATES_KEY);
   const explicitlyCleared = sessionStorage.getItem('bubt_db_explicitly_cleared');
 
+  if (memCandidates && (memCandidates.length > 0 || explicitlyCleared === 'true')) {
+    return memCandidates;
+  }
+
+  const stored = localStorage.getItem(CANDIDATES_KEY);
   if (!stored || stored === '[]' || stored === 'null') {
     if (explicitlyCleared === 'true') {
+      memCandidates = [];
       return [];
     }
-    localStorage.setItem(CANDIDATES_KEY, JSON.stringify(INITIAL_CANDIDATES));
+    memCandidates = INITIAL_CANDIDATES;
+    safeWriteLocalStorage(CANDIDATES_KEY, INITIAL_CANDIDATES);
     return INITIAL_CANDIDATES;
   }
   try {
@@ -282,15 +518,18 @@ export function getCandidates(): Candidate[] {
           }
         });
         if (updated) {
-          localStorage.setItem(CANDIDATES_KEY, JSON.stringify(parsed));
+          safeWriteLocalStorage(CANDIDATES_KEY, parsed);
         }
       }
-      return parsed;
+      memCandidates = sortCandidatesNewestFirst(parsed);
+      return memCandidates;
     }
     if (explicitlyCleared === 'true') {
+      memCandidates = [];
       return [];
     }
-    localStorage.setItem(CANDIDATES_KEY, JSON.stringify(INITIAL_CANDIDATES));
+    memCandidates = INITIAL_CANDIDATES;
+    safeWriteLocalStorage(CANDIDATES_KEY, INITIAL_CANDIDATES);
     return INITIAL_CANDIDATES;
   } catch {
     return INITIAL_CANDIDATES;
@@ -299,49 +538,66 @@ export function getCandidates(): Candidate[] {
 
 export function saveCandidate(candidate: Candidate): void {
   if (typeof window === 'undefined') return;
-  const candidates = getCandidates();
+  const candidates = [...getCandidates()];
   const existingIdx = candidates.findIndex((c) => c.id === candidate.id);
   if (existingIdx >= 0) {
     candidates[existingIdx] = candidate;
   } else {
     candidates.unshift(candidate);
   }
-  localStorage.setItem(CANDIDATES_KEY, JSON.stringify(candidates));
+  const sorted = sortCandidatesNewestFirst(candidates);
+  memCandidates = sorted;
   setCurrentCandidate(candidate);
-  postIeltsAction('UPSERT_IELTS_CANDIDATE', candidate);
+  void postIeltsAction('UPSERT_IELTS_CANDIDATE', candidate);
+  void idbSet(CANDIDATES_KEY, sorted);
+  safeWriteLocalStorage(CANDIDATES_KEY, sorted);
 }
 
 export function deleteCandidate(candidateId: string): void {
   if (typeof window === 'undefined') return;
+  lastAttemptMutationAt = Date.now();
   const candidates = getCandidates().filter((c) => c.id !== candidateId);
-  localStorage.setItem(CANDIDATES_KEY, JSON.stringify(candidates));
+  memCandidates = candidates;
   const attempts = getTestAttempts().filter((a) => a.candidateId !== candidateId);
-  localStorage.setItem(ATTEMPTS_KEY, JSON.stringify(attempts));
-  postIeltsAction('DELETE_IELTS_CANDIDATE', { id: candidateId });
+  memAttempts = attempts;
+  void postIeltsAction('DELETE_IELTS_CANDIDATE', { id: candidateId });
+  void idbSet(CANDIDATES_KEY, candidates);
+  void idbSet(ATTEMPTS_KEY, attempts);
+  safeWriteLocalStorage(CANDIDATES_KEY, candidates);
+  safeWriteLocalStorage(ATTEMPTS_KEY, attempts);
 }
 
 export function getTestAttempts(): TestAttempt[] {
   if (typeof window === 'undefined') return INITIAL_TEST_ATTEMPTS;
   ensureCleanUtf8Storage();
+  hydrateIdbCachesInBackground();
   void syncIeltsFromServer();
-  const stored = localStorage.getItem(ATTEMPTS_KEY);
   const explicitlyCleared = sessionStorage.getItem('bubt_db_explicitly_cleared');
 
+  if (memAttempts && (memAttempts.length > 0 || explicitlyCleared === 'true')) {
+    return memAttempts;
+  }
+
+  const stored = localStorage.getItem(ATTEMPTS_KEY);
   if (!stored || stored === '[]' || stored === 'null') {
     if (explicitlyCleared === 'true') {
+      memAttempts = [];
       return [];
     }
-    localStorage.setItem(ATTEMPTS_KEY, JSON.stringify(INITIAL_TEST_ATTEMPTS));
-    return INITIAL_TEST_ATTEMPTS;
+    memAttempts = sortAttemptsNewestFirst(INITIAL_TEST_ATTEMPTS);
+    safeWriteLocalStorage(ATTEMPTS_KEY, memAttempts);
+    return memAttempts;
   }
   try {
     const attempts: TestAttempt[] = JSON.parse(stored);
     if (!Array.isArray(attempts) || attempts.length === 0) {
       if (explicitlyCleared === 'true') {
+        memAttempts = [];
         return [];
       }
-      localStorage.setItem(ATTEMPTS_KEY, JSON.stringify(INITIAL_TEST_ATTEMPTS));
-      return INITIAL_TEST_ATTEMPTS;
+      memAttempts = sortAttemptsNewestFirst(INITIAL_TEST_ATTEMPTS);
+      safeWriteLocalStorage(ATTEMPTS_KEY, memAttempts);
+      return memAttempts;
     }
     if (explicitlyCleared !== 'true') {
       let updated = false;
@@ -358,10 +614,11 @@ export function getTestAttempts(): TestAttempt[] {
         }
       });
       if (updated) {
-        localStorage.setItem(ATTEMPTS_KEY, JSON.stringify(attempts));
+        safeWriteLocalStorage(ATTEMPTS_KEY, attempts);
       }
     }
-    return attempts;
+    memAttempts = sortAttemptsNewestFirst(attempts);
+    return memAttempts;
   } catch {
     return INITIAL_TEST_ATTEMPTS;
   }
@@ -369,15 +626,20 @@ export function getTestAttempts(): TestAttempt[] {
 
 export function saveTestAttempt(attempt: TestAttempt): void {
   if (typeof window === 'undefined') return;
-  const attempts = getTestAttempts();
+  lastAttemptMutationAt = Date.now();
+  const attempts = [...getTestAttempts()];
   const existingIdx = attempts.findIndex((a) => a.id === attempt.id);
   if (existingIdx >= 0) {
     attempts[existingIdx] = attempt;
   } else {
     attempts.unshift(attempt);
   }
-  localStorage.setItem(ATTEMPTS_KEY, JSON.stringify(attempts));
-  postIeltsAction('UPSERT_IELTS_ATTEMPT', attempt);
+  const sorted = sortAttemptsNewestFirst(attempts);
+  memAttempts = sorted;
+  // Always persist to server PostgreSQL BEFORE localStorage so QuotaExceededError can never block server submission!
+  void postIeltsAction('UPSERT_IELTS_ATTEMPT', attempt);
+  void idbSet(ATTEMPTS_KEY, sorted);
+  safeWriteLocalStorage(ATTEMPTS_KEY, sorted);
 }
 
 export function getCurrentCandidate(): Candidate | null {
@@ -394,25 +656,37 @@ export function getCurrentCandidate(): Candidate | null {
 
 export function clearAllDatabase(): void {
   if (typeof window === 'undefined') return;
+  lastAttemptMutationAt = Date.now();
   sessionStorage.setItem('bubt_db_explicitly_cleared', 'true');
-  localStorage.setItem(CANDIDATES_KEY, JSON.stringify([]));
-  localStorage.setItem(ATTEMPTS_KEY, JSON.stringify([]));
+  memCandidates = [];
+  memAttempts = [];
+  void postIeltsAction('CLEAR_IELTS_DATA');
+  void idbSet(CANDIDATES_KEY, []);
+  void idbSet(ATTEMPTS_KEY, []);
+  safeWriteLocalStorage(CANDIDATES_KEY, []);
+  safeWriteLocalStorage(ATTEMPTS_KEY, []);
   localStorage.removeItem(CURRENT_CANDIDATE_KEY);
-  postIeltsAction('CLEAR_IELTS_DATA');
 }
 
 export function loadSampleDemoData(): void {
   if (typeof window === 'undefined') return;
+  lastAttemptMutationAt = Date.now();
   sessionStorage.removeItem('bubt_db_explicitly_cleared');
-  localStorage.setItem(CANDIDATES_KEY, JSON.stringify(INITIAL_CANDIDATES));
-  localStorage.setItem(ATTEMPTS_KEY, JSON.stringify(INITIAL_TEST_ATTEMPTS));
-  localStorage.setItem(MOCK_TESTS_KEY, JSON.stringify(INITIAL_MOCK_TESTS));
+  memCandidates = sortCandidatesNewestFirst(INITIAL_CANDIDATES);
+  memAttempts = sortAttemptsNewestFirst(INITIAL_TEST_ATTEMPTS);
+  memMockTests = INITIAL_MOCK_TESTS;
+  void postIeltsAction('UPSERT_IELTS_MOCK_TESTS', { mockTests: INITIAL_MOCK_TESTS });
+  INITIAL_CANDIDATES.forEach((c) => void postIeltsAction('UPSERT_IELTS_CANDIDATE', c));
+  INITIAL_TEST_ATTEMPTS.forEach((a) => void postIeltsAction('UPSERT_IELTS_ATTEMPT', a));
+  void idbSet(CANDIDATES_KEY, memCandidates);
+  void idbSet(ATTEMPTS_KEY, memAttempts);
+  void idbSet(MOCK_TESTS_KEY, memMockTests);
+  safeWriteLocalStorage(CANDIDATES_KEY, memCandidates);
+  safeWriteLocalStorage(ATTEMPTS_KEY, memAttempts);
+  safeWriteLocalStorage(MOCK_TESTS_KEY, memMockTests);
   if (INITIAL_CANDIDATES.length > 0) {
-    localStorage.setItem(CURRENT_CANDIDATE_KEY, JSON.stringify(INITIAL_CANDIDATES[0]));
+    safeWriteLocalStorage(CURRENT_CANDIDATE_KEY, INITIAL_CANDIDATES[0]);
   }
-  postIeltsAction('UPSERT_IELTS_MOCK_TESTS', { mockTests: INITIAL_MOCK_TESTS });
-  INITIAL_CANDIDATES.forEach((c) => postIeltsAction('UPSERT_IELTS_CANDIDATE', c));
-  INITIAL_TEST_ATTEMPTS.forEach((a) => postIeltsAction('UPSERT_IELTS_ATTEMPT', a));
 }
 
 export function setCurrentCandidate(candidate: Candidate | null): void {
@@ -420,13 +694,15 @@ export function setCurrentCandidate(candidate: Candidate | null): void {
   if (!candidate) {
     localStorage.removeItem(CURRENT_CANDIDATE_KEY);
   } else {
-    localStorage.setItem(CURRENT_CANDIDATE_KEY, JSON.stringify(candidate));
+    safeWriteLocalStorage(CURRENT_CANDIDATE_KEY, candidate);
   }
 }
 
 export function updateAttemptEvaluation(
   attemptId: string,
   updates: {
+    listeningBand?: number;
+    readingBand?: number;
     writingBand?: number;
     writingFeedback?: string;
     speakingBand?: number;
@@ -438,9 +714,17 @@ export function updateAttemptEvaluation(
   }
 ): TestAttempt | null {
   const attempts = getTestAttempts();
-  const target = attempts.find((a) => a.id === attemptId);
-  if (!target) return null;
+  const existing = attempts.find((a) => a.id === attemptId);
+  if (!existing) return null;
 
+  const target: TestAttempt = JSON.parse(JSON.stringify(existing));
+
+  if (updates.listeningBand !== undefined) {
+    target.scores.listening.bandScore = updates.listeningBand;
+  }
+  if (updates.readingBand !== undefined) {
+    target.scores.reading.bandScore = updates.readingBand;
+  }
   if (updates.writingBand !== undefined) {
     target.scores.writing.bandScore = updates.writingBand;
   }
@@ -477,18 +761,23 @@ export function getMockTests(): MockTest[] {
   if (typeof window === 'undefined') return INITIAL_MOCK_TESTS;
   ensureCleanUtf8Storage();
   void syncIeltsFromServer();
+  if (memMockTests && memMockTests.length > 0) {
+    return memMockTests;
+  }
   const stored = localStorage.getItem(MOCK_TESTS_KEY);
   if (!stored) {
-    localStorage.setItem(MOCK_TESTS_KEY, JSON.stringify(INITIAL_MOCK_TESTS));
+    memMockTests = INITIAL_MOCK_TESTS;
+    void idbSet(MOCK_TESTS_KEY, INITIAL_MOCK_TESTS);
     return INITIAL_MOCK_TESTS;
   }
   try {
     const parsed: MockTest[] = JSON.parse(stored);
     if (Array.isArray(parsed) && parsed.length > 0) {
       const hydrated = parsed.map((t) => hydrateMockTestDefaults(t));
+      memMockTests = hydrated;
       return hydrated;
     }
-    localStorage.setItem(MOCK_TESTS_KEY, JSON.stringify(INITIAL_MOCK_TESTS));
+    memMockTests = INITIAL_MOCK_TESTS;
     return INITIAL_MOCK_TESTS;
   } catch {
     return INITIAL_MOCK_TESTS;
@@ -497,7 +786,7 @@ export function getMockTests(): MockTest[] {
 
 export function saveMockTest(newTest: MockTest): void {
   if (typeof window === 'undefined') return;
-  const tests = getMockTests();
+  const tests = [...getMockTests()];
   const hydrated = hydrateMockTestDefaults(newTest);
   const existingIdx = tests.findIndex((t) => t.id === hydrated.id);
   if (existingIdx >= 0) {
@@ -505,15 +794,19 @@ export function saveMockTest(newTest: MockTest): void {
   } else {
     tests.unshift(hydrated);
   }
-  localStorage.setItem(MOCK_TESTS_KEY, JSON.stringify(tests));
-  postIeltsAction('UPSERT_IELTS_MOCK_TESTS', { mockTests: tests });
+  memMockTests = tests;
+  void postIeltsAction('UPSERT_IELTS_MOCK_TESTS', { mockTests: tests });
+  void idbSet(MOCK_TESTS_KEY, tests);
+  safeWriteLocalStorage(MOCK_TESTS_KEY, tests);
 }
 
 export function deleteMockTest(testId: string): void {
   if (typeof window === 'undefined') return;
   const tests = getMockTests().filter((t) => t.id !== testId);
-  localStorage.setItem(MOCK_TESTS_KEY, JSON.stringify(tests));
-  postIeltsAction('UPSERT_IELTS_MOCK_TESTS', { mockTests: tests });
+  memMockTests = tests;
+  void postIeltsAction('UPSERT_IELTS_MOCK_TESTS', { mockTests: tests });
+  void idbSet(MOCK_TESTS_KEY, tests);
+  safeWriteLocalStorage(MOCK_TESTS_KEY, tests);
 }
 
 export function toggleMockTestLock(testId: string): MockTest | null {
@@ -521,10 +814,13 @@ export function toggleMockTestLock(testId: string): MockTest | null {
   const tests = getMockTests();
   const target = tests.find((t) => t.id === testId);
   if (!target) return null;
-  target.isLocked = !target.isLocked;
-  target.tier = target.isLocked ? 'locked' : 'free';
-  saveMockTest(target);
-  return target;
+  const updated = {
+    ...target,
+    isLocked: !target.isLocked,
+    tier: (!target.isLocked ? 'locked' : 'free') as 'locked' | 'free',
+  };
+  saveMockTest(updated);
+  return updated;
 }
 
 export function setAllCambridgeTestsLockState(locked: boolean): MockTest[] {
@@ -539,8 +835,10 @@ export function setAllCambridgeTestsLockState(locked: boolean): MockTest[] {
     }
     return t;
   });
-  localStorage.setItem(MOCK_TESTS_KEY, JSON.stringify(tests));
-  postIeltsAction('UPSERT_IELTS_MOCK_TESTS', { mockTests: tests });
+  memMockTests = tests;
+  void postIeltsAction('UPSERT_IELTS_MOCK_TESTS', { mockTests: tests });
+  void idbSet(MOCK_TESTS_KEY, tests);
+  safeWriteLocalStorage(MOCK_TESTS_KEY, tests);
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new Event('bubt_ielts_synced'));
   }
@@ -554,7 +852,7 @@ export function getVisitCount(): number {
   if (typeof window === 'undefined') return DEFAULT_VISIT_COUNT;
   const stored = localStorage.getItem(VISIT_COUNT_KEY);
   if (!stored) {
-    localStorage.setItem(VISIT_COUNT_KEY, DEFAULT_VISIT_COUNT.toString());
+    safeWriteLocalStorage(VISIT_COUNT_KEY, DEFAULT_VISIT_COUNT.toString());
     return DEFAULT_VISIT_COUNT;
   }
   return parseInt(stored, 10) || DEFAULT_VISIT_COUNT;
@@ -564,7 +862,7 @@ export function incrementVisitCount(): number {
   if (typeof window === 'undefined') return DEFAULT_VISIT_COUNT;
   const current = getVisitCount();
   const next = current + 1;
-  localStorage.setItem(VISIT_COUNT_KEY, next.toString());
+  safeWriteLocalStorage(VISIT_COUNT_KEY, next.toString());
   return next;
 }
 
@@ -580,7 +878,7 @@ export function getInstitutionalUnlockCode(): string {
   if (typeof window === 'undefined') return DEFAULT_UNLOCK_CODE;
   const stored = localStorage.getItem(MOCK_UNLOCK_CODE_KEY);
   if (!stored) {
-    localStorage.setItem(MOCK_UNLOCK_CODE_KEY, DEFAULT_UNLOCK_CODE);
+    safeWriteLocalStorage(MOCK_UNLOCK_CODE_KEY, DEFAULT_UNLOCK_CODE);
     return DEFAULT_UNLOCK_CODE;
   }
   return stored.toUpperCase().trim();
@@ -589,8 +887,8 @@ export function getInstitutionalUnlockCode(): string {
 export function setInstitutionalUnlockCode(newCode: string): void {
   if (typeof window === 'undefined') return;
   const sanitized = (newCode || DEFAULT_UNLOCK_CODE).trim().toUpperCase();
-  localStorage.setItem(MOCK_UNLOCK_CODE_KEY, sanitized);
-  postIeltsAction('UPSERT_IELTS_CONFIG', { unlockCode: sanitized });
+  safeWriteLocalStorage(MOCK_UNLOCK_CODE_KEY, sanitized);
+  void postIeltsAction('UPSERT_IELTS_CONFIG', { unlockCode: sanitized });
 }
 
 export function isTestUnlockedInSession(testId: string): boolean {
