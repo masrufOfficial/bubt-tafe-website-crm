@@ -26,9 +26,20 @@ interface LocalIeltsStore {
 const IELTS_SCHEMA_VERSION = "v6_cambridge_33_plus_neural_audio";
 
 function mergeWithInitialMockTests(existing: any[] | null | undefined, markAsCurrentSchema = false): any[] {
+  const normalizeTest = (t: any) =>
+    typeof t?.description === "string" && /Room 307|Building 01/i.test(t.description)
+      ? {
+          ...t,
+          description: t.description
+            .replace(/Room 307/g, "Room 703")
+            .replace(/Building 01/g, "Building 05"),
+        }
+      : t;
+
   const map = new Map<string, any>();
   if (Array.isArray(existing)) {
-    existing.forEach((t) => {
+    existing.forEach((raw) => {
+      const t = normalizeTest(raw);
       if (t && t.id) {
         map.set(t.id, markAsCurrentSchema ? { ...t, schemaVersion: IELTS_SCHEMA_VERSION } : t);
       }

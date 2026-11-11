@@ -40,7 +40,7 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
       email: email.trim(),
       mobile: mobile.trim(),
       university: university.trim() || 'BUBT',
-      address: address.trim() || 'Room 307, Building 01, BUBT Campus, Mirpur-2, Dhaka',
+      address: address.trim() || 'Room 703, Building 05, BUBT Campus, Mirpur-2, Dhaka',
       targetBand: targetBand,
       registeredAt: new Date().toISOString(),
     };
@@ -190,7 +190,7 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
                     setEmail('masruf@bubt.edu.bd');
                     setMobile('01827459921');
                     setUniversity('BUBT (Dept of CSE)');
-                    setAddress('Room 307, Building 01, BUBT Campus, Mirpur-2, Dhaka');
+                    setAddress('Room 703, Building 05, BUBT Campus, Mirpur-2, Dhaka');
                     setTargetBand(8.0);
                   }}
                   className="text-[11px] font-bold text-slate-500 hover:text-[#df5647] bg-slate-100 hover:bg-slate-200/80 px-2.5 py-1 rounded-lg transition-colors"

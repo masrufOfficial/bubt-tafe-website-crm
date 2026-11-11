@@ -39,7 +39,7 @@ export const InstitutionalUnlockModal: React.FC<InstitutionalUnlockModalProps> =
         onUnlocked();
       }, 700);
     } else {
-      setErrorMessage('Invalid access code. Please check with your invigilator or Room 307 desk.');
+      setErrorMessage('Invalid access code. Please check with your invigilator or Room 703 desk.');
     }
   };
 
@@ -82,7 +82,7 @@ export const InstitutionalUnlockModal: React.FC<InstitutionalUnlockModalProps> =
             <span>Official BUBT Examination Session</span>
           </div>
           <p className="text-[11px] text-slate-300 leading-relaxed">
-            This examination is designated for formal institutional assessment. Test scores are sealed into the faculty moderation desk and hardcopy signed TRFs must be collected from Room 307.
+            This examination is designated for formal institutional assessment. Test scores are sealed into the faculty moderation desk and hardcopy signed TRFs must be collected from Room 703.
           </p>
         </div>
 
@@ -146,14 +146,14 @@ export const InstitutionalUnlockModal: React.FC<InstitutionalUnlockModalProps> =
         <div className="p-3 rounded-2xl bg-white/5 border border-white/10 text-left space-y-1 text-xs">
           <span className="text-[11px] font-bold text-slate-300 block">Institutional Exam Authorization</span>
           <p className="text-[10px] text-slate-400 leading-relaxed">
-            Please obtain your session access code from the examination invigilator or the BUBT TAFE Room 307 moderation desk.
+            Please obtain your session access code from the examination invigilator or the BUBT TAFE Room 703 moderation desk.
           </p>
         </div>
 
         {/* Footer info */}
         <div className="pt-2 border-t border-white/10 flex items-center justify-between text-[10px] text-slate-500 font-mono">
           <span className="flex items-center gap-1">
-            <Building2 className="w-3 h-3 text-amber-400" /> Room 307 Desk Active
+            <Building2 className="w-3 h-3 text-amber-400" /> Room 703 Desk Active
           </span>
           <span>BUBT TAFE Exam Protocol</span>
         </div>

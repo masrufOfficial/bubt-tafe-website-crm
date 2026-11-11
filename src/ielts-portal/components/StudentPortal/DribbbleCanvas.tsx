@@ -241,7 +241,7 @@ export const DribbbleCanvas: React.FC<DribbbleCanvasProps> = ({
                   }`}
                 >
                   <Building2 className="w-4 h-4 text-amber-600" />
-                  <span>Room 307</span>
+                  <span>Room 703</span>
                 </button>
               </nav>
 
@@ -372,7 +372,7 @@ export const DribbbleCanvas: React.FC<DribbbleCanvasProps> = ({
                 }`}
               >
                 <Building2 className="w-4 h-4 text-slate-400" />
-                <span>Room 307 Notice</span>
+                <span>Room 703 Notice</span>
               </button>
             </nav>
           </div>
@@ -384,7 +384,7 @@ export const DribbbleCanvas: React.FC<DribbbleCanvasProps> = ({
               <span>01827459921</span>
             </div>
             <div className="text-[10px] text-slate-400">
-              Room 307, Building 01, BUBT Campus
+              Room 703, Building 05, BUBT Campus
             </div>
 
             <div className="pt-2 text-[10px] text-slate-400">
@@ -473,7 +473,7 @@ export const DribbbleCanvas: React.FC<DribbbleCanvasProps> = ({
                 <span>•</span>
                 <button type="button" onClick={() => setSearchQuery('Reading')} className="hover:text-white underline decoration-white/30">#Reading Passages</button>
                 <span>•</span>
-                <button type="button" onClick={() => scrollTo('notice-section', 'notice')} className="hover:text-white underline decoration-white/30 text-red-200">#Room 307 Collection</button>
+                <button type="button" onClick={() => scrollTo('notice-section', 'notice')} className="hover:text-white underline decoration-white/30 text-red-200">#Room 703 Collection</button>
               </div>
             </div>
           </section>
@@ -552,7 +552,7 @@ export const DribbbleCanvas: React.FC<DribbbleCanvasProps> = ({
               </div>
             </div>
 
-            {/* Card 4: Room 307 TRF Handover (Distinct Institutional Hero Bento Card) */}
+            {/* Card 4: Room 703 TRF Handover (Distinct Institutional Hero Bento Card) */}
             <div className="bg-gradient-to-br from-[#0b2860] via-slate-950 to-[#0b2860] rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 text-white shadow-lg hover:shadow-2xl transition-all duration-300 hover:-translate-y-1 flex flex-col justify-between group relative overflow-hidden">
               <div className="absolute top-0 right-0 w-24 h-24 bg-[#df5647]/20 rounded-full blur-2xl" />
               <div className="flex items-center justify-between mb-2 sm:mb-4 relative z-10">
@@ -565,10 +565,10 @@ export const DribbbleCanvas: React.FC<DribbbleCanvasProps> = ({
               </div>
               <div className="space-y-0.5 sm:space-y-1 relative z-10">
                 <div className="text-2xl sm:text-4xl font-black text-white tracking-tight leading-none">
-                  Room 307
+                  Room 703
                 </div>
                 <div className="text-xs sm:text-sm font-bold text-amber-300">
-                  Building 01
+                  Building 05
                 </div>
                 <p className="text-[11px] sm:text-xs text-slate-300 font-medium leading-relaxed hidden sm:block">
                   Collect verified signed paper TRF in-person
@@ -689,7 +689,7 @@ export const DribbbleCanvas: React.FC<DribbbleCanvasProps> = ({
           </section>
 
           {/* =========================================================================
-              ROOM 307 OFFICIAL NOTICE BANNER
+              ROOM 703 OFFICIAL NOTICE BANNER
           ========================================================================= */}
           <section id="notice-section" className="scroll-mt-8">
             <OfficeNoticeBanner />
@@ -704,7 +704,7 @@ export const DribbbleCanvas: React.FC<DribbbleCanvasProps> = ({
                 Product of BUBT TAFE & Developed by Masruf Rahman (<a href="https://www.masrufrahman.info" target="_blank" rel="noreferrer" className="text-[#df5647] hover:underline">www.masrufrahman.info</a>)
               </p>
               <p className="text-[11px] text-slate-400 mt-0.5">
-                © 2026 BUBT TAFE IELTS Academy. Room 307, Building 01, Mirpur-2, Dhaka.
+                © 2026 BUBT TAFE IELTS Academy. Room 703, Building 05, Mirpur-2, Dhaka.
               </p>
             </div>
 

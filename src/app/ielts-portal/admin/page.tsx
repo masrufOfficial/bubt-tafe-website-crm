@@ -405,7 +405,7 @@ export default function AdminPage() {
                   <span className="font-extrabold text-sm sm:text-base text-[#0b2860] tracking-tight">IELTS Academy</span>
                   <span className="font-extrabold text-sm sm:text-base text-[#df5647]">BUBT</span>
                   <span className="hidden sm:inline-block px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-50 text-amber-800 border border-amber-200">
-                    Room 307
+                    Room 703
                   </span>
                 </div>
                 <p className="text-[10px] text-slate-500 font-medium truncate hidden md:block">
@@ -722,14 +722,14 @@ export default function AdminPage() {
             </div>
           </div>
 
-          {/* Bottom Room 307 Badge */}
+          {/* Bottom Room 703 Badge */}
           <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 text-xs text-slate-600 space-y-1.5">
             <div className="flex items-center gap-2 font-bold text-[#0b2860]">
               <Building2 className="w-4 h-4 text-[#df5647]" />
-              <span>Room 307 Protocol</span>
+              <span>Room 703 Protocol</span>
             </div>
             <p className="text-[11px] text-slate-500 leading-relaxed">
-              Official physical TRFs are distributed exclusively at Room 307, Bldg 01 upon student ID slip verification.
+              Official physical TRFs are distributed exclusively at Room 703, Bldg 05 upon student ID slip verification.
             </p>
             <div className="pt-1.5 border-t border-slate-200/80 text-[10px] text-slate-400">
               Developed by <strong className="text-slate-700">Masruf Rahman</strong>
@@ -751,7 +751,7 @@ export default function AdminPage() {
                     Academy Intelligence &amp; Overview
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-                    Live operational metrics for candidates, website visits, mock exams, and Room 307 TRF distribution.
+                    Live operational metrics for candidates, website visits, mock exams, and Room 703 TRF distribution.
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -859,7 +859,7 @@ export default function AdminPage() {
                 </div>
               </div>
 
-              {/* Secondary Operational Cards: Cambridge Distribution & Room 307 Protocol */}
+              {/* Secondary Operational Cards: Cambridge Distribution & Room 703 Protocol */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 {/* Cambridge Mock Test Bank Distribution */}
                 <div className="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
@@ -913,11 +913,11 @@ export default function AdminPage() {
                   </div>
 
                   <p className="text-xs text-slate-500 leading-relaxed">
-                    Locked institutional mocks conceal all online test scores from students. Candidate answers are sealed into this Admin Desk and candidates collect signed physical TRFs from Room 307.
+                    Locked institutional mocks conceal all online test scores from students. Candidate answers are sealed into this Admin Desk and candidates collect signed physical TRFs from Room 703.
                   </p>
                 </div>
 
-                {/* Room 307 TRF Operation Summary */}
+                {/* Room 703 TRF Operation Summary */}
                 <div className="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2.5">
@@ -925,9 +925,9 @@ export default function AdminPage() {
                         <Building2 className="w-5 h-5" />
                       </div>
                       <div>
-                        <h3 className="font-bold text-slate-900 text-sm">Room 307 TRF Dispatch Desk</h3>
+                        <h3 className="font-bold text-slate-900 text-sm">Room 703 TRF Dispatch Desk</h3>
                         <p className="text-[11px] text-slate-500">
-                          Building 01, Level 03 · Desk Hours: Sun–Thu, 9 AM – 5 PM
+                          Building 05, Level 07 · Desk Hours: Sun–Thu, 9 AM – 5 PM
                         </p>
                       </div>
                     </div>
@@ -1187,7 +1187,7 @@ export default function AdminPage() {
                                   </span>
                                 ) : (
                                   <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
-                                    <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Ready 307
+                                    <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Ready 703
                                   </span>
                                 )}
                               </div>
@@ -1500,7 +1500,7 @@ export default function AdminPage() {
                     Candidate Examination Dossiers
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-                    Faculty moderation, certified scoring, and official Test Report Form (TRF) print dispatch for Room 307.
+                    Faculty moderation, certified scoring, and official Test Report Form (TRF) print dispatch for Room 703.
                   </p>
                 </div>
               </div>
@@ -1517,7 +1517,7 @@ export default function AdminPage() {
 
                 <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs">
                   <span className="text-[10px] sm:text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1">
-                    TRF Ready (Room 307)
+                    TRF Ready (Room 703)
                   </span>
                   <div className="text-2xl sm:text-3xl font-black text-emerald-600 font-mono">{evaluatedCandidatesCount}</div>
                   <span className="text-[11px] text-emerald-700 font-semibold mt-1 block">Official Handover</span>
@@ -1570,7 +1570,7 @@ export default function AdminPage() {
                         statusFilter === 'evaluated' ? 'bg-white text-emerald-800 shadow-2xs' : 'text-slate-500 hover:text-slate-800'
                       }`}
                     >
-                      Ready at 307 ({evaluatedCandidatesCount})
+                      Ready at 703 ({evaluatedCandidatesCount})
                     </button>
                     <button
                       onClick={() => setStatusFilter('pending')}
@@ -1698,7 +1698,7 @@ export default function AdminPage() {
                                       </button>
                                     ) : attempt.scores.speaking.mode === 'examiner_interview' ? (
                                       <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
-                                        Room 307 Viva
+                                        Room 703 Viva
                                       </span>
                                     ) : null}
                                     {totalWords > 0 && (
@@ -1757,7 +1757,7 @@ export default function AdminPage() {
                                 {isEvaluated ? (
                                   <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
                                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                                    <span>Ready at Room 307</span>
+                                    <span>Ready at Room 703</span>
                                   </span>
                                 ) : attempt ? (
                                   <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full">
@@ -1849,7 +1849,7 @@ export default function AdminPage() {
                                 )}
                                 {attempt.scores.speaking.mode === 'examiner_interview' && !hasVoiceAudio && (
                                   <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
-                                    Room 307 Viva
+                                    Room 703 Viva
                                   </span>
                                 )}
                               </div>
@@ -1903,7 +1903,7 @@ export default function AdminPage() {
                           <div>
                             {isEvaluated ? (
                               <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
-                                <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Ready Room 307
+                                <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Ready Room 703
                               </span>
                             ) : attempt ? (
                               <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">
@@ -2020,7 +2020,7 @@ export default function AdminPage() {
                   <div className="divide-y divide-slate-100 text-xs">
                     <div className="py-2.5 flex justify-between">
                       <span className="text-slate-500">Institutional Office</span>
-                      <strong className="text-slate-800">Room 307, Building 01, BUBT Permanent Campus</strong>
+                      <strong className="text-slate-800">Room 703, Building 05, BUBT Permanent Campus</strong>
                     </div>
                     <div className="py-2.5 flex justify-between">
                       <span className="text-slate-500">Scoring Engine</span>
@@ -2050,7 +2050,7 @@ export default function AdminPage() {
                   </div>
 
                   <p className="text-xs text-slate-600 leading-relaxed">
-                    Generate the unified executive PDF report containing all registered candidate scores, CEFR bands, and Room 307 handover status, or export raw CSV data.
+                    Generate the unified executive PDF report containing all registered candidate scores, CEFR bands, and Room 703 handover status, or export raw CSV data.
                   </p>
 
                   <div className="flex flex-col sm:flex-row gap-2 pt-2">
@@ -2087,7 +2087,7 @@ export default function AdminPage() {
                         </span>
                       </div>
                       <p className="text-xs text-slate-500 mt-0.5">
-                        Candidates taking locked institutional mock exams must enter this code or receive authorization from Room 307.
+                        Candidates taking locked institutional mock exams must enter this code or receive authorization from Room 703.
                       </p>
                     </div>
                   </div>
@@ -2333,7 +2333,7 @@ export default function AdminPage() {
                         <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white border border-slate-200 text-slate-700">
                           Mode:{' '}
                           {selectedAttempt.scores.speaking.mode === 'examiner_interview'
-                            ? 'In-Person Room 307 Viva'
+                            ? 'In-Person Room 703 Viva'
                             : 'Microphone Audio Capture'}
                         </span>
                       </div>
@@ -2375,7 +2375,7 @@ export default function AdminPage() {
                               ) : (
                                 <p className="text-[11px] text-slate-500 italic">
                                   {selectedAttempt.scores.speaking.mode === 'examiner_interview'
-                                    ? 'Candidate opted for live face-to-face Room 307 examiner interview.'
+                                    ? 'Candidate opted for live face-to-face Room 703 examiner interview.'
                                     : part.url?.startsWith('simulated-')
                                     ? `Legacy placeholder ("${part.url}") — no audio was captured for this part.`
                                     : 'No voice recording was captured for this part.'}

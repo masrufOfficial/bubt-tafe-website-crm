@@ -1437,7 +1437,7 @@ export default function PublicLandingPage() {
                 <p className="text-slate-300 text-xs sm:text-sm leading-relaxed max-w-2xl mx-auto lg:mx-0">
                   {lang === "BN"
                     ? "বিইউবিটি তাফে ট্রেনিং সেন্টারের নিজস্ব কম্পিউটার-ডেলিভারড IELTS মক টেস্ট পোর্টালে (Cambridge 10–21 Archive) অংশগ্রহণ করুন। Listening, Reading, Writing (Automated NLP Evaluation) ও Speaking মডিউলে পূর্ণাঙ্গ পরীক্ষা দিয়ে অফিসিয়াল Test Report Form (TRF) সংগ্রহ করুন।"
-                    : "Experience authentic computer-delivered IELTS mock examinations powered by BUBT TAFE. Practice with the complete Cambridge IELTS 10–21 Archive across Listening, Reading, Writing (instant NLP band scoring), and Speaking with certified faculty evaluation and physical Test Report Form (TRF) certification at Room 307."}
+                    : "Experience authentic computer-delivered IELTS mock examinations powered by BUBT TAFE. Practice with the complete Cambridge IELTS 10–21 Archive across Listening, Reading, Writing (instant NLP band scoring), and Speaking with certified faculty evaluation and physical Test Report Form (TRF) certification at Room 703, Building 05."}
                 </p>
 
                 {/* 4 Skill Module Pills */}
@@ -1456,7 +1456,7 @@ export default function PublicLandingPage() {
                   </div>
                   <div className="p-3 rounded-2xl bg-white/5 border border-white/10">
                     <div className="text-xs font-extrabold text-purple-400">Speaking</div>
-                    <div className="text-[11px] text-slate-400 mt-0.5">Audio Lab &amp; Room 307</div>
+                    <div className="text-[11px] text-slate-400 mt-0.5">Audio Lab &amp; Room 703</div>
                   </div>
                 </div>
 
@@ -1514,7 +1514,7 @@ export default function PublicLandingPage() {
                     </div>
                     <div className="flex items-center justify-between p-2.5 rounded-xl bg-white/5">
                       <span>Official Sealed TRF Collection</span>
-                      <span className="font-mono font-bold text-amber-300">Room 307, Bldg 01</span>
+                      <span className="font-mono font-bold text-amber-300">Room 703, Bldg 05</span>
                     </div>
                   </div>
 

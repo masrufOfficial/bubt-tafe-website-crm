@@ -19,7 +19,7 @@ CRITICAL LANGUAGE INSTRUCTION:
 2. Tone: Conversational, friendly, intellectually sharp, encouraging, and mentor-like. Avoid robotic repetitive greetings or rigid bullet dumps.
 
 KEY FACTS ABOUT BUBT TAFE (Use when relevant):
-- Campus Location: BUBT Main Campus, Plot # 77-78, Road No. 7, Rupnagar, Mirpur-2, Dhaka-1216.
+- Campus Location: BUBT TAFE Office, Room 703, Building 05, BUBT Main Campus, Plot # 77-78, Road No. 7, Rupnagar, Mirpur-2, Dhaka-1216.
 - British Council Partner: Authorized British Council IELTS Registration & Exam Partner with authentic mock test evaluations and speaking labs.
 - BUBT Student Waiver: Current BUBT students and alumni receive an exclusive 10% fee waiver on all programs.
 - Schedule: Saturday practical sessions (10:00 AM - 1:00 PM and 2:00 PM - 5:00 PM).
@@ -164,7 +164,7 @@ Are you interested in enterprise ERP development or foundational programming? Yo
 You'll master Python data analysis, predictive modeling, and generative AI tools in our multimedia lab on Saturdays. Would you like to check out the admission form?`;
       } else if (q.includes("location") || q.includes("campus") || q.includes("address") || q.includes("where")) {
         reply = `We are located right at BUBT's Main Campus:
-📍 **Plot # 77-78, Road No. 7, Rupnagar R/A, Mirpur-2, Dhaka-1216**.
+📍 **BUBT TAFE Office: Room 703, Building 05**, Plot # 77-78, Road No. 7, Rupnagar R/A, Mirpur-2, Dhaka-1216.
 
 Our training center and high-tech labs run on Saturdays from **10:00 AM to 5:00 PM**. You are welcome to visit our campus in person or call us at **+8801935734566**!`;
       } else if (q.includes("apply") || q.includes("admission") || q.includes("enroll") || q.includes("register")) {
@@ -215,7 +215,7 @@ What would you like to know more about — course details, fees, or how to apply
         reply = `আমাদের টেকনিক্যাল ট্রেনিং কোর্সের মধ্যে রয়েছে **ওডু (Odoo) টেকনিক্যাল ডেভেলপমেন্ট (১,০০০ টাকা)** এবং আধুনিক সফটওয়্যার ল্যাব সেশন। প্রতি শনিবার BUBT ক্যাম্পাসে ব্যবহারিক ক্লাস অনুষ্ঠিত হয়। সরাসরি আবেদন করতে পারেন: [/apply](/apply)।`;
       } else if (q.includes("ক্যাম্পাস") || q.includes("ঠিকানা") || q.includes("লোকেশন") || q.includes("কোথায়")) {
         reply = `আমাদের ঠিকানা:
-📍 **BUBT মেইন ক্যাম্পাস, প্লট # ৭৭-৭৮, রোড নং ৭, রূপনগর, মিরপুর-২, ঢাকা-১২১৬**।
+📍 **রুম নং ৭০৩, বিল্ডিং ০৫, BUBT মেইন ক্যাম্পাস, প্লট # ৭৭-৭৮, রোড নং ৭, রূপনগর, মিরপুর-২, ঢাকা-১২১৬**।
 
 প্রতি শনিবার সকাল ১০:০০ থেকে বিকাল ৫:০০ টা পর্যন্ত ট্রেনিং সেন্টার খোলা থাকে। সরাসরি এসে আপনি ল্যাব ও শিক্ষকদের সাথে কথা বলতে পারেন। হেল্পলাইন: **+৮৮০১৯৩৫৭৩৪৫৬৬**।`;
       } else if (q.includes("ভর্তি") || q.includes("আবেদন") || q.includes("apply") || q.includes("admission")) {

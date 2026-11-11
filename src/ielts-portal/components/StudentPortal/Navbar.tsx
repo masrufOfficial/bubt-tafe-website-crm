@@ -38,7 +38,7 @@ export const StudentNavbar: React.FC<StudentNavbarProps> = ({
             </span>
             <span className="hidden xl:flex items-center gap-1.5 text-blue-200/80">
               <MapPin className="w-3 h-3 text-red-400" />
-              Room 307, Building 01, Mirpur-2, Dhaka
+              Room 703, Building 05, Mirpur-2, Dhaka
             </span>
           </div>
 

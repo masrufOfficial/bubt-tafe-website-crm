@@ -222,7 +222,7 @@ export default function StudentHomePage() {
     const writingEval = evaluateWritingSubmission(task1Text, task2Text, activeTest.type);
     const writingBand = writingEval.overallBand || 6.5;
 
-    // 4. Speaking score: Audio preserved for human faculty assessment at Room 307
+    // 4. Speaking score: Audio preserved for human faculty assessment at Room 703
     const speakingBand = speakingData.bandScore || 0; // 0 indicates pending examiner evaluation
     const provisionalSpeaking = speakingBand > 0 ? speakingBand : 7.0;
 
@@ -240,7 +240,7 @@ export default function StudentHomePage() {
       testType: activeTest.type,
       startedAt: nowIso,
       completedAt: nowIso,
-      status: 'pending', // Sealed for human examiner scoring at Room 307
+      status: 'pending', // Sealed for human examiner scoring at Room 703
       overallBandScore: overallBand,
       cefrLevel: cefr,
       isLockedMock: isLocked,
@@ -277,7 +277,7 @@ export default function StudentHomePage() {
           graScore: 0,
           prScore: 0,
           bandScore: speakingBand,
-          feedback: speakingData.feedback || 'Candidate audio speech captured. Pending certified human examiner assessment at BUBT TAFE Room 307.',
+          feedback: speakingData.feedback || 'Candidate audio speech captured. Pending certified human examiner assessment at BUBT TAFE Room 703.',
           completedAt: nowIso,
         },
       },

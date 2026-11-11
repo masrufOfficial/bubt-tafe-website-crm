@@ -24,7 +24,7 @@ export const OfficeNoticeBanner: React.FC = () => {
               </span>
             </div>
             <h3 className="text-xl sm:text-2xl font-black text-slate-900 mt-1">
-              Official TRF Collection &mdash; Room 307, Building 01
+              Official TRF Collection &mdash; Room 703, Building 05
             </h3>
           </div>
         </div>
@@ -69,9 +69,9 @@ export const OfficeNoticeBanner: React.FC = () => {
               <span className="w-6 h-6 rounded-full bg-[#df5647] text-white font-black text-xs flex items-center justify-center">3</span>
               <MapPin className="w-4 h-4 text-[#df5647]" />
             </div>
-            <h4 className="font-bold text-sm text-slate-900">Room&nbsp;307 Collection</h4>
+            <h4 className="font-bold text-sm text-slate-900">Room&nbsp;703 Collection</h4>
             <p className="text-xs text-slate-500 font-medium leading-relaxed">
-              Visit <strong>Office Room 307 (Building 01)</strong> with your Candidate ID to collect your signed physical TRF.
+              Visit <strong>Office Room 703 (Building 05)</strong> with your Candidate ID to collect your signed physical TRF.
             </p>
           </div>
         </div>

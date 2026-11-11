@@ -359,8 +359,8 @@ export const SpeakingSection: React.FC<SpeakingSectionProps> = ({
         typeof window !== 'undefined' &&
         !window.confirm(
           hasAnyAudio
-            ? 'Submit exam with In-Person Interview (Room 307)? Any recorded clips will still be attached.'
-            : 'No voice audio is recorded. Confirm In-Person Speaking Interview at Room 307 instead of voice recording?'
+            ? 'Submit exam with In-Person Interview (Room 703)? Any recorded clips will still be attached.'
+            : 'No voice audio is recorded. Confirm In-Person Speaking Interview at Room 703 instead of voice recording?'
         )
       ) {
         return;
@@ -375,7 +375,7 @@ export const SpeakingSection: React.FC<SpeakingSectionProps> = ({
             }
           : undefined,
         bandScore: 0,
-        feedback: 'Candidate selected in-person examiner interview at BUBT TAFE Language Assessment Office (Room 307, Building 01).',
+        feedback: 'Candidate selected in-person examiner interview at BUBT TAFE Language Assessment Office (Room 703, Building 05).',
       });
     } else {
       if (
@@ -394,10 +394,10 @@ export const SpeakingSection: React.FC<SpeakingSectionProps> = ({
           part2AudioUrl: recordedAudios.part2 || undefined,
           part3AudioUrl: recordedAudios.part3 || undefined,
         },
-        bandScore: 0, // 0 signifies pending faculty examiner assessment at Room 307
+        bandScore: 0, // 0 signifies pending faculty examiner assessment at Room 703
         feedback: hasAnyAudio
-          ? 'Candidate spoken voice recording captured. Transmitted to Room 307 certified examiner board for manual rubric evaluation.'
-          : 'Submitted without voice recording; pending Room 307 examiner follow-up.',
+          ? 'Candidate spoken voice recording captured. Transmitted to Room 703 certified examiner board for manual rubric evaluation.'
+          : 'Submitted without voice recording; pending Room 703 examiner follow-up.',
       });
     }
   };
@@ -415,7 +415,7 @@ export const SpeakingSection: React.FC<SpeakingSectionProps> = ({
               IELTS Speaking Module (11 - 14 Minutes)
             </span>
             <h3 className="text-sm font-bold text-slate-900">
-              Audio Recording Station &amp; Room 307 Trainer Evaluation
+              Audio Recording Station &amp; Room 703 Trainer Evaluation
             </h3>
           </div>
         </div>
@@ -442,7 +442,7 @@ export const SpeakingSection: React.FC<SpeakingSectionProps> = ({
             }`}
           >
             <Calendar className="w-3.5 h-3.5" />
-            In-Person Interview (Room 307)
+            In-Person Interview (Room 703)
           </button>
         </div>
       </div>
@@ -455,17 +455,17 @@ export const SpeakingSection: React.FC<SpeakingSectionProps> = ({
           </div>
 
           <h3 className="text-xl font-bold text-slate-900">
-            In-Person Examiner Interview at Room 307
+            In-Person Examiner Interview at Room 703
           </h3>
 
           <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-            Sit your Speaking test face-to-face with a certified BUBT TAFE IELTS examiner at Room 307, Building 01. Your written test results will be submitted and the examiner will moderate your speaking band on the official TRF.
+            Sit your Speaking test face-to-face with a certified BUBT TAFE IELTS examiner at Room 703, Building 05. Your written test results will be submitted and the examiner will moderate your speaking band on the official TRF.
           </p>
 
           <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 text-left text-xs space-y-2 text-slate-700">
             <div className="flex justify-between border-b border-slate-200 pb-2">
               <span className="font-semibold text-slate-500">Test Venue:</span>
-              <span className="font-bold text-slate-900">BUBT TAFE Examination Room 307, Building 01</span>
+              <span className="font-bold text-slate-900">BUBT TAFE Examination Room 703, Building 05</span>
             </div>
             <div className="flex justify-between border-b border-slate-200 pb-2">
               <span className="font-semibold text-slate-500">Duration:</span>
@@ -482,7 +482,7 @@ export const SpeakingSection: React.FC<SpeakingSectionProps> = ({
               onClick={handleFinish}
               className="px-6 py-3 bg-red-700 hover:bg-red-800 text-white font-bold text-sm rounded-xl shadow-md shadow-red-700/20 transition-all active:scale-95"
             >
-              Submit Written Modules &amp; Confirm Room 307 Interview
+              Submit Written Modules &amp; Confirm Room 703 Interview
             </button>
           </div>
         </div>
@@ -809,7 +809,7 @@ export const SpeakingSection: React.FC<SpeakingSectionProps> = ({
               )}
 
               <p className="text-[10px] text-slate-400 pt-1">
-                Voice recordings are evaluated manually by BUBT TAFE Room 307 examiners across Fluency, Vocabulary, Grammar, and Pronunciation.
+                Voice recordings are evaluated manually by BUBT TAFE Room 703 examiners across Fluency, Vocabulary, Grammar, and Pronunciation.
               </p>
             </div>
           </div>

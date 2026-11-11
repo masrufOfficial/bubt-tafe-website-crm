@@ -916,7 +916,7 @@ const RAW_CAMBRIDGE_33_TESTS: MockTest[] = [
     type: 'academic',
     isLocked: true,
     tier: 'locked',
-    description: 'Official BUBT Institutional Mock Examination. Listening: Solar Energy Storage Research | Reading: Evolutionary Biology of Cetaceans | Writing: Higher Education Tuition Funding | Speaking: Scientific Innovation. Hardcopy TRF collection only at Room 307.',
+    description: 'Official BUBT Institutional Mock Examination. Listening: Solar Energy Storage Research | Reading: Evolutionary Biology of Cetaceans | Writing: Higher Education Tuition Funding | Speaking: Scientific Innovation. Hardcopy TRF collection only at Room 703.',
   },
   {
     id: 'cambridge-21-gt1',
@@ -973,7 +973,7 @@ const RAW_CAMBRIDGE_33_TESTS: MockTest[] = [
     type: 'academic',
     isLocked: true,
     tier: 'locked',
-    description: 'Official BUBT Institutional Mock Examination. Listening: Museum Audio Guide Evaluation | Reading: Neuroscience of Musical Perception | Writing: Space Exploration Investment | Speaking: Arts & Music. Hardcopy TRF collection only at Room 307.',
+    description: 'Official BUBT Institutional Mock Examination. Listening: Museum Audio Guide Evaluation | Reading: Neuroscience of Musical Perception | Writing: Space Exploration Investment | Speaking: Arts & Music. Hardcopy TRF collection only at Room 703.',
   },
   {
     id: 'cambridge-20-gt1',
@@ -1030,7 +1030,7 @@ const RAW_CAMBRIDGE_33_TESTS: MockTest[] = [
     type: 'academic',
     isLocked: true,
     tier: 'locked',
-    description: 'Official BUBT Institutional Mock Examination. Listening: Public Health Survey Debrief | Reading: The Decipherment of Linear B | Writing: Digital Privacy & Surveillance | Speaking: Decision Making. Hardcopy TRF collection only at Room 307.',
+    description: 'Official BUBT Institutional Mock Examination. Listening: Public Health Survey Debrief | Reading: The Decipherment of Linear B | Writing: Digital Privacy & Surveillance | Speaking: Decision Making. Hardcopy TRF collection only at Room 703.',
   },
   {
     id: 'cambridge-19-gt1',
@@ -1087,7 +1087,7 @@ const RAW_CAMBRIDGE_33_TESTS: MockTest[] = [
     type: 'academic',
     isLocked: true,
     tier: 'locked',
-    description: 'Official BUBT Institutional Mock Examination. Listening: Conference Registration & Accommodations | Reading: Bio-mimicry in Civil Engineering | Writing: Urban Green Spaces | Speaking: Daily Routines. Hardcopy TRF collection only at Room 307.',
+    description: 'Official BUBT Institutional Mock Examination. Listening: Conference Registration & Accommodations | Reading: Bio-mimicry in Civil Engineering | Writing: Urban Green Spaces | Speaking: Daily Routines. Hardcopy TRF collection only at Room 703.',
   },
 
   // ── CAMBRIDGE 17 ──
@@ -1406,7 +1406,7 @@ export const INITIAL_CANDIDATES: Candidate[] = [
     email: 'mmrhridoy99@gmail.com',
     mobile: '01827459921',
     university: 'BUBT (Bangladesh University of Business and Technology)',
-    address: 'Room 307, Building 01, BUBT Campus, Mirpur-2, Dhaka',
+    address: 'Room 703, Building 05, BUBT Campus, Mirpur-2, Dhaka',
     targetBand: 8.0,
     registeredAt: '2026-10-18T09:30:00Z',
   },
@@ -1616,7 +1616,7 @@ export const INITIAL_TEST_ATTEMPTS: TestAttempt[] = [
         bandScore: 0,
         task1Band: 0,
         task2Band: 0,
-        feedback: 'Submission received - awaiting Room 307 Faculty Examiner scoring.',
+        feedback: 'Submission received - awaiting Room 703 Faculty Examiner scoring.',
         completedAt: '2026-10-18T09:47:00Z',
       },
       speaking: {
@@ -1627,7 +1627,7 @@ export const INITIAL_TEST_ATTEMPTS: TestAttempt[] = [
         graScore: 0,
         prScore: 0,
         bandScore: 0,
-        feedback: 'Candidate voice audio captured for Parts 1, 2, and 3. Awaiting Cambridge rubric moderation in Room 307 Speaking Evaluation Lab.',
+        feedback: 'Candidate voice audio captured for Parts 1, 2, and 3. Awaiting Cambridge rubric moderation in Room 703 Speaking Evaluation Lab.',
         completedAt: '2026-10-18T10:00:00Z',
       },
     },
@@ -1716,7 +1716,7 @@ export const INITIAL_TEST_ATTEMPTS: TestAttempt[] = [
         bandScore: 0,
         task1Band: 0,
         task2Band: 0,
-        feedback: 'Awaiting Room 307 Examiner evaluation for Writing Task 1 & Task 2.',
+        feedback: 'Awaiting Room 703 Examiner evaluation for Writing Task 1 & Task 2.',
         completedAt: '2026-10-18T11:02:00Z',
       },
       speaking: {

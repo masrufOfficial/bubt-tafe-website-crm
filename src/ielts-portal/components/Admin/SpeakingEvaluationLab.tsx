@@ -262,7 +262,7 @@ export const SpeakingEvaluationLab: React.FC<SpeakingEvaluationLabProps> = ({
             Examiner Viva & Audio Scoring Lab
           </h2>
           <p className="text-xs sm:text-sm text-slate-200 max-w-2xl font-medium">
-            Review candidate voice recordings, assess across the 4 Cambridge assessment criteria (FC, LR, GRA, PR), and moderate official speaking band scores for Room 307 TRF issuance.
+            Review candidate voice recordings, assess across the 4 Cambridge assessment criteria (FC, LR, GRA, PR), and moderate official speaking band scores for Room 703 TRF issuance.
           </p>
         </div>
 
@@ -274,7 +274,7 @@ export const SpeakingEvaluationLab: React.FC<SpeakingEvaluationLabProps> = ({
             {attempts.length}
           </div>
           <div className="text-[10px] text-amber-300 font-medium">
-            Room 307 Certified Evaluation
+            Room 703 Certified Evaluation
           </div>
         </div>
       </div>
@@ -390,7 +390,7 @@ export const SpeakingEvaluationLab: React.FC<SpeakingEvaluationLabProps> = ({
                             </span>
                           ) : isViva ? (
                             <span className="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800">
-                              Room 307 Viva
+                              Room 703 Viva
                             </span>
                           ) : (
                             <span className="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">
@@ -640,15 +640,15 @@ export const SpeakingEvaluationLab: React.FC<SpeakingEvaluationLabProps> = ({
                     <div className="space-y-1">
                       <div className="font-bold text-slate-800">
                         {selectedAttempt.scores.speaking.mode === 'examiner_interview'
-                          ? 'In-Person Examiner Interview Mode (Room 307)'
+                          ? 'In-Person Examiner Interview Mode (Room 703)'
                           : `No Voice Recording Uploaded for ${activePart.toUpperCase()}`}
                       </div>
                       <p className="text-[11px] text-slate-500">
                         {selectedAttempt.scores.speaking.mode === 'examiner_interview'
-                          ? 'Candidate chose live face-to-face examiner interview rather than microphone recording. Enter rubric scores directly after the Room 307 interview.'
+                          ? 'Candidate chose live face-to-face examiner interview rather than microphone recording. Enter rubric scores directly after the Room 703 interview.'
                           : activeAudioUrl?.startsWith('simulated-')
                           ? `Legacy placeholder ("${activeAudioUrl}") — candidate submitted before audio was recorded for this part.`
-                          : 'Switch tabs above if another Part has a green "Audio ✓" badge, or score based on live Room 307 assessment.'}
+                          : 'Switch tabs above if another Part has a green "Audio ✓" badge, or score based on live Room 703 assessment.'}
                       </p>
                     </div>
                   </div>
@@ -909,7 +909,7 @@ export const SpeakingEvaluationLab: React.FC<SpeakingEvaluationLabProps> = ({
                   </span>
                 ) : (
                   <span className="text-slate-400 text-[11px]">
-                    Updates candidate's official TRF score in Room 307 archive.
+                    Updates candidate's official TRF score in Room 703 archive.
                   </span>
                 )}
               </div>

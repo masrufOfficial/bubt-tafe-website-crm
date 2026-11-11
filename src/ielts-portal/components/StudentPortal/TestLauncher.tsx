@@ -55,7 +55,7 @@ export const TestLauncher: React.FC<TestLauncherProps> = ({
         </div>
 
         <div className="text-xs font-semibold text-slate-500 bg-white border border-slate-200 px-3.5 py-1.5 rounded-xl shadow-2xs w-fit">
-          BUBT Campus Examination Room 307 Collection
+          BUBT Campus Examination Room 703 Collection
         </div>
       </div>
 

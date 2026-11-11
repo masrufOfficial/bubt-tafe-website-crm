@@ -846,13 +846,13 @@ const INITIAL_LANDING_SETTINGS: LandingPageSettings = {
       {
         id: "slide-lab-2",
         title: "ব্রিটিশ কাউন্সিল অনুমোদিত IELTS কম্পিউটার ও স্পিকিং পড",
-        title_en: "British Council Authorized IELTS Mock Lab (Room 307)",
+        title_en: "British Council Authorized IELTS Mock Lab (Room 703)",
         category: "LAB",
-        badge: "Room 307 Speaking Pods",
-        badge_en: "Room 307 Speaking Pods",
+        badge: "Room 703 Speaking Pods",
+        badge_en: "Room 703 Speaking Pods",
         image: "/hero-library.jpg",
-        description: "রুম ৩০৭-এ অবস্থিত বিশেষায়িত অ্যাকোস্টিক স্পিকিং বুথ ও ক্যামব্রিজ কম্পিউটার-ডেলিভারড আইইএলটিএস মক টেস্ট সিমুলেটর।",
-        description_en: "Acoustic speaking evaluation pods, Cambridge 10-21 CD-IELTS terminals, and certified trainer TRF verification desks.",
+        description: "বিল্ডিং ০৫, রুম ৭০৩-এ অবস্থিত বিশেষায়িত অ্যাকোস্টিক স্পিকিং বুথ ও ক্যামব্রিজ কম্পিউটার-ডেলিভারড আইইএলটিএস মক টেস্ট সিমুলেটর।",
+        description_en: "Acoustic speaking evaluation pods, Cambridge 10-21 CD-IELTS terminals, and certified trainer TRF verification desks in Room 703, Building 05.",
         order: 2,
       },
       {
@@ -929,7 +929,7 @@ export const INITIAL_CRM_SYSTEM_SETTINGS: CRMSystemSettings = {
   crmCenterName: "BUBT TAFE Training Center",
   crmHotline: "+880 1935-734566",
   crmEmail: "tafe@bubt.edu.bd",
-  crmAddress: "Rupnagar, Mirpur-2, Dhaka-1216",
+  crmAddress: "Room 703, Building 05, BUBT, Rupnagar, Mirpur-2, Dhaka-1216",
   crmStudentDiscount: 10,
   crmBkashNumber: "01935734566 (Merchant)",
   crmAiModel: "gemini-2.5-flash",
@@ -1065,7 +1065,19 @@ function mergeLandingSettings(stored?: Partial<LandingPageSettings> | null): Lan
       ...INITIAL_LANDING_SETTINGS.showcase!,
       ...(stored.showcase || {}),
       slides: Array.isArray(stored.showcase?.slides) && stored.showcase!.slides.length > 0
-        ? stored.showcase!.slides
+        ? stored.showcase!.slides.map((s) => ({
+            ...s,
+            title_en: s.title_en?.replace(/Room 307/g, "Room 703"),
+            badge: s.badge?.replace(/Room 307/g, "Room 703"),
+            badge_en: s.badge_en?.replace(/Room 307/g, "Room 703"),
+            description: s.description
+              ?.replace(/রুম ৩০৭-এ অবস্থিত/g, "বিল্ডিং ০৫, রুম ৭০৩-এ অবস্থিত")
+              .replace(/রুম ৩০৭/g, "বিল্ডিং ০৫, রুম ৭০৩")
+              .replace(/Room 307/g, "Room 703"),
+            description_en: s.description_en
+              ?.replace(/Room 307/g, "Room 703")
+              .replace(/Building 01/g, "Building 05"),
+          }))
         : INITIAL_LANDING_SETTINGS.showcase!.slides,
     },
   };

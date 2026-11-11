@@ -60,7 +60,7 @@ export const StudentFooter: React.FC = () => {
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0" />
             <span>IELTS Engine: 99.98% SLA Online</span>
             <span className="text-slate-500">|</span>
-            <span className="text-emerald-300 font-semibold">Room 307 Desk Active</span>
+            <span className="text-emerald-300 font-semibold">Room 703 Desk Active</span>
           </div>
         </div>
 
@@ -123,7 +123,7 @@ export const StudentFooter: React.FC = () => {
               </li>
               <li className="flex items-center gap-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#7C4DA8]" />
-                <span>Speaking: Certified Room 307 Human Review</span>
+                <span>Speaking: Certified Room 703 Human Review</span>
               </li>
               <li className="text-[11px] text-slate-400 pt-1 font-mono">
                 Official CEFR Mapping: B1 | B2 | C1 | C2
@@ -139,7 +139,7 @@ export const StudentFooter: React.FC = () => {
             </div>
             <div className="space-y-2 text-slate-400 text-xs">
               <div className="p-3 rounded-xl bg-white/5 border border-white/10 space-y-1">
-                <div className="text-white font-bold">Room 307, Building 01</div>
+                <div className="text-white font-bold">Room 703, Building 05</div>
                 <div className="text-slate-400 text-[11px]">
                   BUBT Permanent Campus, Rupnagar, Mirpur-2, Dhaka-1216
                 </div>

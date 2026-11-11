@@ -133,8 +133,8 @@ function TestsArchiveContent() {
         attempt: matched,
         message:
           matched.status === 'evaluated'
-            ? '✓ Evaluation Complete: Official Test Report Form (TRF) signed by faculty examiners is sealed and ready for collection at Room 307, Building 01.'
-            : '⏳ Under Faculty Review: Examination responses are sealed for certified evaluation. Please visit BUBT TAFE Office Room 307 within 24 to 48 hours.',
+            ? '✓ Evaluation Complete: Official Test Report Form (TRF) signed by faculty examiners is sealed and ready for collection at Room 703, Building 05.'
+            : '⏳ Under Faculty Review: Examination responses are sealed for certified evaluation. Please visit BUBT TAFE Office Room 703 within 24 to 48 hours.',
       });
     } else {
       setStatusResult({
@@ -332,7 +332,7 @@ function TestsArchiveContent() {
                       <Mic className="w-4 h-4 text-[#7C4DA8] shrink-0" />
                       <div>
                         <div className="font-semibold text-white">Speaking Modules</div>
-                        <div className="text-[10px] text-slate-400">Room 307 Certified Examiner</div>
+                        <div className="text-[10px] text-slate-400">Room 703 Certified Examiner</div>
                       </div>
                     </button>
                   </div>
@@ -390,7 +390,7 @@ function TestsArchiveContent() {
                     >
                       <Building2 className="w-4 h-4 shrink-0" />
                       <div>
-                        <div className="font-semibold">Room 307 TRF Collection</div>
+                        <div className="font-semibold">Room 703 TRF Collection</div>
                         <div className="text-[10px] text-slate-400">Physical Certificate Pickup</div>
                       </div>
                     </button>
@@ -565,7 +565,7 @@ function TestsArchiveContent() {
                   Cambridge IELTS Mock Test Archive
                 </h1>
                 <p className="text-xs sm:text-sm text-slate-300 leading-relaxed font-sans">
-                  Browse all {mockTests.length} authentic Cambridge examination papers spanning 2021 to 2026. Includes instant automated evaluation for Listening, Reading, and Writing, alongside verified physical TRF scoring for Speaking at BUBT TAFE Office Room 307.
+                  Browse all {mockTests.length} authentic Cambridge examination papers spanning 2021 to 2026. Includes instant automated evaluation for Listening, Reading, and Writing, alongside verified physical TRF scoring for Speaking at BUBT TAFE Office Room 703.
                 </p>
               </div>
 
@@ -770,7 +770,7 @@ function TestsArchiveContent() {
                           </div>
                           <div className="flex items-center gap-2">
                             <span className="w-2 h-2 rounded-full bg-[#7C4DA8] shrink-0" />
-                            <span className="truncate text-amber-300/90 font-medium">Speaking: Room 307 Exam</span>
+                            <span className="truncate text-amber-300/90 font-medium">Speaking: Room 703 Exam</span>
                           </div>
                         </div>
                       </div>
@@ -788,7 +788,7 @@ function TestsArchiveContent() {
                         >
                           <span>
                             {isLocked
-                              ? 'Take Institutional Mock Exam (Room 307 Sealed)'
+                              ? 'Take Institutional Mock Exam (Room 703 Sealed)'
                               : 'Take Full Mock Exam (All 4 Skills)'}
                           </span>
                           <ArrowRight className="w-4 h-4" />
@@ -839,11 +839,11 @@ function TestsArchiveContent() {
                           </div>
                         </div>
 
-                        {/* Room 307 Sealed Certificate Notice */}
+                        {/* Room 703 Sealed Certificate Notice */}
                         <div className="flex items-center justify-between text-[10px] text-slate-400 font-mono pt-1">
                           <span className="flex items-center gap-1 text-emerald-400 font-medium">
                             <ShieldCheck className="w-3 h-3 text-emerald-400" />
-                            Room 307 Physical TRF
+                            Room 703 Physical TRF
                           </span>
                           <span className="text-slate-400">Authentic Rubrics</span>
                         </div>
@@ -914,7 +914,7 @@ function TestsArchiveContent() {
         />
       )}
 
-      {/* ────────── MODAL: Office Notice (Room 307) ────────── */}
+      {/* ────────── MODAL: Office Notice (Room 703) ────────── */}
       {isOfficeNoticeOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
           <div className="pro-card text-white w-full max-w-lg rounded-3xl p-6 sm:p-8 space-y-5 shadow-2xl relative bg-[#0c1229] border border-white/15">
@@ -934,7 +934,7 @@ function TestsArchiveContent() {
               </div>
               <div>
                 <span className="text-[11px] font-mono uppercase tracking-wider text-[#D4614B]">OFFICIAL INSTITUTIONAL PROTOCOL</span>
-                <h3 className="text-xl font-bold text-white font-editorial">Physical TRF Collection (Room 307)</h3>
+                <h3 className="text-xl font-bold text-white font-editorial">Physical TRF Collection (Room 703)</h3>
               </div>
             </div>
 
@@ -946,7 +946,7 @@ function TestsArchiveContent() {
                 Your authenticated <strong>Test Report Form (TRF)</strong> must be collected physically from:
               </p>
               <div className="p-2.5 rounded-lg bg-black/40 font-mono text-emerald-400 border border-emerald-500/20 text-xs">
-                BUBT Permanent Campus, Building 01, Level 03, Room 307<br />
+                BUBT Permanent Campus, Building 05, Level 07, Room 703<br />
                 Office Hours: Sunday to Thursday (9:00 AM – 4:30 PM)
               </div>
             </div>
@@ -979,7 +979,7 @@ function TestsArchiveContent() {
                     <div>Test: {statusResult.attempt.testTitle}</div>
                     <div>Provisional Band: <span className="font-bold text-white">{statusResult.attempt.overallBandScore}</span> (CEFR {statusResult.attempt.cefrLevel})</div>
                     <div>Listening: {statusResult.attempt.scores.listening.bandScore} · Reading: {statusResult.attempt.scores.reading.bandScore} · Writing: {statusResult.attempt.scores.writing.bandScore}</div>
-                    <div className="text-amber-300">Speaking: {statusResult.attempt.status === 'evaluated' ? `${statusResult.attempt.scores.speaking.bandScore} (Faculty Marked)` : 'Sealed for Room 307 Examiner'}</div>
+                    <div className="text-amber-300">Speaking: {statusResult.attempt.status === 'evaluated' ? `${statusResult.attempt.scores.speaking.bandScore} (Faculty Marked)` : 'Sealed for Room 703 Examiner'}</div>
                   </div>
                 )}
               </div>

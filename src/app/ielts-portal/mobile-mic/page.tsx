@@ -387,7 +387,7 @@ function MobileMicContent() {
             </div>
             <h3 className="text-lg font-bold text-white">Audio Transmitted!</h3>
             <p className="text-xs text-slate-300 leading-relaxed">
-              Your voice recording for <strong className="text-emerald-400 uppercase">{part}</strong> has been transmitted to your desktop exam and saved for Room 307 trainer evaluation.
+              Your voice recording for <strong className="text-emerald-400 uppercase">{part}</strong> has been transmitted to your desktop exam and saved for Room 703 trainer evaluation.
             </p>
             <div className="pt-2 flex flex-col gap-2">
               <button
@@ -544,7 +544,7 @@ function MobileMicContent() {
 
       {/* ── Footer ── */}
       <footer className="text-center pt-4 border-t border-white/10 text-[11px] text-slate-500 font-mono">
-        Room 307 Faculty Evaluation System · IELTS Academy BUBT
+        Room 703 Faculty Evaluation System · IELTS Academy BUBT
       </footer>
     </div>
   );

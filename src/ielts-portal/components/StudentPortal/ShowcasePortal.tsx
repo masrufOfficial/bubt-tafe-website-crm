@@ -152,8 +152,8 @@ export const ShowcasePortal: React.FC<ShowcasePortalProps> = ({
         attempt: matched,
         message:
           matched.status === 'evaluated'
-            ? 'Evaluation complete! Your official TRF Certificate has been processed and is ready for pickup at BUBT TAFE Office Room 307.'
-            : 'Your test is currently under review by our academic faculty. Please collect your physical TRF from Room 307 once 24-48 hours have elapsed.',
+            ? 'Evaluation complete! Your official TRF Certificate has been processed and is ready for pickup at BUBT TAFE Office Room 703.'
+            : 'Your test is currently under review by our academic faculty. Please collect your physical TRF from Room 703 once 24-48 hours have elapsed.',
       });
     } else {
       setStatusResult({
@@ -415,7 +415,7 @@ export const ShowcasePortal: React.FC<ShowcasePortalProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div className="p-3.5 rounded-xl bg-[#202020] border border-[#2a2a2a]">
                   <span className="text-neutral-400 block mb-1">Collection Venue:</span>
-                  <strong className="text-white">BUBT TAFE Office, Room 307, Building 01</strong>
+                  <strong className="text-white">BUBT TAFE Office, Room 703, Building 05</strong>
                 </div>
                 <div className="p-3.5 rounded-xl bg-[#202020] border border-[#2a2a2a]">
                   <span className="text-neutral-400 block mb-1">Processing Time:</span>
@@ -533,7 +533,7 @@ export const ShowcasePortal: React.FC<ShowcasePortalProps> = ({
                         : 'Recently'}
                     </div>
                     <div className="text-white font-semibold pt-1">
-                      Please visit BUBT TAFE Office (Room 307, Building 01) to collect your physical TRF.
+                      Please visit BUBT TAFE Office (Room 703, Building 05) to collect your physical TRF.
                     </div>
                   </div>
                 )}

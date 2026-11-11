@@ -140,7 +140,7 @@ export const SubmissionReceiptView: React.FC<SubmissionReceiptViewProps> = ({
 
             <div className="p-4 bg-white rounded-xl border border-amber-200 text-xs text-slate-700 leading-relaxed space-y-2">
               <p>
-                As this exam is an <strong>official institutional Cambridge mock test</strong>, your answers across all 4 modules have been encrypted and transmitted directly to the <strong>BUBT Faculty Examiner Board in Room 307</strong>.
+                As this exam is an <strong>official institutional Cambridge mock test</strong>, your answers across all 4 modules have been encrypted and transmitted directly to the <strong>BUBT Faculty Examiner Board in Room 703</strong>.
               </p>
               <p className="font-semibold text-amber-900">
                 ⚠️ University Examination Policy: Institutional mock test results are not published online. Candidates must collect their physical, officially signed and sealed Test Report Form (TRF) from the campus office.
@@ -197,7 +197,7 @@ export const SubmissionReceiptView: React.FC<SubmissionReceiptViewProps> = ({
               <div className="p-4 rounded-2xl bg-purple-50/70 border border-purple-200/80 text-center space-y-1">
                 <span className="text-[10px] uppercase font-bold text-purple-700 block">Speaking (Faculty)</span>
                 <div className="text-sm font-bold text-purple-900 py-1 font-mono">
-                  Room 307
+                  Room 703
                 </div>
                 <span className="text-[10px] text-purple-600 block">
                   Human Evaluated
@@ -215,13 +215,13 @@ export const SubmissionReceiptView: React.FC<SubmissionReceiptViewProps> = ({
           </div>
 
           <p className="text-xs sm:text-sm text-red-950 leading-relaxed font-medium">
-            Listening, Reading, and Writing have been automatically assessed above. In accordance with official <strong>IELTS Academy BUBT</strong> examination regulations, your Speaking recordings will be marked by faculty examiners in Room 307. Collect your official signed Test Report Form (TRF) from the campus office.
+            Listening, Reading, and Writing have been automatically assessed above. In accordance with official <strong>IELTS Academy BUBT</strong> examination regulations, your Speaking recordings will be marked by faculty examiners in Room 703. Collect your official signed Test Report Form (TRF) from the campus office.
           </p>
 
           <div className="p-3.5 bg-white rounded-xl border border-red-200 text-xs text-slate-800 space-y-1.5">
             <div className="flex items-center justify-between">
               <span className="font-semibold text-slate-500">Collection Venue:</span>
-              <strong className="text-[#0b2860]">BUBT TAFE Office, Room 307, Building 01</strong>
+              <strong className="text-[#0b2860]">BUBT TAFE Office, Room 703, Building 05</strong>
             </div>
             <div className="flex items-center justify-between">
               <span className="font-semibold text-slate-500">Collection Requirement:</span>

@@ -319,7 +319,7 @@ export function generateCandidateTRFPdf(candidate: Candidate, attempt: TestAttem
 
 /**
  * Generate Student Examination Submission Slip PDF (NO SCORES DISPLAYED)
- * Students take this slip to Room 307, Building 01 to collect their official TRF.
+ * Students take this slip to Room 703, Building 05 to collect their official TRF.
  */
 export function generateCandidateSubmissionSlipPdf(candidate: Candidate, attempt: TestAttempt): void {
   const doc = new jsPDF({
@@ -370,7 +370,7 @@ export function generateCandidateSubmissionSlipPdf(candidate: Candidate, attempt
   doc.setFontSize(8);
   doc.setTextColor(127, 29, 29);
   const noticeLines = doc.splitTextToSize(
-    'Your computer-delivered IELTS Mock Test has been successfully submitted and stored for examiner evaluation. As per academy regulations, verified band scores and the printed Test Report Form (TRF) must be collected in person from the BUBT TAFE Office Room (Room 307, Building 01). Please bring this slip with your Candidate ID.',
+    'Your computer-delivered IELTS Mock Test has been successfully submitted and stored for examiner evaluation. As per academy regulations, verified band scores and the printed Test Report Form (TRF) must be collected in person from the BUBT TAFE Office Room (Room 703, Building 05). Please bring this slip with your Candidate ID.',
     pageWidth - 36
   );
   doc.text(noticeLines, 18, 49);
@@ -454,7 +454,7 @@ export function generateCandidateSubmissionSlipPdf(candidate: Candidate, attempt
   doc.text('Office Room:', col2, row);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(11, 40, 96);
-  doc.text('Room 307, Building 01', col2 + 25, row);
+  doc.text('Room 703, Building 05', col2 + 25, row);
 
   // Field 5
   row += 8;
@@ -513,7 +513,7 @@ export function generateCandidateSubmissionSlipPdf(candidate: Candidate, attempt
   doc.setTextColor(51, 65, 85);
   const steps = [
     '1. Evaluation Timeline: Academic faculty evaluate writing essays and speaking recordings within 24 to 48 hours.',
-    '2. Physical Collection: Visit BUBT TAFE Examination Center, Room 307, Building 01, Mirpur-2, Dhaka (Phone: 01827459921).',
+    '2. Physical Collection: Visit BUBT TAFE Examination Center, Room 703, Building 05, Mirpur-2, Dhaka (Phone: 01827459921).',
     '3. Identity Verification: Display this digital or printed slip with Candidate ID: ' + candidate.id + '.',
     '4. TRF Handover: The duty coordinator will issue your embossed official IELTS Test Report Form.',
   ];

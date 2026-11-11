@@ -35,7 +35,7 @@ export function generateInvoicePDF(invoice: Invoice, studentApp?: StudentApplica
   doc.setFontSize(8.5);
   doc.setFont("helvetica", "normal");
   doc.setTextColor(226, 232, 240);
-  doc.text("Main Campus: Plot # 77-78, Road # 7, Rupnagar, Mirpur-2, Dhaka-1216 | Phone: +8801935734566 | Email: tafe@bubt.edu.bd", pageWidth / 2, 30, { align: "center" });
+  doc.text("Room 703, Building 05, BUBT | Plot # 77-78, Rupnagar, Mirpur-2, Dhaka-1216 | Phone: +8801935734566", pageWidth / 2, 30, { align: "center" });
   doc.text("Official British Council Partner for IELTS Registration & Specialized Vocational Training", pageWidth / 2, 36, { align: "center" });
 
   // Document Title

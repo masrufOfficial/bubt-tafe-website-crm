@@ -143,8 +143,8 @@ export const IELTSNexaPortal: React.FC<IELTSNexaPortalProps> = ({
         attempt: matched,
         message:
           matched.status === 'evaluated'
-            ? '✓ Evaluation Complete: Official Test Report Form (TRF) signed by faculty examiners is sealed and ready for collection at Room 307, Building 01.'
-            : '⏳ Under Faculty Review: Examination responses are sealed for certified evaluation. Please visit BUBT TAFE Office Room 307 within 24 to 48 hours.',
+            ? '✓ Evaluation Complete: Official Test Report Form (TRF) signed by faculty examiners is sealed and ready for collection at Room 703, Building 05.'
+            : '⏳ Under Faculty Review: Examination responses are sealed for certified evaluation. Please visit BUBT TAFE Office Room 703 within 24 to 48 hours.',
       });
     } else {
       setStatusResult({
@@ -287,7 +287,7 @@ export const IELTSNexaPortal: React.FC<IELTSNexaPortalProps> = ({
             </div>
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-[#7C4DA8] shrink-0" />
-              <span className="truncate text-amber-300/90 font-medium">Speaking: Room 307 Exam</span>
+              <span className="truncate text-amber-300/90 font-medium">Speaking: Room 703 Exam</span>
             </div>
           </div>
         </div>
@@ -312,7 +312,7 @@ export const IELTSNexaPortal: React.FC<IELTSNexaPortalProps> = ({
           >
             <span>
               {isLocked
-                ? 'Take Institutional Mock Exam (Room 307 Sealed)'
+                ? 'Take Institutional Mock Exam (Room 703 Sealed)'
                 : 'Take Full Mock Exam (All 4 Skills)'}
             </span>
             <ArrowRight className="w-4 h-4" />
@@ -379,11 +379,11 @@ export const IELTSNexaPortal: React.FC<IELTSNexaPortalProps> = ({
             </div>
           </div>
 
-          {/* Room 307 Sealed Certificate Notice */}
+          {/* Room 703 Sealed Certificate Notice */}
           <div className="flex items-center justify-between text-[10px] text-slate-400 font-mono pt-1">
             <span className="flex items-center gap-1 text-emerald-400 font-medium">
               <ShieldCheck className="w-3 h-3 text-emerald-400" />
-              Room 307 Physical TRF
+              Room 703 Physical TRF
             </span>
             <span className="text-slate-400">Authentic Rubrics</span>
           </div>
@@ -490,7 +490,7 @@ export const IELTSNexaPortal: React.FC<IELTSNexaPortalProps> = ({
                       <Mic className="w-4 h-4 text-[#7C4DA8] shrink-0" />
                       <div className="text-left">
                         <div className="font-semibold text-white">Speaking Interview</div>
-                        <div className="text-[10px] text-slate-400">Room 307 Certified Examiner</div>
+                        <div className="text-[10px] text-slate-400">Room 703 Certified Examiner</div>
                       </div>
                     </Link>
                   </div>
@@ -548,7 +548,7 @@ export const IELTSNexaPortal: React.FC<IELTSNexaPortalProps> = ({
                     >
                       <Building2 className="w-4 h-4 shrink-0" />
                       <div>
-                        <div className="font-semibold">Room 307 TRF Collection</div>
+                        <div className="font-semibold">Room 703 TRF Collection</div>
                         <div className="text-[10px] text-slate-400">Physical Certificate Pickup</div>
                       </div>
                     </button>
@@ -762,7 +762,7 @@ export const IELTSNexaPortal: React.FC<IELTSNexaPortalProps> = ({
                   </h2>
 
                   <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-2xl font-sans">
-                    Complete authentic Cambridge 4-21 practice tests in split-screen CD-IELTS mode. When submitted, your test papers are sealed for faculty evaluation, and your Test Report Form (TRF) is prepared for physical handover at BUBT TAFE Office Room 307.
+                    Complete authentic Cambridge 4-21 practice tests in split-screen CD-IELTS mode. When submitted, your test papers are sealed for faculty evaluation, and your Test Report Form (TRF) is prepared for physical handover at BUBT TAFE Office Room 703.
                   </p>
 
                   {/* 4 Skill Indicator Badges with Official Cambridge Accent Dots */}
@@ -779,7 +779,7 @@ export const IELTSNexaPortal: React.FC<IELTSNexaPortalProps> = ({
 
                     <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs text-slate-200">
                       <span className="w-2.5 h-2.5 rounded-full bg-[#C97A1E]" />
-                      <span>Writing: <strong className="text-amber-300 font-medium">Room 307</strong></span>
+                      <span>Writing: <strong className="text-amber-300 font-medium">Room 703</strong></span>
                     </span>
 
                     <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs text-slate-200">
@@ -970,7 +970,7 @@ export const IELTSNexaPortal: React.FC<IELTSNexaPortalProps> = ({
                   <div className="mt-4 flex items-baseline justify-between text-xs text-slate-400">
                     <span>77 Tests | Parts 1-3</span>
                     <span className="text-xs font-bold text-purple-300 font-mono bg-purple-500/10 px-2 py-0.5 rounded-full border border-purple-500/20">
-                      Room 307
+                      Room 703
                     </span>
                   </div>
                 </div>
@@ -997,7 +997,7 @@ export const IELTSNexaPortal: React.FC<IELTSNexaPortalProps> = ({
                   Featured Official Cambridge Tests
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-300 max-w-2xl font-sans">
-                  The latest authentic exam papers released by Cambridge Assessment. Full 4-skill Computer-Delivered simulations with instant automated scoring for Listening, Reading, and Writing, plus Room 307 examiner evaluation for Speaking.
+                  The latest authentic exam papers released by Cambridge Assessment. Full 4-skill Computer-Delivered simulations with instant automated scoring for Listening, Reading, and Writing, plus Room 703 examiner evaluation for Speaking.
                 </p>
               </div>
 
@@ -1051,14 +1051,14 @@ export const IELTSNexaPortal: React.FC<IELTSNexaPortalProps> = ({
                   onClick={() => setIsOfficeNoticeOpen(true)}
                   className="px-5 py-2.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-300 hover:text-white transition-all text-center cursor-pointer"
                 >
-                  Room 307 TRF Pickup Protocol
+                  Room 703 TRF Pickup Protocol
                 </button>
               </div>
             </div>
           </div>
         </section>
 
-        {/* ────────── 6 | RESULTS & ROOM 307 COLLECTION NOTICE ────────── */}
+        {/* ────────── 6 | RESULTS & ROOM 703 COLLECTION NOTICE ────────── */}
         <section className="pb-12 sm:pb-14">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex items-center gap-3 text-xs font-mono font-bold uppercase tracking-wider text-slate-400 mb-4">
@@ -1114,7 +1114,7 @@ export const IELTSNexaPortal: React.FC<IELTSNexaPortalProps> = ({
                     <h4 className="text-base sm:text-lg font-bold text-white">Office TRF Collection Protocol</h4>
                   </div>
                   <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                    Room 307
+                    Room 703
                   </span>
                 </div>
 
@@ -1125,7 +1125,7 @@ export const IELTSNexaPortal: React.FC<IELTSNexaPortalProps> = ({
                 <div className="p-4 bg-black/40 rounded-xl border border-white/10 text-xs space-y-2">
                   <div className="flex justify-between text-slate-300">
                     <span>Collection Venue:</span>
-                    <strong className="text-white">BUBT TAFE Office, Room 307, Bldg 01</strong>
+                    <strong className="text-white">BUBT TAFE Office, Room 703, Bldg 05</strong>
                   </div>
                   <div className="flex justify-between text-slate-300">
                     <span>Turnaround Time:</span>
@@ -1273,7 +1273,7 @@ export const IELTSNexaPortal: React.FC<IELTSNexaPortalProps> = ({
             <div className="pt-3 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
               <span className="flex items-center gap-1.5">
                 <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                All 4 skills simulated in sequence under authentic exam conditions. TRF prepared for Room 307 collection.
+                All 4 skills simulated in sequence under authentic exam conditions. TRF prepared for Room 703 collection.
               </span>
               <button
                 onClick={() => {
@@ -1496,7 +1496,7 @@ export const IELTSNexaPortal: React.FC<IELTSNexaPortalProps> = ({
               <div className="p-4 bg-black/40 rounded-xl border border-white/10 space-y-2 text-xs">
                 <div className="flex justify-between">
                   <span className="text-slate-400">Collection Venue:</span>
-                  <strong className="text-white">BUBT TAFE Office, Room 307, Building 01</strong>
+                  <strong className="text-white">BUBT TAFE Office, Room 703, Building 05</strong>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-400">Required Document:</span>

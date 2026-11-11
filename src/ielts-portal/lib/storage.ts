@@ -859,5 +859,5 @@ export function unlockTestForSession(testId: string): void {
 export function verifyInstitutionalUnlockCode(inputCode: string): boolean {
   const currentCode = getInstitutionalUnlockCode().toUpperCase().trim();
   const input = (inputCode || '').toUpperCase().trim();
-  return input === currentCode || input === 'BUBT-2026' || input === 'BUBT2026' || input === 'ROOM307';
+  return input === currentCode || input === 'BUBT-2026' || input === 'BUBT2026' || input === 'ROOM703' || input === 'ROOM307';
 }

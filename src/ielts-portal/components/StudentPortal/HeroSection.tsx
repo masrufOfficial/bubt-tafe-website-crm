@@ -83,8 +83,8 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                 <div className="text-[11px] text-slate-500 font-medium">Timed Computer Exam</div>
               </div>
               <div>
-                <div className="text-xl sm:text-2xl font-black text-[#0b2860]">Room 307</div>
-                <div className="text-[11px] text-slate-500 font-medium">Building 01 Collection</div>
+                <div className="text-xl sm:text-2xl font-black text-[#0b2860]">Room 703</div>
+                <div className="text-[11px] text-slate-500 font-medium">Building 05 Collection</div>
               </div>
             </div>
           </div>
@@ -166,7 +166,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               {/* Notice note */}
               <div className="mt-5 pt-4 border-t border-slate-100 flex items-center gap-2 text-xs text-slate-500">
                 <Building2 className="w-4 h-4 text-[#0b2860]" />
-                <span>Verified physical TRF issued at Room 307, Building 01.</span>
+                <span>Verified physical TRF issued at Room 703, Building 05.</span>
               </div>
             </div>
           </div>
