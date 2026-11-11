@@ -103,7 +103,7 @@ nginx -t
 systemctl restart nginx
 
 echo "=== [5/6] Building Production Bundle ==="
-npm install --legacy-peer-deps
+npm install --legacy-peer-deps --ignore-scripts
 npm run build
 
 echo "=== [6/6] Starting Application with PM2 ==="
