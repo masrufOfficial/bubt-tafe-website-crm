@@ -64,6 +64,7 @@ import {
   syncIeltsFromServer,
   isPlayableAudioUrl,
   attemptHasAnyPlayableAudio,
+  exportCandidatesCsv,
 } from '@/ielts-portal/lib/storage';
 import { generateCandidateTRFPdf, generateBatchSummaryPdf, exportBatchSummaryCsv } from '@/ielts-portal/lib/pdf-generator';
 import { SpeakingEvaluationLab } from '@/ielts-portal/components/Admin/SpeakingEvaluationLab';
@@ -83,6 +84,7 @@ const isAttemptEvaluated = (attempt?: TestAttempt | null): boolean =>
 
 export default function AdminPage() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [userRole, setUserRole] = useState<'ADMIN' | 'EVALUATOR'>('ADMIN');
   const [passcode, setPasscode] = useState('');
   const [authError, setAuthError] = useState(false);
 
@@ -128,6 +130,11 @@ export default function AdminPage() {
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const auth = sessionStorage.getItem('bubt_admin_auth');
+      const role = sessionStorage.getItem('bubt_ielts_role');
+      if (role === 'EVALUATOR') {
+        setUserRole('EVALUATOR');
+        setAdminSection('speaking');
+      }
       if (auth === 'true') {
         setIsAuthenticated(true);
       } else {
@@ -397,31 +404,57 @@ export default function AdminPage() {
               <Menu className="w-5 h-5" />
             </button>
 
-            <Link href="/ielts-portal" className="flex items-center gap-2 min-w-0 group" title="Return to Student Portal">
-              <span className="w-8 h-8 rounded-xl bg-[#0b2860] text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-sm">
-                TRF
-              </span>
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <span className="font-extrabold text-sm sm:text-base text-[#0b2860] tracking-tight">IELTS Academy</span>
-                  <span className="font-extrabold text-sm sm:text-base text-[#df5647]">BUBT</span>
-                  <span className="hidden sm:inline-block px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-50 text-amber-800 border border-amber-200">
-                    Room 703
-                  </span>
+            {userRole === 'EVALUATOR' ? (
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="w-8 h-8 rounded-xl bg-purple-700 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-sm">
+                  <Mic className="w-4 h-4" />
+                </span>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-extrabold text-sm sm:text-base text-purple-900 tracking-tight">Speaking Evaluation Lab</span>
+                    <span className="hidden sm:inline-block px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-purple-50 text-purple-800 border border-purple-200">
+                      Evaluator Mode
+                    </span>
+                  </div>
+                  <p className="text-[10px] text-slate-500 font-medium truncate hidden md:block">
+                    Dedicated Speaking Audio Assessment &amp; Criteria Rubrics (Room 703)
+                  </p>
                 </div>
-                <p className="text-[10px] text-slate-500 font-medium truncate hidden md:block">
-                  Evaluation, Score Moderation &amp; TRF Dispatch Center
-                </p>
               </div>
-            </Link>
+            ) : (
+              <Link href="/ielts-portal" className="flex items-center gap-2 min-w-0 group" title="Return to Student Portal">
+                <span className="w-8 h-8 rounded-xl bg-[#0b2860] text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-sm">
+                  TRF
+                </span>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-extrabold text-sm sm:text-base text-[#0b2860] tracking-tight">IELTS Academy</span>
+                    <span className="font-extrabold text-sm sm:text-base text-[#df5647]">BUBT</span>
+                    <span className="hidden sm:inline-block px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                      Room 703
+                    </span>
+                  </div>
+                  <p className="text-[10px] text-slate-500 font-medium truncate hidden md:block">
+                    Evaluation, Score Moderation &amp; TRF Dispatch Center
+                  </p>
+                </div>
+              </Link>
+            )}
           </div>
 
           {/* Right: Live Roster Pill, Sync Button, Portal Link & Logout */}
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            <div className="hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span>Live System</span>
-            </div>
+            {userRole === 'EVALUATOR' ? (
+              <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-50 border border-purple-200 text-purple-800 text-xs font-semibold">
+                <span className="w-2 h-2 rounded-full bg-purple-500 animate-pulse" />
+                <span>Speaking Evaluator</span>
+              </div>
+            ) : (
+              <div className="hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                <span>Live System</span>
+              </div>
+            )}
 
             <button
               type="button"
@@ -434,13 +467,15 @@ export default function AdminPage() {
               <span className="hidden sm:inline">{isSyncing ? 'Syncing...' : 'Sync DB'}</span>
             </button>
 
-            <Link
-              href="/ielts-portal"
-              className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-bold transition-colors"
-            >
-              <ExternalLink className="w-3.5 h-3.5 text-slate-500" />
-              <span>Public Portal</span>
-            </Link>
+            {userRole !== 'EVALUATOR' && (
+              <Link
+                href="/ielts-portal"
+                className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-bold transition-colors"
+              >
+                <ExternalLink className="w-3.5 h-3.5 text-slate-500" />
+                <span>Public Portal</span>
+              </Link>
+            )}
 
             <button
               onClick={handleLogout}
@@ -457,42 +492,46 @@ export default function AdminPage() {
         {isMobileNavOpen && (
           <div className="lg:hidden bg-white border-t border-slate-200 px-4 py-4 space-y-4 shadow-lg animate-in slide-in-from-top duration-200">
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs font-bold">
-              <button
-                onClick={() => {
-                  setAdminSection('dashboard');
-                  setIsMobileNavOpen(false);
-                }}
-                className={`p-2.5 rounded-xl text-center flex flex-col items-center gap-1 ${
-                  adminSection === 'dashboard' ? 'bg-[#0b2860] text-white' : 'bg-slate-100 text-slate-700'
-                }`}
-              >
-                <BarChart3 className="w-4 h-4" />
-                <span>Dashboard</span>
-              </button>
-              <button
-                onClick={() => {
-                  setAdminSection('archive');
-                  setIsMobileNavOpen(false);
-                }}
-                className={`p-2.5 rounded-xl text-center flex flex-col items-center gap-1 ${
-                  adminSection === 'archive' ? 'bg-[#0b2860] text-white' : 'bg-slate-100 text-slate-700'
-                }`}
-              >
-                <Layers className="w-4 h-4" />
-                <span>Cambridge ({mockTests.length})</span>
-              </button>
-              <button
-                onClick={() => {
-                  setAdminSection('candidates');
-                  setIsMobileNavOpen(false);
-                }}
-                className={`p-2.5 rounded-xl text-center flex flex-col items-center gap-1 ${
-                  adminSection === 'candidates' ? 'bg-[#0b2860] text-white' : 'bg-slate-100 text-slate-700'
-                }`}
-              >
-                <User className="w-4 h-4" />
-                <span>Dossiers ({candidates.length})</span>
-              </button>
+              {userRole !== 'EVALUATOR' && (
+                <>
+                  <button
+                    onClick={() => {
+                      setAdminSection('dashboard');
+                      setIsMobileNavOpen(false);
+                    }}
+                    className={`p-2.5 rounded-xl text-center flex flex-col items-center gap-1 ${
+                      adminSection === 'dashboard' ? 'bg-[#0b2860] text-white' : 'bg-slate-100 text-slate-700'
+                    }`}
+                  >
+                    <BarChart3 className="w-4 h-4" />
+                    <span>Dashboard</span>
+                  </button>
+                  <button
+                    onClick={() => {
+                      setAdminSection('archive');
+                      setIsMobileNavOpen(false);
+                    }}
+                    className={`p-2.5 rounded-xl text-center flex flex-col items-center gap-1 ${
+                      adminSection === 'archive' ? 'bg-[#0b2860] text-white' : 'bg-slate-100 text-slate-700'
+                    }`}
+                  >
+                    <Layers className="w-4 h-4" />
+                    <span>Cambridge ({mockTests.length})</span>
+                  </button>
+                  <button
+                    onClick={() => {
+                      setAdminSection('candidates');
+                      setIsMobileNavOpen(false);
+                    }}
+                    className={`p-2.5 rounded-xl text-center flex flex-col items-center gap-1 ${
+                      adminSection === 'candidates' ? 'bg-[#0b2860] text-white' : 'bg-slate-100 text-slate-700'
+                    }`}
+                  >
+                    <User className="w-4 h-4" />
+                    <span>Dossiers ({candidates.length})</span>
+                  </button>
+                </>
+              )}
               <button
                 onClick={() => {
                   setAdminSection('speaking');
@@ -505,54 +544,60 @@ export default function AdminPage() {
                 <Mic className="w-4 h-4" />
                 <span>Speaking Lab ({pendingSpeakingAttempts.length})</span>
               </button>
-              <button
-                onClick={() => {
-                  setAdminSection('builder');
-                  setIsMobileNavOpen(false);
-                }}
-                className={`p-2.5 rounded-xl text-center flex flex-col items-center gap-1 ${
-                  adminSection === 'builder' ? 'bg-[#0b2860] text-white' : 'bg-slate-100 text-slate-700'
-                }`}
-              >
-                <BookOpen className="w-4 h-4" />
-                <span>Exam Builder</span>
-              </button>
-              <button
-                onClick={() => {
-                  setAdminSection('settings');
-                  setIsMobileNavOpen(false);
-                }}
-                className={`p-2.5 rounded-xl text-center flex flex-col items-center gap-1 ${
-                  adminSection === 'settings' ? 'bg-[#0b2860] text-white' : 'bg-slate-100 text-slate-700'
-                }`}
-              >
-                <Settings className="w-4 h-4" />
-                <span>Settings</span>
-              </button>
+              {userRole !== 'EVALUATOR' && (
+                <>
+                  <button
+                    onClick={() => {
+                      setAdminSection('builder');
+                      setIsMobileNavOpen(false);
+                    }}
+                    className={`p-2.5 rounded-xl text-center flex flex-col items-center gap-1 ${
+                      adminSection === 'builder' ? 'bg-[#0b2860] text-white' : 'bg-slate-100 text-slate-700'
+                    }`}
+                  >
+                    <BookOpen className="w-4 h-4" />
+                    <span>Exam Builder</span>
+                  </button>
+                  <button
+                    onClick={() => {
+                      setAdminSection('settings');
+                      setIsMobileNavOpen(false);
+                    }}
+                    className={`p-2.5 rounded-xl text-center flex flex-col items-center gap-1 ${
+                      adminSection === 'settings' ? 'bg-[#0b2860] text-white' : 'bg-slate-100 text-slate-700'
+                    }`}
+                  >
+                    <Settings className="w-4 h-4" />
+                    <span>Settings</span>
+                  </button>
+                </>
+              )}
             </div>
 
-            <div className="pt-2 border-t border-slate-100 flex flex-wrap gap-2 text-xs font-bold">
-              <button
-                onClick={() => {
-                  generateBatchSummaryPdf(candidates, attempts);
-                  setIsMobileNavOpen(false);
-                }}
-                className="flex-1 py-2 px-2.5 rounded-xl bg-[#df5647] text-white flex items-center justify-center gap-1.5 shadow-sm"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>Batch PDF</span>
-              </button>
-              <button
-                onClick={() => {
-                  exportBatchSummaryCsv(candidates, attempts);
-                  setIsMobileNavOpen(false);
-                }}
-                className="flex-1 py-2 px-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 flex items-center justify-center gap-1.5"
-              >
-                <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Export CSV</span>
-              </button>
-            </div>
+            {userRole !== 'EVALUATOR' && (
+              <div className="pt-2 border-t border-slate-100 flex flex-wrap gap-2 text-xs font-bold">
+                <button
+                  onClick={() => {
+                    generateBatchSummaryPdf(candidates, attempts);
+                    setIsMobileNavOpen(false);
+                  }}
+                  className="flex-1 py-2 px-2.5 rounded-xl bg-[#df5647] text-white flex items-center justify-center gap-1.5 shadow-sm"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Batch PDF</span>
+                </button>
+                <button
+                  onClick={() => {
+                    exportBatchSummaryCsv(candidates, attempts);
+                    setIsMobileNavOpen(false);
+                  }}
+                  className="flex-1 py-2 px-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 flex items-center justify-center gap-1.5"
+                >
+                  <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>Export CSV</span>
+                </button>
+              </div>
+            )}
           </div>
         )}
       </header>
@@ -565,71 +610,75 @@ export default function AdminPage() {
             {/* Nav Switcher */}
             <div>
               <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block px-2 mb-2">
-                Administration Modules
+                {userRole === 'EVALUATOR' ? 'Evaluation Module' : 'Administration Modules'}
               </span>
               <nav className="space-y-1.5">
-                <button
-                  onClick={() => setAdminSection('dashboard')}
-                  className={`w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-xs font-bold transition-all text-left ${
-                    adminSection === 'dashboard'
-                      ? 'bg-[#0b2860] text-white shadow-sm'
-                      : 'text-slate-700 hover:bg-slate-100'
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <BarChart3 className="w-4 h-4" />
-                    <span>Executive Dashboard</span>
-                  </div>
-                  <span
-                    className={`text-[10px] font-mono px-2 py-0.5 rounded-full ${
-                      adminSection === 'dashboard' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'
-                    }`}
-                  >
-                    Live
-                  </span>
-                </button>
+                {userRole !== 'EVALUATOR' && (
+                  <>
+                    <button
+                      onClick={() => setAdminSection('dashboard')}
+                      className={`w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-xs font-bold transition-all text-left ${
+                        adminSection === 'dashboard'
+                          ? 'bg-[#0b2860] text-white shadow-sm'
+                          : 'text-slate-700 hover:bg-slate-100'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <BarChart3 className="w-4 h-4" />
+                        <span>Executive Dashboard</span>
+                      </div>
+                      <span
+                        className={`text-[10px] font-mono px-2 py-0.5 rounded-full ${
+                          adminSection === 'dashboard' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'
+                        }`}
+                      >
+                        Live
+                      </span>
+                    </button>
 
-                <button
-                  onClick={() => setAdminSection('archive')}
-                  className={`w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-xs font-bold transition-all text-left ${
-                    adminSection === 'archive'
-                      ? 'bg-[#0b2860] text-white shadow-sm'
-                      : 'text-slate-700 hover:bg-slate-100'
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <Layers className="w-4 h-4" />
-                    <span>Cambridge Archive</span>
-                  </div>
-                  <span
-                    className={`text-[10px] font-mono px-2 py-0.5 rounded-full ${
-                      adminSection === 'archive' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'
-                    }`}
-                  >
-                    {mockTests.length}
-                  </span>
-                </button>
+                    <button
+                      onClick={() => setAdminSection('archive')}
+                      className={`w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-xs font-bold transition-all text-left ${
+                        adminSection === 'archive'
+                          ? 'bg-[#0b2860] text-white shadow-sm'
+                          : 'text-slate-700 hover:bg-slate-100'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <Layers className="w-4 h-4" />
+                        <span>Cambridge Archive</span>
+                      </div>
+                      <span
+                        className={`text-[10px] font-mono px-2 py-0.5 rounded-full ${
+                          adminSection === 'archive' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'
+                        }`}
+                      >
+                        {mockTests.length}
+                      </span>
+                    </button>
 
-                <button
-                  onClick={() => setAdminSection('candidates')}
-                  className={`w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-xs font-bold transition-all text-left ${
-                    adminSection === 'candidates'
-                      ? 'bg-[#0b2860] text-white shadow-sm'
-                      : 'text-slate-700 hover:bg-slate-100'
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <User className="w-4 h-4" />
-                    <span>Candidate Dossiers</span>
-                  </div>
-                  <span
-                    className={`text-[10px] font-mono px-2 py-0.5 rounded-full ${
-                      adminSection === 'candidates' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'
-                    }`}
-                  >
-                    {candidates.length}
-                  </span>
-                </button>
+                    <button
+                      onClick={() => setAdminSection('candidates')}
+                      className={`w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-xs font-bold transition-all text-left ${
+                        adminSection === 'candidates'
+                          ? 'bg-[#0b2860] text-white shadow-sm'
+                          : 'text-slate-700 hover:bg-slate-100'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <User className="w-4 h-4" />
+                        <span>Candidate Dossiers</span>
+                      </div>
+                      <span
+                        className={`text-[10px] font-mono px-2 py-0.5 rounded-full ${
+                          adminSection === 'candidates' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'
+                        }`}
+                      >
+                        {candidates.length}
+                      </span>
+                    </button>
+                  </>
+                )}
 
                 <button
                   onClick={() => setAdminSection('speaking')}
@@ -656,71 +705,77 @@ export default function AdminPage() {
                   </span>
                 </button>
 
-                <button
-                  onClick={() => setAdminSection('builder')}
-                  className={`w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-xs font-bold transition-all text-left ${
-                    adminSection === 'builder'
-                      ? 'bg-[#0b2860] text-white shadow-sm'
-                      : 'text-slate-700 hover:bg-slate-100'
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <BookOpen className="w-4 h-4" />
-                    <span>Mock Test Builder</span>
-                  </div>
-                  <span
-                    className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                      adminSection === 'builder' ? 'bg-white/20 text-white' : 'bg-blue-50 text-blue-700'
-                    }`}
-                  >
-                    + Add
-                  </span>
-                </button>
+                {userRole !== 'EVALUATOR' && (
+                  <>
+                    <button
+                      onClick={() => setAdminSection('builder')}
+                      className={`w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-xs font-bold transition-all text-left ${
+                        adminSection === 'builder'
+                          ? 'bg-[#0b2860] text-white shadow-sm'
+                          : 'text-slate-700 hover:bg-slate-100'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <BookOpen className="w-4 h-4" />
+                        <span>Mock Test Builder</span>
+                      </div>
+                      <span
+                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                          adminSection === 'builder' ? 'bg-white/20 text-white' : 'bg-blue-50 text-blue-700'
+                        }`}
+                      >
+                        + Add
+                      </span>
+                    </button>
 
-                <button
-                  onClick={() => setAdminSection('settings')}
-                  className={`w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-xs font-bold transition-all text-left ${
-                    adminSection === 'settings'
-                      ? 'bg-[#0b2860] text-white shadow-sm'
-                      : 'text-slate-700 hover:bg-slate-100'
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <Settings className="w-4 h-4" />
-                    <span>Settings &amp; Database</span>
-                  </div>
-                  <span
-                    className={`text-[10px] font-mono px-2 py-0.5 rounded-full ${
-                      adminSection === 'settings' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'
-                    }`}
-                  >
-                    v2.4
-                  </span>
-                </button>
+                    <button
+                      onClick={() => setAdminSection('settings')}
+                      className={`w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-xs font-bold transition-all text-left ${
+                        adminSection === 'settings'
+                          ? 'bg-[#0b2860] text-white shadow-sm'
+                          : 'text-slate-700 hover:bg-slate-100'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <Settings className="w-4 h-4" />
+                        <span>Settings &amp; Database</span>
+                      </div>
+                      <span
+                        className={`text-[10px] font-mono px-2 py-0.5 rounded-full ${
+                          adminSection === 'settings' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'
+                        }`}
+                      >
+                        v2.4
+                      </span>
+                    </button>
+                  </>
+                )}
               </nav>
             </div>
 
             {/* Official Batch Exports */}
-            <div className="pt-4 border-t border-slate-100 space-y-2">
-              <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block px-2 mb-1">
-                Official Exports
-              </span>
-              <button
-                onClick={() => generateBatchSummaryPdf(candidates, attempts)}
-                className="w-full flex items-center justify-center gap-2 py-2 px-3 bg-[#df5647] hover:bg-[#c94537] text-white text-xs font-bold rounded-xl shadow-xs transition-all active:scale-98"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>Master Batch PDF</span>
-              </button>
+            {userRole !== 'EVALUATOR' && (
+              <div className="pt-4 border-t border-slate-100 space-y-2">
+                <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block px-2 mb-1">
+                  Official Exports
+                </span>
+                <button
+                  onClick={() => generateBatchSummaryPdf(candidates, attempts)}
+                  className="w-full flex items-center justify-center gap-2 py-2 px-3 bg-[#df5647] hover:bg-[#c94537] text-white text-xs font-bold rounded-xl shadow-xs transition-all active:scale-98"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Master Batch PDF</span>
+                </button>
 
-              <button
-                onClick={() => exportBatchSummaryCsv(candidates, attempts)}
-                className="w-full flex items-center justify-center gap-2 py-2 px-3 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-bold rounded-xl transition-all"
-              >
-                <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Export Summary CSV</span>
-              </button>
-            </div>
+                <button
+                  onClick={() => exportBatchSummaryCsv(candidates, attempts)}
+                  className="w-full flex items-center justify-center gap-2 py-2 px-3 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-bold rounded-xl transition-all"
+                >
+                  <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>Export Summary CSV</span>
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Bottom Room 703 Badge */}
@@ -740,9 +795,18 @@ export default function AdminPage() {
 
         {/* Main Work Area (`flex-1 min-w-0`) */}
         <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 space-y-6 overflow-x-hidden">
-          {/* ══════════════════════════════════════════════════════════════════════════
-              TAB 0: EXECUTIVE DASHBOARD
-             ══════════════════════════════════════════════════════════════════════════ */}
+          {userRole === 'EVALUATOR' ? (
+            <SpeakingEvaluationLab
+              candidates={candidates}
+              attempts={attempts}
+              onDataUpdated={loadData}
+              initialAttemptId={labSelectedAttemptId}
+            />
+          ) : (
+            <>
+              {/* ══════════════════════════════════════════════════════════════════════════
+                  TAB 0: EXECUTIVE DASHBOARD
+                 ══════════════════════════════════════════════════════════════════════════ */}
           {adminSection === 'dashboard' && (
             <div className="space-y-6">
               {/* Page Title & Actions */}
@@ -1512,6 +1576,16 @@ export default function AdminPage() {
                     Faculty moderation, certified scoring, and official Test Report Form (TRF) print dispatch for Room 703.
                   </p>
                 </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => exportCandidatesCsv(candidates, attempts)}
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-all active:scale-95"
+                    title="Export complete roster of registered candidates with details, IDs and exam status to CSV"
+                  >
+                    <FileSpreadsheet className="w-4 h-4" />
+                    <span>Export Candidates (CSV)</span>
+                  </button>
+                </div>
               </div>
 
               {/* KPI Summary Cards Grid (4 uniform cards) */}
@@ -2208,6 +2282,8 @@ export default function AdminPage() {
                 </div>
               </div>
             </div>
+          )}
+            </>
           )}
         </main>
       </div>

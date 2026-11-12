@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   X,
   User,
@@ -15,505 +15,649 @@ import {
   ArrowRight,
   ShieldCheck,
   LogIn,
+  UserPlus,
+  BookOpen,
+  Calendar,
+  AlertCircle,
+  Play,
+  RotateCcw,
+  Copy,
+  Check,
 } from 'lucide-react';
-import { Candidate } from '@/ielts-portal/types';
-import { saveCandidate, getCandidates, generateCandidateId } from '@/ielts-portal/lib/storage';
+import { Candidate, ExamSessionState } from '@/ielts-portal/types';
+import {
+  saveCandidate,
+  getCandidates,
+  generateCandidateId,
+  getExamSession,
+  syncIeltsFromServer,
+} from '@/ielts-portal/lib/storage';
 
 interface RegistrationModalProps {
   isOpen: boolean;
   onClose: () => void;
   onRegistered: (newCandidate: Candidate) => void;
+  initialTab?: 'existing' | 'signup';
 }
 
 export const RegistrationModal: React.FC<RegistrationModalProps> = ({
   isOpen,
   onClose,
   onRegistered,
+  initialTab = 'existing',
 }) => {
-  const [activeTab, setActiveTab] = useState<'google' | 'manual' | 'existing'>('google');
+  const [activeTab, setActiveTab] = useState<'existing' | 'signup'>(initialTab);
 
-  // Manual Form State
+  // Existing Candidate Login State
+  const [existingId, setExistingId] = useState('');
+  const [existingEmail, setExistingEmail] = useState('');
+  const [existingError, setExistingError] = useState<string | null>(null);
+  const [isVerifying, setIsVerifying] = useState(false);
+  const [detectedSession, setDetectedSession] = useState<ExamSessionState | null>(null);
+  const [verifiedCandidate, setVerifiedCandidate] = useState<Candidate | null>(null);
+
+  // Sign Up Form State
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [mobile, setMobile] = useState('');
   const [university, setUniversity] = useState('BUBT (Bangladesh University of Business and Technology)');
+  const [department, setDepartment] = useState('Computer Science and Engineering (CSE)');
   const [address, setAddress] = useState('Rupnagar, Mirpur-2, Dhaka-1216');
+  const [testType, setTestType] = useState<'academic' | 'general'>('academic');
   const [targetBand, setTargetBand] = useState<number>(7.5);
-
-  // Existing Candidate Login State
-  const [existingId, setExistingId] = useState('');
-  const [existingEmailOrPhone, setExistingEmailOrPhone] = useState('');
-  const [existingError, setExistingError] = useState('');
-
-  // Google Sign-In Simulation State
-  const [googleStep, setGoogleStep] = useState<'prompt' | 'select' | 'custom'>('prompt');
-  const [customGoogleEmail, setCustomGoogleEmail] = useState('');
-  const [customGoogleName, setCustomGoogleName] = useState('');
+  const [preferredDate, setPreferredDate] = useState<string>(() => {
+    const d = new Date();
+    return d.toISOString().split('T')[0];
+  });
 
   // Success State
   const [isSuccess, setIsSuccess] = useState(false);
-  const [generatedId, setGeneratedId] = useState('');
-  const [successCandidate, setSuccessCandidate] = useState<Candidate | null>(null);
+  const [registeredCandidate, setRegisteredCandidate] = useState<Candidate | null>(null);
+  const [copiedId, setCopiedId] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      void syncIeltsFromServer(false);
+    }
+  }, [isOpen]);
+
+  // Check ongoing session whenever Candidate ID or Email changes
+  useEffect(() => {
+    let isCancelled = false;
+    const checkOngoing = async () => {
+      const cleanId = existingId.trim().toUpperCase();
+      const cleanEmail = existingEmail.trim().toLowerCase();
+      if (!cleanId || !cleanEmail) {
+        setDetectedSession(null);
+        setVerifiedCandidate(null);
+        return;
+      }
+
+      const all = getCandidates();
+      const matched = all.find(
+        (c) => c.id.toUpperCase() === cleanId && c.email.trim().toLowerCase() === cleanEmail
+      );
+
+      if (matched && !isCancelled) {
+        setVerifiedCandidate(matched);
+        try {
+          const session = await getExamSession(matched.id);
+          if (!isCancelled && session && session.hasStarted) {
+            setDetectedSession(session);
+          } else if (!isCancelled) {
+            setDetectedSession(null);
+          }
+        } catch {
+          if (!isCancelled) setDetectedSession(null);
+        }
+      } else if (!isCancelled) {
+        setVerifiedCandidate(null);
+        setDetectedSession(null);
+      }
+    };
+
+    const timer = setTimeout(checkOngoing, 300);
+    return () => {
+      isCancelled = true;
+      clearTimeout(timer);
+    };
+  }, [existingId, existingEmail]);
 
   if (!isOpen) return null;
 
-  // Handle Google Instant Login
-  const handleGoogleAccountSelect = (selectedName: string, selectedEmail: string) => {
-    const candidateId = generateCandidateId();
-    const newCandidate: Candidate = {
-      id: candidateId,
-      name: selectedName,
-      email: selectedEmail,
-      mobile: '+880 1827-459921',
-      university: 'BUBT (Faculty of Engineering & Applied Sciences)',
-      address: 'Mirpur-2, Dhaka, Bangladesh',
-      targetBand: 7.5,
-      registeredAt: new Date().toISOString(),
-      googleId: `goog_${Math.random().toString(36).substring(2, 9)}`,
-      avatarUrl: `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(selectedName)}`,
-    };
-
-    saveCandidate(newCandidate);
-    setGeneratedId(candidateId);
-    setSuccessCandidate(newCandidate);
-    setIsSuccess(true);
-
-    setTimeout(() => {
-      onRegistered(newCandidate);
-      setIsSuccess(false);
-      onClose();
-    }, 1400);
-  };
-
-  // Handle Manual Form Submission
-  const handleManualSubmit = (e: React.FormEvent) => {
+  // Handle Existing Login
+  const handleExistingLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name || !email || !mobile) {
-      alert('Please fill out all required fields.');
+    setExistingError(null);
+    setIsVerifying(true);
+
+    const cleanId = existingId.trim().toUpperCase();
+    const cleanEmail = existingEmail.trim().toLowerCase();
+
+    if (!cleanId || !cleanEmail) {
+      setExistingError('Please enter both your Candidate ID and registered Email address.');
+      setIsVerifying(false);
       return;
     }
 
-    const candidateId = generateCandidateId();
-    const newCandidate: Candidate = {
-      id: candidateId,
-      name: name.trim(),
-      email: email.trim(),
-      mobile: mobile.trim(),
-      university: university.trim() || 'BUBT',
-      address: address.trim() || 'Dhaka, Bangladesh',
-      targetBand: targetBand,
-      registeredAt: new Date().toISOString(),
-    };
+    try {
+      await syncIeltsFromServer(true);
+      const all = getCandidates();
+      const matched = all.find(
+        (c) => c.id.toUpperCase() === cleanId && c.email.trim().toLowerCase() === cleanEmail
+      );
 
-    saveCandidate(newCandidate);
-    setGeneratedId(candidateId);
-    setSuccessCandidate(newCandidate);
-    setIsSuccess(true);
+      if (!matched) {
+        setExistingError(
+          'Candidate credentials not found. Please double-check your Candidate ID and Email, or sign up below.'
+        );
+        setIsVerifying(false);
+        return;
+      }
 
-    setTimeout(() => {
-      onRegistered(newCandidate);
-      setIsSuccess(false);
-      onClose();
-    }, 1400);
-  };
-
-  // Handle Existing ID Login
-  const handleExistingLogin = (e: React.FormEvent) => {
-    e.preventDefault();
-    setExistingError('');
-    const idToFind = existingId.trim().toUpperCase();
-    const verifyContact = existingEmailOrPhone.trim().toLowerCase();
-    if (!idToFind || !verifyContact) {
-      setExistingError('Please enter both your Candidate ID and registered Email or Mobile number.');
-      return;
-    }
-
-    const allCandidates = getCandidates();
-    const matched = allCandidates.find((c) => {
-      if (c.id.toUpperCase() !== idToFind) return false;
-      const emailMatch = c.email.trim().toLowerCase() === verifyContact;
-      const cleanStoredPhone = c.mobile.replace(/[^0-9]/g, '');
-      const cleanInputPhone = verifyContact.replace(/[^0-9]/g, '');
-      const phoneMatch = cleanInputPhone.length >= 6 && cleanStoredPhone.endsWith(cleanInputPhone);
-      return emailMatch || phoneMatch;
-    });
-
-    if (matched) {
-      setGeneratedId(matched.id);
-      setSuccessCandidate(matched);
+      setRegisteredCandidate(matched);
       setIsSuccess(true);
-
       setTimeout(() => {
         onRegistered(matched);
         setIsSuccess(false);
         onClose();
-      }, 1000);
-    } else {
-      setExistingError('Invalid Candidate ID or registered Email/Mobile verification failed.');
+      }, 1100);
+    } catch {
+      setExistingError('Network error verifying credentials. Please try again.');
+    } finally {
+      setIsVerifying(false);
     }
   };
 
+  // Handle New Registration Submit
+  const handleSignUpSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim() || !email.trim() || !mobile.trim()) {
+      alert('Please fill out all mandatory fields: Full Name, Email, and Mobile number.');
+      return;
+    }
+
+    const secureId = generateCandidateId();
+    const newCandidate: Candidate = {
+      id: secureId,
+      name: name.trim(),
+      email: email.trim().toLowerCase(),
+      mobile: mobile.trim(),
+      university: university.trim() || 'BUBT',
+      department: department.trim() || 'N/A',
+      address: address.trim() || 'Dhaka, Bangladesh',
+      testType: testType,
+      targetBand: targetBand,
+      preferredExamDate: preferredDate,
+      registeredAt: new Date().toISOString(),
+      avatarUrl: `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(name.trim())}`,
+    };
+
+    saveCandidate(newCandidate);
+    setRegisteredCandidate(newCandidate);
+    setIsSuccess(true);
+
+    setTimeout(() => {
+      onRegistered(newCandidate);
+      setIsSuccess(false);
+      onClose();
+    }, 1800);
+  };
+
+  const handleCopyId = () => {
+    if (!registeredCandidate) return;
+    navigator.clipboard.writeText(registeredCandidate.id);
+    setCopiedId(true);
+    setTimeout(() => setCopiedId(false), 2000);
+  };
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="relative w-full max-w-lg bg-[#0e1428] text-white rounded-3xl shadow-2xl border border-white/15 overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-200">
+      <div className="relative w-full max-w-lg bg-[#0e1428] text-white rounded-3xl shadow-2xl border border-white/15 overflow-hidden max-h-[92vh] flex flex-col">
         {/* Accent Bar */}
-        <div className="h-1.5 bg-gradient-to-r from-[#D4614B] via-blue-600 to-[#D4614B]" />
+        <div className="h-1.5 bg-gradient-to-r from-[#D4614B] via-blue-600 to-[#0b2860]" />
 
         {/* Modal Header */}
-        <div className="p-6 border-b border-white/10 flex items-center justify-between">
+        <div className="p-5 sm:p-6 border-b border-white/10 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-[#D4614B]/20 text-[#D4614B] border border-[#D4614B]/30 flex items-center justify-center font-bold">
+            <div className="w-10 h-10 rounded-2xl bg-[#D4614B]/20 text-[#D4614B] border border-[#D4614B]/30 flex items-center justify-center font-bold shrink-0">
               <Award className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-lg font-bold text-white font-editorial tracking-wide">
-                Student Account Access
+              <h3 className="text-base sm:text-lg font-bold text-white tracking-tight">
+                BUBT CD-IELTS Candidate Portal
               </h3>
-              <p className="text-xs text-slate-400">
-                IELTS Academy BUBT | Official Examination Portal
+              <p className="text-[11px] sm:text-xs text-slate-400">
+                Official Examination Session Authentication Gateway
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
             className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+            aria-label="Close dialog"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Navigation Tabs */}
+        {/* Navigation Tabs (Existing Candidate vs Sign Up) */}
         {!isSuccess && (
-          <div className="grid grid-cols-3 border-b border-white/10 bg-black/20 text-xs font-semibold">
+          <div className="grid grid-cols-2 border-b border-white/10 bg-black/20 text-xs font-semibold shrink-0">
             <button
-              onClick={() => setActiveTab('google')}
-              className={`py-3 px-2 text-center transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                activeTab === 'google'
-                  ? 'text-white border-b-2 border-[#D4614B] bg-white/5 font-bold'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              <span>Google Sign-In</span>
-            </button>
-            <button
-              onClick={() => setActiveTab('manual')}
-              className={`py-3 px-2 text-center transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                activeTab === 'manual'
-                  ? 'text-white border-b-2 border-[#D4614B] bg-white/5 font-bold'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              <span>Manual Register</span>
-            </button>
-            <button
-              onClick={() => setActiveTab('existing')}
-              className={`py-3 px-2 text-center transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+              type="button"
+              onClick={() => {
+                setActiveTab('existing');
+                setExistingError(null);
+              }}
+              className={`py-3 px-3 text-center transition-all flex items-center justify-center gap-2 cursor-pointer ${
                 activeTab === 'existing'
-                  ? 'text-white border-b-2 border-[#D4614B] bg-white/5 font-bold'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'text-white border-b-2 border-[#D4614B] bg-white/5 font-bold shadow-xs'
+                  : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
               }`}
             >
-              <span>Existing ID</span>
+              <LogIn className="w-4 h-4 text-[#D4614B]" />
+              <span>Existing Candidate</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('signup');
+                setExistingError(null);
+              }}
+              className={`py-3 px-3 text-center transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                activeTab === 'signup'
+                  ? 'text-white border-b-2 border-[#D4614B] bg-white/5 font-bold shadow-xs'
+                  : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
+              }`}
+            >
+              <UserPlus className="w-4 h-4 text-emerald-400" />
+              <span>New Candidate Sign Up</span>
             </button>
           </div>
         )}
 
         {/* Content Body */}
-        {isSuccess ? (
-          <div className="p-8 sm:p-10 text-center space-y-4">
-            <div className="w-16 h-16 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center mx-auto animate-bounce">
-              <CheckCircle2 className="w-9 h-9" />
-            </div>
-            <div>
-              <h4 className="text-xl font-bold text-white">Login Successful!</h4>
-              <p className="text-xs text-slate-400 mt-1">
-                Candidate authenticated for computer-delivered IELTS testing.
-              </p>
-            </div>
-            <div className="p-4 rounded-2xl bg-white/5 border border-white/10 max-w-sm mx-auto space-y-1">
-              <div className="text-[11px] text-slate-400 uppercase font-mono tracking-wider">
-                Official Student ID:
+        <div className="overflow-y-auto flex-1">
+          {isSuccess && registeredCandidate ? (
+            /* Success State */
+            <div className="p-6 sm:p-8 text-center space-y-4">
+              <div className="w-16 h-16 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center mx-auto animate-bounce">
+                <CheckCircle2 className="w-9 h-9" />
               </div>
-              <div className="text-xl font-black font-mono text-[#D4614B]">
-                {generatedId}
+              <div>
+                <h4 className="text-xl font-bold text-white">
+                  {activeTab === 'existing' ? 'Welcome Back!' : 'Registration Completed!'}
+                </h4>
+                <p className="text-xs text-slate-300 mt-1 max-w-sm mx-auto">
+                  Candidate successfully authenticated for BUBT British Council CD-IELTS Mock Test.
+                </p>
               </div>
-              <div className="text-xs text-slate-300 font-medium">
-                {successCandidate?.name}
-              </div>
-            </div>
-            <p className="text-xs text-emerald-400 flex items-center justify-center gap-1.5 font-mono">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-              Initializing testing session...
-            </p>
-          </div>
-        ) : activeTab === 'google' ? (
-          /* TAB 1: GOOGLE SIGN-IN */
-          <div className="p-6 space-y-5">
-            <div className="text-center space-y-1">
-              <p className="text-xs text-slate-300">
-                Authenticate with your university or personal Google Account for instant access.
-              </p>
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-300 text-[11px] border border-emerald-500/20 font-mono mt-1">
-                <ShieldCheck className="w-3.5 h-3.5" />
-                <span>Auto-generates official BUBT-2026-XXXX ID</span>
-              </div>
-            </div>
 
-            {googleStep === 'prompt' ? (
-              <div className="space-y-3 pt-2">
-                {/* Official Google Button */}
-                <button
-                  type="button"
-                  onClick={() => setGoogleStep('select')}
-                  className="w-full py-3.5 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-800 font-semibold text-sm shadow-xl flex items-center justify-center gap-3 transition-all cursor-pointer hover:shadow-white/20 active:scale-98"
-                >
-                  <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24">
-                    <path
-                      fill="#4285F4"
-                      d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.8-2.4 3.66v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.15z"
-                    />
-                    <path
-                      fill="#34A853"
-                      d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.24v3.15C3.26 21.36 7.33 24 12 24z"
-                    />
-                    <path
-                      fill="#FBBC05"
-                      d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.24C.45 8.15 0 9.92 0 12s.45 3.85 1.24 5.42l4.04-3.15z"
-                    />
-                    <path
-                      fill="#EA4335"
-                      d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.33 0 3.26 2.64 1.24 6.58l4.04 3.15c.95-2.83 3.6-4.98 6.72-4.98z"
-                    />
-                  </svg>
-                  <span>Sign In with Google</span>
-                </button>
-              </div>
-            ) : (
-              /* Custom Google Email Picker */
-              <div className="space-y-4 pt-1">
-                <div className="text-xs text-slate-300">
-                  Enter your Google email and full name to create your authenticated student session:
+              <div className="p-4 rounded-2xl bg-white/5 border border-white/10 max-w-sm mx-auto space-y-2 text-left">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] text-slate-400 uppercase font-mono tracking-wider">
+                    Official Candidate ID:
+                  </span>
+                  <button
+                    onClick={handleCopyId}
+                    className="inline-flex items-center gap-1 text-[10px] text-slate-300 hover:text-white px-2 py-0.5 rounded bg-white/10"
+                  >
+                    {copiedId ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                    <span>{copiedId ? 'Copied' : 'Copy'}</span>
+                  </button>
                 </div>
-                <div className="space-y-3">
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-300 uppercase font-mono mb-1">
-                      Full Name
-                    </label>
+                <div className="text-xl font-black font-mono text-[#D4614B] tracking-wide">
+                  {registeredCandidate.id}
+                </div>
+                <div className="text-xs text-slate-200 font-semibold pt-1 border-t border-white/10">
+                  {registeredCandidate.name}
+                </div>
+                <div className="text-[11px] text-slate-400 truncate">
+                  {registeredCandidate.email} &bull; {registeredCandidate.mobile}
+                </div>
+                {registeredCandidate.serialNumber && (
+                  <div className="text-[10px] font-mono text-emerald-400">
+                    Registry Serial #{registeredCandidate.serialNumber}
+                  </div>
+                )}
+              </div>
+
+              <p className="text-xs text-emerald-400 flex items-center justify-center gap-1.5 font-mono">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+                Initializing official testing session...
+              </p>
+            </div>
+          ) : activeTab === 'existing' ? (
+            /* TAB 1: EXISTING CANDIDATE SIGN IN */
+            <form onSubmit={handleExistingLogin} className="p-5 sm:p-6 space-y-4">
+              <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10 text-xs text-slate-300 space-y-1">
+                <div className="font-bold text-white flex items-center gap-1.5">
+                  <ShieldCheck className="w-4 h-4 text-[#D4614B]" />
+                  <span>Enter Your Registered Candidate Credentials</span>
+                </div>
+                <p className="text-[11px] text-slate-400">
+                  Please provide your assigned Candidate ID (e.g., BUBT-26-XXXXXX) along with your registered Email address to access or resume your examination.
+                </p>
+              </div>
+
+              {detectedSession && verifiedCandidate && (
+                <div className="p-4 rounded-2xl bg-amber-500/15 border border-amber-500/40 text-amber-200 space-y-2.5 animate-in fade-in">
+                  <div className="flex items-center gap-2">
+                    <AlertCircle className="w-5 h-5 text-amber-400 shrink-0" />
+                    <span className="font-bold text-xs text-white">
+                      Ongoing Examination Session Detected
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-amber-200/90 leading-relaxed">
+                    A test session is in progress for <strong>{verifiedCandidate.name}</strong> on module{' '}
+                    <strong className="uppercase text-white font-mono">{detectedSession.currentModule}</strong>.
+                    Your answers and timer are securely saved on the server.
+                  </p>
+                  <div className="flex items-center justify-between text-[11px] font-mono bg-black/30 p-2 rounded-xl text-slate-300">
+                    <span>
+                      Module Time Left:{' '}
+                      {Math.round(
+                        (typeof detectedSession.moduleSecondsLeft === 'number'
+                          ? detectedSession.moduleSecondsLeft
+                          : (detectedSession.moduleSecondsLeft as Record<string, number>)?.[
+                              detectedSession.currentModule
+                            ] ?? 1800) / 60
+                      )}{' '}
+                      min
+                    </span>
+                    <span>Universal Time: {Math.round(detectedSession.universalSecondsLeft / 60)} min</span>
+                  </div>
+                </div>
+              )}
+
+              <div className="space-y-3">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-300 uppercase font-mono mb-1">
+                    Candidate ID <span className="text-[#D4614B]">*</span>
+                  </label>
+                  <div className="relative">
                     <input
                       type="text"
-                      placeholder="e.g. Masruf Rahman"
-                      value={customGoogleName}
-                      onChange={(e) => setCustomGoogleName(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/15 text-white text-xs focus:outline-none focus:border-[#D4614B]"
+                      required
+                      placeholder="e.g. BUBT-26-8K7M2P"
+                      value={existingId}
+                      onChange={(e) => setExistingId(e.target.value)}
+                      className="w-full pl-9 pr-3 py-2.5 text-xs sm:text-sm bg-black/40 border border-white/15 rounded-xl text-white font-mono uppercase focus:outline-none focus:border-[#D4614B]"
                     />
+                    <LogIn className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
                   </div>
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-300 uppercase font-mono mb-1">
-                      Google Email Address
-                    </label>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-300 uppercase font-mono mb-1">
+                    Registered Email Address <span className="text-[#D4614B]">*</span>
+                  </label>
+                  <div className="relative">
                     <input
                       type="email"
-                      placeholder="e.g. student@gmail.com"
-                      value={customGoogleEmail}
-                      onChange={(e) => setCustomGoogleEmail(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/15 text-white text-xs focus:outline-none focus:border-[#D4614B]"
+                      required
+                      placeholder="e.g. student@bubt.edu.bd"
+                      value={existingEmail}
+                      onChange={(e) => setExistingEmail(e.target.value)}
+                      className="w-full pl-9 pr-3 py-2.5 text-xs sm:text-sm bg-black/40 border border-white/15 rounded-xl text-white focus:outline-none focus:border-[#D4614B]"
                     />
+                    <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setGoogleStep('prompt')}
-                    className="flex-1 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 text-xs font-semibold transition-colors cursor-pointer"
-                  >
-                    Back
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!customGoogleEmail.trim()) {
-                        alert('Please enter your Google email.');
-                        return;
-                      }
-                      const finalName = customGoogleName.trim() || customGoogleEmail.split('@')[0];
-                      handleGoogleAccountSelect(finalName, customGoogleEmail.trim());
-                    }}
-                    className="flex-1 py-2.5 rounded-xl coral-btn text-white text-xs font-bold transition-all shadow-md cursor-pointer"
-                  >
-                    Continue with Google
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        ) : activeTab === 'manual' ? (
-          /* TAB 2: MANUAL REGISTRATION */
-          <form onSubmit={handleManualSubmit} className="p-6 space-y-3.5 max-h-[65vh] overflow-y-auto">
-            {/* Full Name */}
-            <div>
-              <label className="block text-[11px] font-bold text-slate-300 uppercase font-mono mb-1">
-                Full Name <span className="text-[#D4614B]">*</span>
-              </label>
-              <div className="relative">
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Masruf Rahman"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 text-xs bg-black/40 border border-white/15 rounded-xl text-white focus:outline-none focus:border-[#D4614B]"
-                />
-                <User className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
-              </div>
-            </div>
-
-            {/* Email & Mobile */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-[11px] font-bold text-slate-300 uppercase font-mono mb-1">
-                  Email <span className="text-[#D4614B]">*</span>
-                </label>
-                <div className="relative">
-                  <input
-                    type="email"
-                    required
-                    placeholder="student@bubt.edu.bd"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2 text-xs bg-black/40 border border-white/15 rounded-xl text-white focus:outline-none focus:border-[#D4614B]"
-                  />
-                  <Mail className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
-                </div>
+                {existingError && (
+                  <div className="p-3 rounded-xl bg-red-500/15 border border-red-500/30 text-red-300 text-xs flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                    <span>{existingError}</span>
+                  </div>
+                )}
               </div>
 
-              <div>
-                <label className="block text-[11px] font-bold text-slate-300 uppercase font-mono mb-1">
-                  Mobile <span className="text-[#D4614B]">*</span>
-                </label>
-                <div className="relative">
-                  <input
-                    type="tel"
-                    required
-                    placeholder="01827459921"
-                    value={mobile}
-                    onChange={(e) => setMobile(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2 text-xs bg-black/40 border border-white/15 rounded-xl text-white focus:outline-none focus:border-[#D4614B]"
-                  />
-                  <Phone className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
-                </div>
-              </div>
-            </div>
-
-            {/* University */}
-            <div>
-              <label className="block text-[11px] font-bold text-slate-300 uppercase font-mono mb-1">
-                University / Institution
-              </label>
-              <div className="relative">
-                <input
-                  type="text"
-                  placeholder="e.g. BUBT (Department of CSE)"
-                  value={university}
-                  onChange={(e) => setUniversity(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 text-xs bg-black/40 border border-white/15 rounded-xl text-white focus:outline-none focus:border-[#D4614B]"
-                />
-                <School className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
-              </div>
-            </div>
-
-            {/* Target Band */}
-            <div>
-              <label className="block text-[11px] font-bold text-slate-300 uppercase font-mono mb-1">
-                Target IELTS Band Score
-              </label>
-              <div className="grid grid-cols-5 gap-1.5">
-                {[6.5, 7.0, 7.5, 8.0, 8.5].map((band) => (
-                  <button
-                    key={band}
-                    type="button"
-                    onClick={() => setTargetBand(band)}
-                    className={`py-1.5 text-xs font-mono font-bold rounded-lg border transition-all cursor-pointer ${
-                      targetBand === band
-                        ? 'bg-[#D4614B] text-white border-[#D4614B] shadow-sm'
-                        : 'bg-white/5 text-slate-300 border-white/10 hover:border-white/20'
-                    }`}
-                  >
-                    {band.toFixed(1)}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Submit */}
-            <div className="pt-2">
               <button
                 type="submit"
-                className="w-full py-2.5 coral-btn text-white font-bold text-xs rounded-xl shadow-lg transition-all active:scale-98 flex items-center justify-center gap-2 cursor-pointer"
+                disabled={isVerifying}
+                className="w-full py-3 px-4 coral-btn text-white font-bold text-xs sm:text-sm rounded-xl shadow-lg transition-all active:scale-98 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
               >
-                <CheckCircle2 className="w-4 h-4" />
-                <span>Create Student Profile &amp; Generate ID</span>
+                {detectedSession ? (
+                  <>
+                    <Play className="w-4 h-4" />
+                    <span>Resume Ongoing Test Session</span>
+                  </>
+                ) : (
+                  <>
+                    <LogIn className="w-4 h-4" />
+                    <span>{isVerifying ? 'Verifying...' : 'Sign In to Exam Portal'}</span>
+                  </>
+                )}
               </button>
-            </div>
-          </form>
-        ) : (
-          /* TAB 3: EXISTING ID LOGIN */
-          <form onSubmit={handleExistingLogin} className="p-6 space-y-4">
-            <div className="space-y-1">
-              <p className="text-xs text-slate-300">
-                Already registered? Enter your assigned Candidate ID and registered Email or Mobile number to restore your active testing session.
-              </p>
-            </div>
 
-            <div className="space-y-3">
+              <div className="pt-2 text-center">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab('signup');
+                    setExistingError(null);
+                  }}
+                  className="text-xs text-slate-400 hover:text-white transition-colors"
+                >
+                  Don't have a Candidate ID yet? <span className="text-[#D4614B] font-bold underline">Sign Up here</span>
+                </button>
+              </div>
+            </form>
+          ) : (
+            /* TAB 2: COMPLETE SIGN UP FORM */
+            <form onSubmit={handleSignUpSubmit} className="p-5 sm:p-6 space-y-3.5">
+              <div className="p-3 rounded-xl bg-blue-500/10 border border-blue-500/20 text-xs text-blue-200">
+                <p className="leading-relaxed">
+                  Fill in your complete candidate profile. Your unguessable random Candidate ID (e.g. BUBT-26-XXXXXX) will be generated and saved to the official BUBT registry.
+                </p>
+              </div>
+
+              {/* Full Name */}
               <div>
-                <label className="block text-[11px] font-bold text-slate-300 uppercase font-mono mb-1.5">
-                  Candidate ID <span className="text-[#D4614B]">*</span>
+                <label className="block text-[11px] font-bold text-slate-300 uppercase font-mono mb-1">
+                  Full Name (as per Passport / NID) <span className="text-[#D4614B]">*</span>
                 </label>
                 <div className="relative">
                   <input
                     type="text"
                     required
-                    placeholder="Enter your Candidate ID"
-                    value={existingId}
-                    onChange={(e) => setExistingId(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2.5 text-sm bg-black/40 border border-white/15 rounded-xl text-white font-mono uppercase focus:outline-none focus:border-[#D4614B]"
+                    placeholder="e.g. Masruf Rahman"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    className="w-full pl-9 pr-3 py-2 text-xs bg-black/40 border border-white/15 rounded-xl text-white focus:outline-none focus:border-[#D4614B]"
                   />
-                  <LogIn className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                  <User className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
                 </div>
               </div>
 
+              {/* Email & Mobile */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-300 uppercase font-mono mb-1">
+                    Email Address <span className="text-[#D4614B]">*</span>
+                  </label>
+                  <div className="relative">
+                    <input
+                      type="email"
+                      required
+                      placeholder="student@bubt.edu.bd"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className="w-full pl-9 pr-3 py-2 text-xs bg-black/40 border border-white/15 rounded-xl text-white focus:outline-none focus:border-[#D4614B]"
+                    />
+                    <Mail className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-300 uppercase font-mono mb-1">
+                    Mobile / WhatsApp <span className="text-[#D4614B]">*</span>
+                  </label>
+                  <div className="relative">
+                    <input
+                      type="tel"
+                      required
+                      placeholder="01827459921"
+                      value={mobile}
+                      onChange={(e) => setMobile(e.target.value)}
+                      className="w-full pl-9 pr-3 py-2 text-xs bg-black/40 border border-white/15 rounded-xl text-white focus:outline-none focus:border-[#D4614B]"
+                    />
+                    <Phone className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+                  </div>
+                </div>
+              </div>
+
+              {/* University & Department */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-300 uppercase font-mono mb-1">
+                    University / Institution
+                  </label>
+                  <div className="relative">
+                    <input
+                      type="text"
+                      placeholder="e.g. BUBT"
+                      value={university}
+                      onChange={(e) => setUniversity(e.target.value)}
+                      className="w-full pl-9 pr-3 py-2 text-xs bg-black/40 border border-white/15 rounded-xl text-white focus:outline-none focus:border-[#D4614B]"
+                    />
+                    <School className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-300 uppercase font-mono mb-1">
+                    Department / Major
+                  </label>
+                  <div className="relative">
+                    <input
+                      type="text"
+                      placeholder="e.g. CSE / EEE / BBA / English"
+                      value={department}
+                      onChange={(e) => setDepartment(e.target.value)}
+                      className="w-full pl-9 pr-3 py-2 text-xs bg-black/40 border border-white/15 rounded-xl text-white focus:outline-none focus:border-[#D4614B]"
+                    />
+                    <BookOpen className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+                  </div>
+                </div>
+              </div>
+
+              {/* Test Type & Preferred Exam Date */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-300 uppercase font-mono mb-1">
+                    IELTS Test Stream
+                  </label>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setTestType('academic')}
+                      className={`py-1.5 px-2 rounded-xl text-xs font-bold border transition-all ${
+                        testType === 'academic'
+                          ? 'bg-[#D4614B] text-white border-[#D4614B]'
+                          : 'bg-white/5 text-slate-300 border-white/10 hover:border-white/20'
+                      }`}
+                    >
+                      Academic
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTestType('general')}
+                      className={`py-1.5 px-2 rounded-xl text-xs font-bold border transition-all ${
+                        testType === 'general'
+                          ? 'bg-[#D4614B] text-white border-[#D4614B]'
+                          : 'bg-white/5 text-slate-300 border-white/10 hover:border-white/20'
+                      }`}
+                    >
+                      General Training
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-300 uppercase font-mono mb-1">
+                    Preferred Exam Date
+                  </label>
+                  <div className="relative">
+                    <input
+                      type="date"
+                      value={preferredDate}
+                      onChange={(e) => setPreferredDate(e.target.value)}
+                      className="w-full pl-9 pr-3 py-1.5 text-xs bg-black/40 border border-white/15 rounded-xl text-white focus:outline-none focus:border-[#D4614B]"
+                    />
+                    <Calendar className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+                  </div>
+                </div>
+              </div>
+
+              {/* Target Band Selection */}
               <div>
-                <label className="block text-[11px] font-bold text-slate-300 uppercase font-mono mb-1.5">
-                  Registered Email or Mobile <span className="text-[#D4614B]">*</span>
+                <label className="block text-[11px] font-bold text-slate-300 uppercase font-mono mb-1">
+                  Target IELTS Band Score
+                </label>
+                <div className="grid grid-cols-6 gap-1.5">
+                  {[6.5, 7.0, 7.5, 8.0, 8.5, 9.0].map((band) => (
+                    <button
+                      key={band}
+                      type="button"
+                      onClick={() => setTargetBand(band)}
+                      className={`py-1.5 text-xs font-mono font-bold rounded-xl border transition-all cursor-pointer ${
+                        targetBand === band
+                          ? 'bg-[#D4614B] text-white border-[#D4614B] shadow-sm'
+                          : 'bg-white/5 text-slate-300 border-white/10 hover:border-white/20'
+                      }`}
+                    >
+                      {band.toFixed(1)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Present Address */}
+              <div>
+                <label className="block text-[11px] font-bold text-slate-300 uppercase font-mono mb-1">
+                  Present Address
                 </label>
                 <div className="relative">
                   <input
                     type="text"
-                    required
-                    placeholder="Enter your registered email or mobile"
-                    value={existingEmailOrPhone}
-                    onChange={(e) => setExistingEmailOrPhone(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2.5 text-sm bg-black/40 border border-white/15 rounded-xl text-white focus:outline-none focus:border-[#D4614B]"
+                    placeholder="e.g. Mirpur-2, Dhaka"
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                    className="w-full pl-9 pr-3 py-2 text-xs bg-black/40 border border-white/15 rounded-xl text-white focus:outline-none focus:border-[#D4614B]"
                   />
-                  <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                  <MapPin className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
                 </div>
               </div>
 
-              {existingError && (
-                <p className="text-xs text-red-400 mt-1.5 font-medium">{existingError}</p>
-              )}
-            </div>
+              {/* Submit */}
+              <div className="pt-2">
+                <button
+                  type="submit"
+                  className="w-full py-3 px-4 coral-btn text-white font-bold text-xs sm:text-sm rounded-xl shadow-lg transition-all active:scale-98 flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <UserPlus className="w-4 h-4" />
+                  <span>Register &amp; Generate Candidate ID</span>
+                </button>
+              </div>
 
-            <button
-              type="submit"
-              className="w-full py-2.5 coral-btn text-white font-bold text-xs rounded-xl shadow-lg transition-all active:scale-98 flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <LogIn className="w-4 h-4" />
-              <span>Log In with Candidate ID</span>
-            </button>
-          </form>
-        )}
+              <div className="text-center pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab('existing');
+                    setExistingError(null);
+                  }}
+                  className="text-xs text-slate-400 hover:text-white transition-colors"
+                >
+                  Already registered? <span className="text-[#D4614B] font-bold underline">Sign in with Candidate ID</span>
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
       </div>
     </div>
   );

@@ -10,6 +10,9 @@ import {
   getMockTests,
   incrementVisitCount,
   isTestUnlockedInSession,
+  saveExamSession,
+  getExamSession,
+  clearExamSession,
 } from '@/ielts-portal/lib/storage';
 import { Candidate, MockTest, TestAttempt } from '@/ielts-portal/types';
 import { IELTSNexaPortal } from '@/ielts-portal/components/StudentPortal/IELTSNexaPortal';
@@ -46,6 +49,11 @@ export default function StudentHomePage() {
   // Active Test Engine state
   const [activeTest, setActiveTest] = useState<MockTest | null>(null);
   const [currentModule, setCurrentModule] = useState<'listening' | 'reading' | 'writing' | 'speaking'>('listening');
+  const [completedModules, setCompletedModules] = useState<('listening' | 'reading' | 'writing' | 'speaking')[]>([]);
+  const [universalSecondsLeft, setUniversalSecondsLeft] = useState<number>(9900); // 2 hours 45 mins
+  const [listeningSecondsLeft, setListeningSecondsLeft] = useState<number>(1920); // 32 mins
+  const [readingSecondsLeft, setReadingSecondsLeft] = useState<number>(3600); // 60 mins
+  const [writingSecondsLeft, setWritingSecondsLeft] = useState<number>(3600); // 60 mins
   const [listeningAnswers, setListeningAnswers] = useState<Record<string, string>>({});
   const [readingAnswers, setReadingAnswers] = useState<Record<string, string>>({});
   const [task1Text, setTask1Text] = useState('');
@@ -62,6 +70,11 @@ export default function StudentHomePage() {
   ) => {
     setActiveTest(test);
     setCurrentModule(startModule);
+    setCompletedModules([]);
+    setUniversalSecondsLeft(9900);
+    setListeningSecondsLeft(1920);
+    setReadingSecondsLeft(3600);
+    setWritingSecondsLeft(3600);
     setListeningAnswers({});
     setReadingAnswers({});
     setTask1Text('');
@@ -70,6 +83,94 @@ export default function StudentHomePage() {
     setIsSubmitted(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  const restoreCandidateSession = async (cand: Candidate): Promise<boolean> => {
+    try {
+      const activeSession = await getExamSession(cand.id);
+      if (activeSession && activeSession.hasStarted && activeSession.testId) {
+        const tests = getMockTests();
+        const foundTest = tests.find((t) => t.id === activeSession.testId) || tests[0];
+        if (foundTest) {
+          setActiveTest(foundTest);
+          setCurrentModule(activeSession.currentModule || 'listening');
+          setCompletedModules(activeSession.completedModules || []);
+          setListeningAnswers(activeSession.listeningAnswers || {});
+          setReadingAnswers(activeSession.readingAnswers || {});
+          setTask1Text(activeSession.task1Text || '');
+          setTask2Text(activeSession.task2Text || '');
+          if (typeof activeSession.universalSecondsLeft === 'number') {
+            setUniversalSecondsLeft(activeSession.universalSecondsLeft);
+          }
+          if (
+            typeof activeSession.moduleSecondsLeft === 'object' &&
+            activeSession.moduleSecondsLeft !== null
+          ) {
+            if (typeof activeSession.moduleSecondsLeft.listening === 'number') {
+              setListeningSecondsLeft(activeSession.moduleSecondsLeft.listening);
+            }
+            if (typeof activeSession.moduleSecondsLeft.reading === 'number') {
+              setReadingSecondsLeft(activeSession.moduleSecondsLeft.reading);
+            }
+            if (typeof activeSession.moduleSecondsLeft.writing === 'number') {
+              setWritingSecondsLeft(activeSession.moduleSecondsLeft.writing);
+            }
+          }
+          setIsExamActive(true);
+          return true;
+        }
+      }
+    } catch {}
+    return false;
+  };
+
+  // Global Universal 2h 45m Countdown Timer
+  useEffect(() => {
+    if (!isExamActive) return;
+    const universalInterval = setInterval(() => {
+      setUniversalSecondsLeft((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(universalInterval);
+  }, [isExamActive]);
+
+  // Periodic Auto-Save State to localStorage and PostgreSQL for Disconnect Recovery
+  useEffect(() => {
+    if (!isExamActive || !currentCandidate || !activeTest) return;
+    const saveTimer = setTimeout(() => {
+      saveExamSession({
+        candidateId: currentCandidate.id,
+        testId: activeTest.id,
+        currentModule,
+        completedModules,
+        listeningAnswers,
+        readingAnswers,
+        task1Text,
+        task2Text,
+        universalSecondsLeft,
+        moduleSecondsLeft: {
+          listening: listeningSecondsLeft,
+          reading: readingSecondsLeft,
+          writing: writingSecondsLeft,
+        },
+        hasStarted: true,
+        lastUpdatedIso: new Date().toISOString(),
+      });
+    }, 600);
+    return () => clearTimeout(saveTimer);
+  }, [
+    isExamActive,
+    currentCandidate,
+    activeTest,
+    currentModule,
+    completedModules,
+    listeningAnswers,
+    readingAnswers,
+    task1Text,
+    task2Text,
+    universalSecondsLeft,
+    listeningSecondsLeft,
+    readingSecondsLeft,
+    writingSecondsLeft,
+  ]);
 
   useEffect(() => {
     incrementVisitCount();
@@ -88,25 +189,8 @@ export default function StudentHomePage() {
       };
       window.addEventListener('bubt_ielts_synced', handleSync);
 
-      const savedExamRaw = sessionStorage.getItem('bubt_ielts_active_exam_state');
-      if (savedExamRaw && activeCand) {
-        try {
-          const parsedExam = JSON.parse(savedExamRaw);
-          const tests = getMockTests();
-          const restoredTest = tests.find((t) => t.id === parsedExam.testId);
-          if (restoredTest) {
-            setActiveTest(restoredTest);
-            setCurrentModule(parsedExam.currentModule || 'listening');
-            setListeningAnswers(parsedExam.listeningAnswers || {});
-            setReadingAnswers(parsedExam.readingAnswers || {});
-            setTask1Text(parsedExam.task1Text || '');
-            setTask2Text(parsedExam.task2Text || '');
-            setIsExamActive(true);
-            return () => window.removeEventListener('bubt_ielts_synced', handleSync);
-          }
-        } catch {
-          // ignore malformed state
-        }
+      if (activeCand) {
+        void restoreCandidateSession(activeCand);
       }
 
       const params = new URLSearchParams(window.location.search);
@@ -134,7 +218,7 @@ export default function StudentHomePage() {
     }
   }, []);
 
-  const handleRegistered = (newCand: Candidate | null) => {
+  const handleRegistered = async (newCand: Candidate | null) => {
     const updated = getCandidates();
     setCandidates(updated);
     setCurrentCandidate(newCand);
@@ -142,6 +226,9 @@ export default function StudentHomePage() {
     setIsRegisterModalOpen(false);
 
     if (newCand && typeof window !== 'undefined') {
+      const restored = await restoreCandidateSession(newCand);
+      if (restored) return;
+
       const params = new URLSearchParams(window.location.search);
       const startTestId = params.get('startTest') || params.get('testId');
       const startMod = (params.get('module') as 'listening' | 'reading' | 'writing' | 'speaking') || 'listening';
@@ -282,31 +369,14 @@ export default function StudentHomePage() {
     };
 
     saveTestAttempt(newAttempt);
-    if (typeof window !== 'undefined') {
-      sessionStorage.removeItem('bubt_ielts_active_exam_state');
+    if (currentCandidate) {
+      clearExamSession(currentCandidate.id);
     }
     setSubmittedAttempt(newAttempt);
     setIsExamActive(false);
     setIsSubmitted(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    if (isExamActive && activeTest) {
-      sessionStorage.setItem(
-        'bubt_ielts_active_exam_state',
-        JSON.stringify({
-          testId: activeTest.id,
-          currentModule,
-          listeningAnswers,
-          readingAnswers,
-          task1Text,
-          task2Text,
-        })
-      );
-    }
-  }, [isExamActive, activeTest, currentModule, listeningAnswers, readingAnswers, task1Text, task2Text]);
 
   return (
     <div className="min-h-screen">
@@ -332,12 +402,17 @@ export default function StudentHomePage() {
           candidateId={currentCandidate.id}
           candidateName={currentCandidate.name}
           currentModule={currentModule}
-          onSelectModule={setCurrentModule}
+          completedModules={completedModules}
+          universalSecondsLeft={universalSecondsLeft}
+          onSelectModule={(mod) => {
+            if (completedModules.includes(mod)) {
+              alert('Completed modules are locked and cannot be reopened in official exam mode.');
+              return;
+            }
+            setCurrentModule(mod);
+          }}
           onExitExam={() => {
-            if (confirm('Are you sure you want to exit the exam? Your progress will be discarded.')) {
-              if (typeof window !== 'undefined') {
-                sessionStorage.removeItem('bubt_ielts_active_exam_state');
-              }
+            if (confirm('Are you sure you want to pause / exit? Your progress is auto-saved and you can resume using your Candidate ID.')) {
               setIsExamActive(false);
             }
           }}
@@ -353,10 +428,13 @@ export default function StudentHomePage() {
               audioScripts={activeTest.listeningAudioScripts}
               audioUrls={activeTest.listeningAudioUrls}
               answers={listeningAnswers}
+              initialTimeLeftSeconds={listeningSecondsLeft}
+              onTimeUpdate={setListeningSecondsLeft}
               onAnswerChange={(id, val) =>
                 setListeningAnswers((prev) => ({ ...prev, [id]: val }))
               }
               onComplete={() => {
+                setCompletedModules((prev) => Array.from(new Set([...prev, 'listening'])));
                 setCurrentModule('reading');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
@@ -367,10 +445,13 @@ export default function StudentHomePage() {
             <ReadingSection
               passages={activeTest.readingPassages}
               answers={readingAnswers}
+              initialTimeLeftSeconds={readingSecondsLeft}
+              onTimeUpdate={setReadingSecondsLeft}
               onAnswerChange={(id, val) =>
                 setReadingAnswers((prev) => ({ ...prev, [id]: val }))
               }
               onComplete={() => {
+                setCompletedModules((prev) => Array.from(new Set([...prev, 'listening', 'reading'])));
                 setCurrentModule('writing');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
@@ -382,9 +463,12 @@ export default function StudentHomePage() {
               tasks={activeTest.writingTasks}
               task1Text={task1Text}
               task2Text={task2Text}
+              initialTimeLeftSeconds={writingSecondsLeft}
+              onTimeUpdate={setWritingSecondsLeft}
               onTask1Change={setTask1Text}
               onTask2Change={setTask2Text}
               onComplete={() => {
+                setCompletedModules((prev) => Array.from(new Set([...prev, 'listening', 'reading', 'writing'])));
                 setCurrentModule('speaking');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}

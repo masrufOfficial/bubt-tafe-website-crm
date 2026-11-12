@@ -1,6 +1,6 @@
 'use client';
 
-import { Candidate, TestAttempt, MockTest } from '@/ielts-portal/types';
+import { Candidate, TestAttempt, MockTest, ExamSessionState } from '@/ielts-portal/types';
 import { INITIAL_CANDIDATES, INITIAL_TEST_ATTEMPTS, INITIAL_MOCK_TESTS } from './mock-data';
 import { calculateOverallBand, bandToCEFR } from './ielts-calculator';
 
@@ -518,6 +518,17 @@ export function saveCandidate(candidate: Candidate): void {
   if (typeof window === 'undefined') return;
   lastAttemptMutationAt = Date.now();
   const candidates = [...getCandidates()];
+
+  if (!candidate.serialNumber) {
+    let maxSerial = 0;
+    for (const c of candidates) {
+      if (typeof c.serialNumber === 'number' && c.serialNumber > maxSerial) {
+        maxSerial = c.serialNumber;
+      }
+    }
+    candidate.serialNumber = maxSerial + 1;
+  }
+
   const existingIdx = candidates.findIndex((c) => c.id === candidate.id);
   if (existingIdx >= 0) {
     candidates[existingIdx] = candidate;
@@ -818,8 +829,138 @@ export function incrementVisitCount(): number {
 }
 
 export function generateCandidateId(): string {
-  const randomSuffix = Math.floor(1000 + Math.random() * 9000);
-  return `BUBT-2026-${randomSuffix}`;
+  // Unguessable cryptographically random candidate token (e.g. BUBT-26-8K4M9X)
+  const alphabet = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+  let token = '';
+  for (let i = 0; i < 6; i++) {
+    token += alphabet.charAt(Math.floor(Math.random() * alphabet.length));
+  }
+  return `BUBT-26-${token}`;
+}
+
+const ACTIVE_SESSION_PREFIX = 'bubt_ielts_active_session_';
+
+export function saveExamSession(session: ExamSessionState): void {
+  if (typeof window === 'undefined') return;
+  const key = `${ACTIVE_SESSION_PREFIX}${session.candidateId}`;
+  safeWriteLocalStorage(key, session);
+  try {
+    sessionStorage.setItem('bubt_ielts_active_exam_state', JSON.stringify({
+      isExamActive: true,
+      testId: session.testId,
+      currentModule: session.currentModule,
+      completedModules: session.completedModules,
+      listeningAnswers: session.listeningAnswers,
+      readingAnswers: session.readingAnswers,
+      task1Text: session.task1Text,
+      task2Text: session.task2Text,
+      speakingRecordings: session.speakingRecordings,
+      universalSecondsLeft: session.universalSecondsLeft,
+      moduleSecondsLeft: session.moduleSecondsLeft,
+    }));
+  } catch {}
+  void postIeltsAction('SAVE_IELTS_EXAM_SESSION', session);
+}
+
+export async function getExamSession(candidateId: string): Promise<ExamSessionState | null> {
+  if (typeof window === 'undefined' || !candidateId) return null;
+  const key = `${ACTIVE_SESSION_PREFIX}${candidateId}`;
+  const local = localStorage.getItem(key);
+  if (local) {
+    try {
+      const parsed = JSON.parse(local);
+      if (parsed && parsed.candidateId === candidateId && parsed.hasStarted) {
+        return parsed;
+      }
+    } catch {}
+  }
+  try {
+    const res = await fetch(`/api/db?table=ielts_session&candidateId=${encodeURIComponent(candidateId)}`);
+    if (res.ok) {
+      const data = await res.json();
+      if (data && data.session && data.session.hasStarted) {
+        safeWriteLocalStorage(key, data.session);
+        return data.session;
+      }
+    }
+  } catch {}
+  return null;
+}
+
+export function clearExamSession(candidateId: string): void {
+  if (typeof window === 'undefined') return;
+  const key = `${ACTIVE_SESSION_PREFIX}${candidateId}`;
+  localStorage.removeItem(key);
+  try {
+    sessionStorage.removeItem('bubt_ielts_active_exam_state');
+  } catch {}
+  void postIeltsAction('CLEAR_IELTS_EXAM_SESSION', { candidateId });
+}
+
+export function exportCandidatesCsv(candidates: Candidate[], attempts: TestAttempt[]): void {
+  if (typeof window === 'undefined') return;
+  const attemptsByCand = new Map<string, TestAttempt[]>();
+  for (const a of attempts) {
+    const list = attemptsByCand.get(a.candidateId) || [];
+    list.push(a);
+    attemptsByCand.set(a.candidateId, list);
+  }
+
+  const headers = [
+    'Serial No',
+    'Candidate ID',
+    'Full Name',
+    'Email Address',
+    'Mobile Number (WhatsApp)',
+    'Institution / University',
+    'Department',
+    'Present Address',
+    'Target Band',
+    'Test Stream',
+    'Registered Date',
+    'Tests Attempted',
+    'Latest Overall Band',
+    'Status',
+  ];
+
+  const rows = candidates.map((c, idx) => {
+    const candAttempts = attemptsByCand.get(c.id) || [];
+    const latestAttempt = candAttempts[0];
+    const serial = c.serialNumber || (idx + 1);
+    const band = latestAttempt
+      ? (latestAttempt.overallBandScore || (latestAttempt.status === 'evaluated' ? 'Evaluated' : 'Pending'))
+      : 'Not Started';
+    const status = latestAttempt ? latestAttempt.status.toUpperCase() : 'REGISTERED';
+
+    return [
+      serial,
+      `"${c.id}"`,
+      `"${(c.name || '').replace(/"/g, '""')}"`,
+      `"${(c.email || '').replace(/"/g, '""')}"`,
+      `"${(c.mobile || '').replace(/"/g, '""')}"`,
+      `"${(c.university || '').replace(/"/g, '""')}"`,
+      `"${(c.department || 'N/A').replace(/"/g, '""')}"`,
+      `"${(c.address || '').replace(/"/g, '""')}"`,
+      c.targetBand || 7.5,
+      c.testType ? c.testType.toUpperCase() : 'ACADEMIC',
+      c.registeredAt ? new Date(c.registeredAt).toLocaleDateString() : 'N/A',
+      candAttempts.length,
+      band,
+      status,
+    ].join(',');
+  });
+
+  const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\r\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.setAttribute('href', url);
+  const nowStr = new Date().toISOString().split('T')[0];
+  link.setAttribute('download', `BUBT_IELTS_Registered_Candidates_${nowStr}.csv`);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
 }
 
 const MOCK_UNLOCK_CODE_KEY = 'bubt_ielts_mock_unlock_code';

@@ -893,6 +893,17 @@ const INITIAL_LANDING_SETTINGS: LandingPageSettings = {
       },
     ],
   },
+  ieltsPopup: {
+    enabled: true,
+    badge: "Official Cambridge Simulation",
+    title: "আইইএলটিএস মক টেস্ট দিন বিইউবিটি টেইফ ল্যাবে",
+    title_en: "Take British Council CD-IELTS Mock Test at BUBT TAFE",
+    description: "আসল পরীক্ষার মতো স্প্লিট-স্ক্রিন, হেডফোনে লিসেনিং, অটোমেটেড স্কোরিং ও এক্সামিনার স্পিকিং ইভালুয়েশন।",
+    description_en: "Experience authentic computer-delivered IELTS with real-time listening sync, text highlighter, dynamic writing charts & faculty speaking evaluation.",
+    ctaText: "রেজিস্ট্রেশন ও মক টেস্ট শুরু করুন →",
+    ctaUrl: "/ielts-portal",
+    image: "/ielts-mock-hero.jpg",
+  },
 };
 
 const STORAGE_KEY = "bubt_tafe_crm_data_v5";
@@ -1080,6 +1091,9 @@ function mergeLandingSettings(stored?: Partial<LandingPageSettings> | null): Lan
           }))
         : INITIAL_LANDING_SETTINGS.showcase!.slides,
     },
+    ieltsPopup: stored.ieltsPopup
+      ? { ...INITIAL_LANDING_SETTINGS.ieltsPopup!, ...stored.ieltsPopup }
+      : INITIAL_LANDING_SETTINGS.ieltsPopup,
   };
 }
 

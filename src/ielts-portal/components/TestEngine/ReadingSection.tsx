@@ -22,6 +22,8 @@ interface ReadingSectionProps {
   answers: Record<string, string>;
   onAnswerChange: (questionId: string, val: string) => void;
   onComplete: () => void;
+  initialTimeLeftSeconds?: number;
+  onTimeUpdate?: (secondsLeft: number) => void;
 }
 
 interface HighlightSpan {
@@ -67,12 +69,18 @@ export const ReadingSection: React.FC<ReadingSectionProps> = ({
   answers,
   onAnswerChange,
   onComplete,
+  initialTimeLeftSeconds,
+  onTimeUpdate,
 }) => {
   const activePassages = passages && passages.length > 0 ? passages : READING_PASSAGES;
 
   const [activePassageIdx, setActivePassageIdx] = useState<number>(0);
-  const [timeLeftSeconds, setTimeLeftSeconds] = useState<number>(60 * 60);
+  const [timeLeftSeconds, setTimeLeftSeconds] = useState<number>(
+    initialTimeLeftSeconds !== undefined ? initialTimeLeftSeconds : 60 * 60
+  );
   const [hideTimer, setHideTimer] = useState<boolean>(false);
+  const [showPreModuleManual, setShowPreModuleManual] = useState<boolean>(true);
+  const [showConfirmSubmit, setShowConfirmSubmit] = useState<boolean>(false);
 
   // British Council CD-IELTS Tools: Highlighter + Notes + Review Flags
   const [isHighlighterActive, setIsHighlighterActive] = useState<boolean>(true);
@@ -88,13 +96,17 @@ export const ReadingSection: React.FC<ReadingSectionProps> = ({
   const currentPassage = activePassages[activePassageIdx] || activePassages[0];
   const currentPassageKey = currentPassage.passageNumber || activePassageIdx + 1;
 
-  // 60-minute Official IELTS Reading countdown
+  // 60-minute Official IELTS Reading countdown with persistence
   useEffect(() => {
     const timer = setInterval(() => {
-      setTimeLeftSeconds((prev) => (prev > 0 ? prev - 1 : 0));
+      setTimeLeftSeconds((prev) => {
+        const next = prev > 0 ? prev - 1 : 0;
+        onTimeUpdate?.(next);
+        return next;
+      });
     }, 1000);
     return () => clearInterval(timer);
-  }, []);
+  }, [onTimeUpdate]);
 
   // Scroll passage top on passage switch
   useEffect(() => {
@@ -661,8 +673,8 @@ export const ReadingSection: React.FC<ReadingSectionProps> = ({
             )}
             <button
               type="button"
-              onClick={onComplete}
-              className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-[#df5647] hover:bg-[#c84638] text-xs sm:text-sm font-bold text-white shadow-sm transition-all"
+              onClick={() => setShowConfirmSubmit(true)}
+              className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-[#df5647] hover:bg-[#c84638] text-xs sm:text-sm font-bold text-white shadow-sm transition-all cursor-pointer"
             >
               <CheckCircle2 className="w-4 h-4" />
               Complete Reading &amp; Go to Writing
@@ -683,7 +695,7 @@ export const ReadingSection: React.FC<ReadingSectionProps> = ({
                 key={question.id}
                 type="button"
                 onClick={() => handleJumpToQuestion(passageIdx, question.questionNumber)}
-                className={`w-7 h-7 rounded-md text-[11px] font-black transition-all flex items-center justify-center ${
+                className={`w-7 h-7 rounded-md text-[11px] font-black transition-all flex items-center justify-center cursor-pointer ${
                   isFlagged
                     ? 'bg-amber-400 text-slate-950 ring-2 ring-amber-200'
                     : isAnswered
@@ -700,6 +712,126 @@ export const ReadingSection: React.FC<ReadingSectionProps> = ({
           })}
         </div>
       </div>
+
+      {/* ── PRE-MODULE INSTRUCTION MANUAL MODAL ── */}
+      {showPreModuleManual && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 space-y-5 animate-in fade-in zoom-in-95">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center">
+                  <BookOpen className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-slate-900">Reading Module Instructions</h3>
+                  <p className="text-xs text-slate-500">Official Computer-Delivered Format (60 Minutes)</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowPreModuleManual(false)}
+                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2.5 text-center">
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <div className="text-[10px] font-bold text-teal-700 uppercase">Total Passages</div>
+                <div className="text-sm font-black text-slate-800 mt-0.5">3 Texts</div>
+                <div className="text-[10px] text-slate-500 mt-0.5">Academic/General</div>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <div className="text-[10px] font-bold text-teal-700 uppercase">Questions</div>
+                <div className="text-sm font-black text-slate-800 mt-0.5">40 Items</div>
+                <div className="text-[10px] text-slate-500 mt-0.5">1 mark each</div>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <div className="text-[10px] font-bold text-teal-700 uppercase">Total Time</div>
+                <div className="text-sm font-black text-slate-800 mt-0.5">60 Mins</div>
+                <div className="text-[10px] text-slate-500 mt-0.5">Strict countdown</div>
+              </div>
+            </div>
+
+            <div className="space-y-2 text-xs text-slate-700 bg-slate-50 p-4 rounded-xl border border-slate-200">
+              <div className="font-bold text-slate-900 flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4 text-teal-600" />
+                Key Navigation &amp; Tool Features:
+              </div>
+              <ul className="list-disc pl-5 space-y-1.5 text-[11px] text-slate-600">
+                <li><strong>Split Screen:</strong> Passage on left, interactive questions on right with independent smooth scrolling.</li>
+                <li><strong>Text Highlighter:</strong> Select any text in the reading passage to highlight keywords in yellow or click clear.</li>
+                <li><strong>Review Flags:</strong> Click the flag icon next to any question you want to review before finishing.</li>
+                <li><strong>Bottom Palette:</strong> Teal boxes indicate answered questions; dark boxes indicate unanswered ones. Click any number to jump instantly.</li>
+                <li><strong className="text-red-700">Strict One-Way Rule:</strong> Once you click &quot;Complete Reading &amp; Go to Writing&quot;, this module is locked and cannot be reopened.</li>
+              </ul>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowPreModuleManual(false)}
+              className="w-full py-3 bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs uppercase tracking-wider rounded-xl shadow-md transition-all active:scale-98 cursor-pointer"
+            >
+              I Understand — Start Reading Section
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ── CONFIRMATION MODAL BEFORE SEALING READING ── */}
+      {showConfirmSubmit && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-5 animate-in fade-in zoom-in-95">
+            <div className="text-center space-y-2">
+              <div className="w-12 h-12 rounded-2xl bg-teal-100 text-teal-800 flex items-center justify-center mx-auto">
+                <BookOpen className="w-6 h-6" />
+              </div>
+              <h3 className="text-base font-bold text-slate-900">Finish Reading Module?</h3>
+              <p className="text-xs text-slate-500">
+                You have answered{' '}
+                <span className="font-bold text-teal-700">
+                  {allQuestionsFlat.filter(({ question }) => Boolean(answers[question.id]?.trim())).length}
+                </span>{' '}
+                out of <span className="font-bold text-slate-900">{allQuestionsFlat.length}</span> questions.
+              </p>
+            </div>
+
+            {allQuestionsFlat.some(({ question }) => !answers[question.id]?.trim()) && (
+              <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-800 text-xs flex items-center gap-2">
+                <Flag className="w-4 h-4 text-amber-600 shrink-0" />
+                <span>
+                  You still have unanswered questions. IELTS does not penalize incorrect guesses, so consider answering all questions!
+                </span>
+              </div>
+            )}
+
+            <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-red-800 text-xs">
+              <span className="font-bold">Strict Exam Policy:</span> The test is one-way. Once you confirm, Reading will be sealed and you cannot return to it.
+            </div>
+
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setShowConfirmSubmit(false)}
+                className="flex-1 py-2.5 border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-xs rounded-xl transition-all cursor-pointer"
+              >
+                Review Questions
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowConfirmSubmit(false);
+                  onComplete();
+                }}
+                className="flex-1 py-2.5 bg-[#df5647] hover:bg-[#c84638] text-white font-bold text-xs uppercase tracking-wider rounded-xl shadow-md transition-all active:scale-98 cursor-pointer"
+              >
+                Proceed to Writing →
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

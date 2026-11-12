@@ -76,6 +76,13 @@ export const SpeakingSection: React.FC<SpeakingSectionProps> = ({
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
 
+  // Pre-Module Guide, Sound Check & Verification Modal states
+  const [showPreModuleManual, setShowPreModuleManual] = useState<boolean>(true);
+  const [showChecklistModal, setShowChecklistModal] = useState<boolean>(false);
+  const [isMicTesting, setIsMicTesting] = useState<boolean>(false);
+  const [micLevel, setMicLevel] = useState<number>(0);
+  const [micTestPassed, setMicTestPassed] = useState<boolean>(false);
+
   // Cue Card Prep Timer
   const [prepSecondsLeft, setPrepSecondsLeft] = useState<number>(60);
   const [isPrepping, setIsPrepping] = useState<boolean>(false);
@@ -344,27 +351,61 @@ export const SpeakingSection: React.FC<SpeakingSectionProps> = ({
     setTimeout(() => setCopiedLink(false), 2500);
   };
 
+  const startMicTest = async () => {
+    try {
+      setIsMicTesting(true);
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const ctx = new AudioCtx();
+      const source = ctx.createMediaStreamSource(stream);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 256;
+      source.connect(analyser);
+      const dataArray = new Uint8Array(analyser.frequencyBinCount);
+
+      let count = 0;
+      const checkInterval = setInterval(() => {
+        analyser.getByteFrequencyData(dataArray);
+        let sum = 0;
+        for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
+        const avg = sum / dataArray.length;
+        setMicLevel(Math.min(100, Math.round(avg * 2.2)));
+        if (avg > 10) {
+          setMicTestPassed(true);
+        }
+        count++;
+        if (count >= 30) {
+          clearInterval(checkInterval);
+          stream.getTracks().forEach((t) => t.stop());
+          setIsMicTesting(false);
+          ctx.close();
+        }
+      }, 100);
+    } catch (err) {
+      console.warn('Mic check error:', err);
+      setIsMicTesting(false);
+      setMicTestPassed(false);
+      alert('Microphone permission denied or device not found. You can still use Mobile QR Bridge or File Upload.');
+    }
+  };
+
   const handleFinish = () => {
     if (isRecording) {
       alert('Please click "Stop Recording" first so your current spoken response is saved before submitting.');
       return;
     }
+    setShowChecklistModal(true);
+  };
 
+  const confirmFinalSubmission = () => {
+    setShowChecklistModal(false);
     const hasAnyAudio = Boolean(
       recordedAudios.part1 || recordedAudios.part2 || recordedAudios.part3
     );
 
     if (speakingMode === 'examiner_interview') {
-      if (
-        typeof window !== 'undefined' &&
-        !window.confirm(
-          hasAnyAudio
-            ? 'Submit exam with In-Person Interview (Room 703)? Any recorded clips will still be attached.'
-            : 'No voice audio is recorded. Confirm In-Person Speaking Interview at Room 703 instead of voice recording?'
-        )
-      ) {
-        return;
-      }
       onCompleteTest({
         mode: 'examiner_interview',
         recordings: hasAnyAudio
@@ -378,15 +419,6 @@ export const SpeakingSection: React.FC<SpeakingSectionProps> = ({
         feedback: 'Candidate selected in-person examiner interview at BUBT TAFE Language Assessment Office (Room 703, Building 05).',
       });
     } else {
-      if (
-        !hasAnyAudio &&
-        typeof window !== 'undefined' &&
-        !window.confirm(
-          'You have not recorded or uploaded any Speaking audio (Part 1, 2, or 3) yet.\n\nClick Cancel to record your voice first, or OK to submit without Speaking audio.'
-        )
-      ) {
-        return;
-      }
       onCompleteTest({
         mode: 'audio_record',
         recordings: {
@@ -394,10 +426,10 @@ export const SpeakingSection: React.FC<SpeakingSectionProps> = ({
           part2AudioUrl: recordedAudios.part2 || undefined,
           part3AudioUrl: recordedAudios.part3 || undefined,
         },
-        bandScore: 0, // 0 signifies pending faculty examiner assessment at Room 703
+        bandScore: 0,
         feedback: hasAnyAudio
           ? 'Candidate spoken voice recording captured. Transmitted to Room 703 certified examiner board for manual rubric evaluation.'
-          : 'Submitted without voice recording; pending Room 703 examiner follow-up.',
+          : 'Submitted without voice recording; scheduled for in-person examiner follow-up at Room 703.',
       });
     }
   };
@@ -420,30 +452,40 @@ export const SpeakingSection: React.FC<SpeakingSectionProps> = ({
           </div>
         </div>
 
-        {/* Dual Mode Switcher */}
-        <div className="flex items-center gap-2 bg-slate-100 p-1.5 rounded-xl border border-slate-200">
+        {/* Dual Mode Switcher & Instructions */}
+        <div className="flex items-center gap-2 flex-wrap">
           <button
-            onClick={() => setSpeakingMode('audio_record')}
-            className={`flex items-center gap-2 px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all ${
-              speakingMode === 'audio_record'
-                ? 'bg-red-700 text-white shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
+            type="button"
+            onClick={() => setShowPreModuleManual(true)}
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 transition-all cursor-pointer"
           >
-            <Mic className="w-3.5 h-3.5" />
-            Voice Recording (Desktop, Mobile QR, Upload)
+            <Info className="w-3.5 h-3.5 text-red-700" />
+            <span>Instructions &amp; Sound Check</span>
           </button>
-          <button
-            onClick={() => setSpeakingMode('examiner_interview')}
-            className={`flex items-center gap-2 px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all ${
-              speakingMode === 'examiner_interview'
-                ? 'bg-slate-900 text-white shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Calendar className="w-3.5 h-3.5" />
-            In-Person Interview (Room 703)
-          </button>
+          <div className="flex items-center gap-1 bg-slate-100 p-1.5 rounded-xl border border-slate-200">
+            <button
+              onClick={() => setSpeakingMode('audio_record')}
+              className={`flex items-center gap-2 px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${
+                speakingMode === 'audio_record'
+                  ? 'bg-red-700 text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Mic className="w-3.5 h-3.5" />
+              Voice Recording (Desktop, Mobile QR, Upload)
+            </button>
+            <button
+              onClick={() => setSpeakingMode('examiner_interview')}
+              className={`flex items-center gap-2 px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${
+                speakingMode === 'examiner_interview'
+                  ? 'bg-slate-900 text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Calendar className="w-3.5 h-3.5" />
+              In-Person Interview (Room 703)
+            </button>
+          </div>
         </div>
       </div>
 
@@ -943,6 +985,233 @@ export const SpeakingSection: React.FC<SpeakingSectionProps> = ({
                 <ExternalLink className="w-3.5 h-3.5 text-blue-400" />
                 <span>Simulate Phone in New Tab (Test Mode)</span>
               </a>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── PRE-MODULE INSTRUCTION MANUAL & SOUND CHECK MODAL ── */}
+      {showPreModuleManual && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 space-y-5 animate-in fade-in zoom-in-95">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-red-100 text-red-700 flex items-center justify-center">
+                  <Mic className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-slate-900">Speaking Test Instructions &amp; Sound Check</h3>
+                  <p className="text-xs text-slate-500">Official British Council Standard (11 - 14 minutes)</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowPreModuleManual(false)}
+                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Test Structure Overview */}
+            <div className="grid grid-cols-3 gap-2.5 text-center">
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <div className="text-[10px] font-bold text-red-700 uppercase">Part 1</div>
+                <div className="text-xs font-bold text-slate-800 mt-0.5">Intro &amp; Daily Life</div>
+                <div className="text-[10px] text-slate-500 mt-1">4 - 5 Minutes</div>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <div className="text-[10px] font-bold text-amber-700 uppercase">Part 2</div>
+                <div className="text-xs font-bold text-slate-800 mt-0.5">Cue Card Talk</div>
+                <div className="text-[10px] text-slate-500 mt-1">1m Prep + 2m Speak</div>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <div className="text-[10px] font-bold text-blue-700 uppercase">Part 3</div>
+                <div className="text-xs font-bold text-slate-800 mt-0.5">Deep Discussion</div>
+                <div className="text-[10px] text-slate-500 mt-1">4 - 5 Minutes</div>
+              </div>
+            </div>
+
+            {/* Live Sound Check Tool */}
+            <div className="p-4 rounded-xl bg-slate-900 text-white space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+                  <Volume2 className="w-4 h-4 text-emerald-400" />
+                  Microphone Sound Check (VU Meter)
+                </span>
+                {micTestPassed && (
+                  <span className="text-[11px] font-bold text-emerald-400 flex items-center gap-1">
+                    <CheckCircle2 className="w-3.5 h-3.5" /> Mic Working Well!
+                  </span>
+                )}
+              </div>
+
+              {/* VU Meter Visualizer Bar */}
+              <div className="space-y-1">
+                <div className="h-3 w-full bg-slate-800 rounded-full overflow-hidden p-0.5 border border-slate-700">
+                  <div
+                    className={`h-full rounded-full transition-all duration-75 ${
+                      micLevel > 60 ? 'bg-emerald-400' : micLevel > 25 ? 'bg-blue-400' : 'bg-slate-600'
+                    }`}
+                    style={{ width: `${Math.min(100, Math.max(5, micLevel))}%` }}
+                  />
+                </div>
+                <div className="flex justify-between text-[10px] text-slate-400 font-mono">
+                  <span>Silent (0%)</span>
+                  <span>{isMicTesting ? `Live Level: ${Math.round(micLevel)}%` : 'Ready to test'}</span>
+                  <span>Max (100%)</span>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between pt-1">
+                <p className="text-[11px] text-slate-400">
+                  Speak a sample sentence (&quot;My name is candidate...&quot;) to verify audio pickup.
+                </p>
+                <button
+                  type="button"
+                  onClick={startMicTest}
+                  disabled={isMicTesting}
+                  className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold rounded-lg shrink-0 cursor-pointer transition-all"
+                >
+                  {isMicTesting ? 'Listening...' : 'Test Mic Now'}
+                </button>
+              </div>
+            </div>
+
+            {/* 3 Fallback Submission Ways */}
+            <div className="space-y-2 text-xs text-slate-600 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+              <div className="font-bold text-slate-900 flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4 text-red-700" />
+                How to record or submit your spoken voice:
+              </div>
+              <ul className="list-disc pl-5 space-y-1 text-slate-700 text-[11px]">
+                <li><strong>Computer Mic:</strong> Click &quot;Record on Computer Mic&quot;, allow browser access, speak, and click &quot;Stop Recording&quot;.</li>
+                <li><strong>Mobile Phone QR Bridge:</strong> Click &quot;Connect Phone&quot; to scan QR or visit /ielts-portal/mobile-mic using your phone as a wireless mic.</li>
+                <li><strong>File Upload:</strong> Record on your iPhone Voice Memos or Android Sound Recorder and upload the audio file directly (.m4a, .mp3, .wav).</li>
+                <li><strong>Mandatory Verification:</strong> Listen to the playback preview before clicking &quot;Finish Full Mock Test &amp; Submit&quot;.</li>
+              </ul>
+            </div>
+
+            <div className="pt-1">
+              <button
+                type="button"
+                onClick={() => setShowPreModuleManual(false)}
+                className="w-full py-3 bg-red-700 hover:bg-red-800 text-white font-bold text-xs uppercase tracking-wider rounded-xl shadow-md transition-all active:scale-98 cursor-pointer"
+              >
+                I Understand — Begin Speaking Module
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── FINAL SUBMISSION CHECKLIST MODAL ── */}
+      {showChecklistModal && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-5 animate-in fade-in zoom-in-95">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center">
+                  <CheckCircle2 className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-slate-900">Speaking Verification Checklist</h3>
+                  <p className="text-xs text-slate-500">Check recorded audio status before submitting</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowChecklistModal(false)}
+                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Checklist Items */}
+            <div className="space-y-3">
+              {(['part1', 'part2', 'part3'] as const).map((p, idx) => {
+                const isCaptured = Boolean(recordedAudios[p]);
+                const title = p === 'part1' ? 'Part 1: Everyday Topics' : p === 'part2' ? 'Part 2: Cue Card Presentation' : 'Part 3: Discussion';
+                return (
+                  <div
+                    key={p}
+                    className={`p-3.5 rounded-xl border flex flex-col gap-2 ${
+                      isCaptured
+                        ? 'bg-emerald-50/60 border-emerald-200'
+                        : 'bg-amber-50/70 border-amber-200'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
+                          isCaptured ? 'bg-emerald-600 text-white' : 'bg-amber-600 text-white'
+                        }`}>
+                          {idx + 1}
+                        </span>
+                        <span className="text-xs font-bold text-slate-900">{title}</span>
+                      </div>
+                      <span className={`text-[11px] font-bold flex items-center gap-1 ${
+                        isCaptured ? 'text-emerald-700' : 'text-amber-700'
+                      }`}>
+                        {isCaptured ? (
+                          <>
+                            <CheckCircle2 className="w-3.5 h-3.5" /> Ready for Examiner
+                          </>
+                        ) : (
+                          <>
+                            <AlertCircle className="w-3.5 h-3.5" /> Missing Audio
+                          </>
+                        )}
+                      </span>
+                    </div>
+
+                    {isCaptured ? (
+                      <audio controls src={recordedAudios[p]} className="w-full h-8 mt-1" />
+                    ) : (
+                      <div className="flex items-center justify-between text-[11px] text-amber-800 bg-white/60 p-2 rounded-lg">
+                        <span>No audio captured for this part.</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActivePart(p);
+                            setShowChecklistModal(false);
+                          }}
+                          className="px-2 py-1 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded text-[10px] cursor-pointer"
+                        >
+                          Record Now
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {(!recordedAudios.part1 || !recordedAudios.part2 || !recordedAudios.part3) && speakingMode !== 'examiner_interview' && (
+              <div className="p-3 bg-amber-100 border border-amber-300 rounded-xl text-amber-900 text-xs flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+                <div>
+                  <span className="font-bold">Missing Parts Notice:</span> If you submit without all 3 audio recordings, unrecorded parts will receive band 0 unless you sit an in-person follow-up interview with the examiner at Room 703, Building 05.
+                </div>
+              </div>
+            )}
+
+            <div className="flex items-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowChecklistModal(false)}
+                className="flex-1 py-2.5 border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-xs rounded-xl transition-all cursor-pointer"
+              >
+                Go Back &amp; Record
+              </button>
+              <button
+                type="button"
+                onClick={confirmFinalSubmission}
+                className="flex-1 py-2.5 bg-red-700 hover:bg-red-800 text-white font-bold text-xs uppercase tracking-wider rounded-xl shadow-md transition-all active:scale-98 cursor-pointer"
+              >
+                Confirm Final Submission
+              </button>
             </div>
           </div>
         </div>

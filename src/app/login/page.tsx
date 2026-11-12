@@ -12,10 +12,11 @@ import {
   AlertCircle,
   GraduationCap,
   Building2,
+  Mic,
 } from "lucide-react";
 
 export default function LoginPage() {
-  const [selectedPortal, setSelectedPortal] = useState<"TAFE" | "IELTS">("TAFE");
+  const [selectedPortal, setSelectedPortal] = useState<"TAFE" | "IELTS" | "EVALUATOR">("TAFE");
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -30,8 +31,11 @@ export default function LoginPage() {
     if (typeof window !== "undefined") {
       setIsIeltsLoggedIn(sessionStorage.getItem("bubt_admin_auth") === "true");
       const params = new URLSearchParams(window.location.search);
-      if (params.get("portal")?.toLowerCase() === "ielts") {
+      const portalParam = params.get("portal")?.toLowerCase();
+      if (portalParam === "ielts") {
         setSelectedPortal("IELTS");
+      } else if (portalParam === "evaluator") {
+        setSelectedPortal("EVALUATOR");
       }
     }
   }, []);
@@ -62,9 +66,19 @@ export default function LoginPage() {
       if (res.ok) {
         const data = await res.json();
         if (data.success) {
+          if (data.portal === "IELTS_EVALUATOR" || data.user?.role === "EVALUATOR") {
+            if (typeof window !== "undefined") {
+              sessionStorage.setItem("bubt_admin_auth", "true");
+              sessionStorage.setItem("bubt_ielts_role", "EVALUATOR");
+              sessionStorage.setItem("bubt_ielts_admin_user", data.user?.name || "Speaking Evaluator");
+            }
+            window.location.href = "/ielts-portal/admin";
+            return;
+          }
           if (data.portal === "IELTS_ADMIN") {
             if (typeof window !== "undefined") {
               sessionStorage.setItem("bubt_admin_auth", "true");
+              sessionStorage.setItem("bubt_ielts_role", "ADMIN");
               sessionStorage.setItem("bubt_ielts_admin_user", data.user?.name || "CD-IELTS Examiner");
             }
             window.location.href = "/ielts-portal/admin";
@@ -82,7 +96,9 @@ export default function LoginPage() {
     }
 
     setError(
-      selectedPortal === "IELTS"
+      selectedPortal === "EVALUATOR"
+        ? "Invalid Speaking Evaluator User ID or PIN. Please verify your credentials."
+        : selectedPortal === "IELTS"
         ? "Invalid CD-IELTS Admin User ID or Password. Please verify your credentials."
         : "Invalid TAFE Admin User ID or Password. Please verify your credentials."
     );
@@ -121,21 +137,21 @@ export default function LoginPage() {
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md px-4">
         <div className="bg-white py-8 px-6 shadow-xl rounded-3xl border border-slate-200/80 sm:px-10 space-y-6">
           {/* Portal Selector Tabs */}
-          <div className="grid grid-cols-2 gap-2 p-1.5 bg-slate-100 rounded-2xl border border-slate-200/70">
+          <div className="grid grid-cols-3 gap-1.5 p-1.5 bg-slate-100 rounded-2xl border border-slate-200/70">
             <button
               type="button"
               onClick={() => {
                 setSelectedPortal("TAFE");
                 setError(null);
               }}
-              className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-bold transition-all ${
+              className={`flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-[11px] font-bold transition-all ${
                 selectedPortal === "TAFE"
                   ? "bg-bubt-navy text-white shadow-sm"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              <Building2 className="w-4 h-4 shrink-0" />
-              <span>TAFE CRM Admin</span>
+              <Building2 className="w-3.5 h-3.5 shrink-0" />
+              <span>CRM Admin</span>
             </button>
             <button
               type="button"
@@ -143,14 +159,29 @@ export default function LoginPage() {
                 setSelectedPortal("IELTS");
                 setError(null);
               }}
-              className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-bold transition-all ${
+              className={`flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-[11px] font-bold transition-all ${
                 selectedPortal === "IELTS"
                   ? "bg-[#0b2860] text-white shadow-sm"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              <GraduationCap className="w-4 h-4 shrink-0" />
-              <span>CD-IELTS Admin</span>
+              <GraduationCap className="w-3.5 h-3.5 shrink-0" />
+              <span>IELTS Admin</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedPortal("EVALUATOR");
+                setError(null);
+              }}
+              className={`flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-[11px] font-bold transition-all ${
+                selectedPortal === "EVALUATOR"
+                  ? "bg-purple-700 text-white shadow-sm"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              <Mic className="w-3.5 h-3.5 shrink-0" />
+              <span>Speaking Evaluator</span>
             </button>
           </div>
 
@@ -221,7 +252,9 @@ export default function LoginPage() {
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                {selectedPortal === "IELTS"
+                {selectedPortal === "EVALUATOR"
+                  ? "Speaking Evaluator ID or Email"
+                  : selectedPortal === "IELTS"
                   ? "CD-IELTS Admin User ID"
                   : "TAFE Admin User ID"}
               </label>
@@ -233,7 +266,11 @@ export default function LoginPage() {
                   autoComplete="username"
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
-                  placeholder="Enter your User ID"
+                  placeholder={
+                    selectedPortal === "EVALUATOR"
+                      ? "e.g. EVAL-BUBT-2026 or email"
+                      : "Enter your User ID"
+                  }
                   className="w-full bg-slate-50 border border-slate-300 text-slate-900 text-xs font-mono rounded-xl pl-10 pr-3.5 py-2.5 focus:bg-white focus:ring-2 focus:ring-bubt-blue focus:border-bubt-blue"
                 />
               </div>
@@ -241,7 +278,7 @@ export default function LoginPage() {
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Password
+                {selectedPortal === "EVALUATOR" ? "Security PIN / Password" : "Password"}
               </label>
               <div className="relative font-sans">
                 <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
@@ -251,7 +288,11 @@ export default function LoginPage() {
                   autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter your password"
+                  placeholder={
+                    selectedPortal === "EVALUATOR"
+                      ? "Enter Evaluator PIN (e.g. Eval#Bubt2026!)"
+                      : "Enter your password"
+                  }
                   className="w-full bg-slate-50 border border-slate-300 text-slate-900 text-xs font-mono rounded-xl pl-10 pr-3.5 py-2.5 focus:bg-white focus:ring-2 focus:ring-bubt-blue focus:border-bubt-blue"
                 />
               </div>
@@ -260,12 +301,20 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full py-3 px-4 rounded-xl bg-bubt-navy hover:bg-blue-900 text-white font-bold text-xs shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2"
+              className={`w-full py-3 px-4 rounded-xl text-white font-bold text-xs shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 ${
+                selectedPortal === "EVALUATOR"
+                  ? "bg-purple-700 hover:bg-purple-800"
+                  : selectedPortal === "IELTS"
+                  ? "bg-[#0b2860] hover:bg-blue-950"
+                  : "bg-bubt-navy hover:bg-blue-900"
+              }`}
             >
               <Lock className="w-4 h-4" />
               <span>
                 {isSubmitting
                   ? "Verifying Credentials..."
+                  : selectedPortal === "EVALUATOR"
+                  ? "Sign In to Speaking Evaluation Lab"
                   : selectedPortal === "IELTS"
                   ? "Sign In to CD-IELTS Admin Portal"
                   : "Sign In to BUBT TAFE CRM Portal"}

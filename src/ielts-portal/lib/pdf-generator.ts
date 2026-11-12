@@ -375,10 +375,10 @@ export function generateCandidateTRFPdf(candidate: Candidate, attempt: TestAttem
 }
 
 /**
- * Generate Student Examination Submission Slip PDF (NO SCORES DISPLAYED)
- * Students take this slip to Room 703, Building 05 to collect their official TRF.
+ * Builds the official Candidate Submission Slip & Invoice Receipt PDF on top of
+ * the BUBT TAFE A4 letterhead template using Times New Roman throughout.
  */
-export function generateCandidateSubmissionSlipPdf(candidate: Candidate, attempt: TestAttempt): void {
+export function buildCandidateSubmissionSlipPdfDoc(candidate: Candidate, attempt: TestAttempt): jsPDF {
   const doc = new jsPDF({
     orientation: 'portrait',
     unit: 'mm',
@@ -386,211 +386,245 @@ export function generateCandidateSubmissionSlipPdf(candidate: Candidate, attempt
   });
 
   const pageWidth = doc.internal.pageSize.getWidth();
-  const pageHeight = doc.internal.pageSize.getHeight();
+  const marginX = 14;
+  const contentWidth = pageWidth - marginX * 2;
+  const rightX = pageWidth - marginX;
 
-  // Top Accent Bar (Royal Blue & Red)
-  doc.setFillColor(11, 40, 96);
-  doc.rect(0, 0, pageWidth, 6, 'F');
-  doc.setFillColor(220, 38, 38);
-  doc.rect(0, 6, pageWidth, 2, 'F');
+  // Apply Official BUBT A4 Letterhead with correct University Header & Footer
+  applyBUBTLetterheadTemplate(doc);
 
-  // Header
+  const invoiceNo = `INV-${attempt.id || candidate.id || 'BUBT-2026'}`;
+  const submissionDateStr = formatTrfDate(attempt.completedAt);
+
+  // --- Title & Reference Bar ---
+  doc.setFont('times', 'bold');
+  doc.setFontSize(15);
   doc.setTextColor(11, 40, 96);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(16);
-  doc.text('BANGLADESH UNIVERSITY OF BUSINESS AND TECHNOLOGY', pageWidth / 2, 18, { align: 'center' });
+  doc.text('EXAMINATION SUBMISSION SLIP & RECEIPT', marginX, 46);
 
-  doc.setTextColor(220, 38, 38);
-  doc.setFontSize(13);
-  doc.text('IELTS ACADEMY BUBT', pageWidth / 2, 24, { align: 'center' });
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(10);
-  doc.setTextColor(71, 85, 105);
-  doc.text('Official Examination Submission Slip & Office Collection Receipt', pageWidth / 2, 30, { align: 'center' });
-
-  doc.setDrawColor(203, 213, 225);
-  doc.line(14, 34, pageWidth - 14, 34);
-
-  // Notice Alert Banner
-  doc.setFillColor(254, 242, 242);
-  doc.roundedRect(14, 38, pageWidth - 28, 22, 2, 2, 'F');
-  doc.setDrawColor(254, 202, 202);
-  doc.roundedRect(14, 38, pageWidth - 28, 22, 2, 2, 'S');
-
-  doc.setFont('helvetica', 'bold');
+  doc.setFont('times', 'italic');
   doc.setFontSize(9);
-  doc.setTextColor(185, 28, 28);
-  doc.text('OFFICIAL NOTICE: TRF COLLECTION FROM BUBT TAFE OFFICE', 18, 44);
+  doc.setTextColor(71, 85, 105);
+  doc.text('Official Computer-Delivered IELTS Assessment • BUBT TAFE Language Center', marginX, 50.8);
 
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
-  doc.setTextColor(127, 29, 29);
-  const noticeLines = doc.splitTextToSize(
-    'Your computer-delivered IELTS Mock Test has been successfully submitted and stored for examiner evaluation. As per academy regulations, verified band scores and the printed Test Report Form (TRF) must be collected in person from the BUBT TAFE Office Room (Room 703, Building 05). Please bring this slip with your Candidate ID.',
-    pageWidth - 36
-  );
-  doc.text(noticeLines, 18, 49);
-
-  // Candidate Details Box
-  const boxY = 66;
-  doc.setFillColor(248, 250, 252);
-  doc.roundedRect(14, boxY, pageWidth - 28, 62, 2, 2, 'F');
-  doc.setDrawColor(226, 232, 240);
-  doc.roundedRect(14, boxY, pageWidth - 28, 62, 2, 2, 'S');
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
-  doc.setTextColor(11, 40, 96);
-  doc.text('CANDIDATE & EXAMINATION RECORD', 18, boxY + 8);
-
-  const col1 = 18;
-  const col2 = 110;
-  let row = boxY + 16;
-
-  doc.setFont('helvetica', 'bold');
+  // Invoice / Slip No Badge on top right
+  const tagW = 58;
+  const tagH = 6.2;
+  doc.setFillColor(11, 40, 96);
+  doc.rect(rightX - tagW, 41, tagW, tagH, 'F');
+  doc.setFont('times', 'bold');
   doc.setFontSize(8.5);
-  doc.setTextColor(71, 85, 105);
+  doc.setTextColor(255, 255, 255);
+  doc.text(`INVOICE NO: ${toTimesSafeText(invoiceNo)}`, rightX - tagW / 2, 45.2, { align: 'center' });
 
-  // Field 1
-  doc.text('Candidate Name:', col1, row);
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(15, 23, 42);
-  doc.text(candidate.name, col1 + 35, row);
+  doc.setFont('times', 'normal');
+  doc.setFontSize(8.8);
+  doc.setTextColor(51, 65, 85);
+  doc.text(`Date of Submission: ${submissionDateStr}`, rightX, 50.8, { align: 'right' });
 
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(71, 85, 105);
-  doc.text('Candidate ID:', col2, row);
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(220, 38, 38);
-  doc.text(candidate.id, col2 + 25, row);
+  doc.setDrawColor(11, 40, 96);
+  doc.setLineWidth(0.5);
+  doc.line(marginX, 53.5, rightX, 53.5);
 
-  // Field 2
-  row += 8;
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(71, 85, 105);
-  doc.text('University / Dept:', col1, row);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(15, 23, 42);
-  doc.text(candidate.university, col1 + 35, row);
+  // --- 1. MANDATORY OFFICE COLLECTION NOTICE BANNER ---
+  const noticeY = 56.5;
+  const noticeH = 22;
+  doc.setFillColor(254, 242, 242);
+  doc.roundedRect(marginX, noticeY, contentWidth, noticeH, 2, 2, 'F');
+  doc.setDrawColor(220, 38, 38);
+  doc.setLineWidth(0.4);
+  doc.roundedRect(marginX, noticeY, contentWidth, noticeH, 2, 2, 'S');
 
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(71, 85, 105);
-  doc.text('Contact Mobile:', col2, row);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(15, 23, 42);
-  doc.text(candidate.mobile, col2 + 25, row);
+  doc.setFont('times', 'bold');
+  doc.setFontSize(9.5);
+  doc.setTextColor(185, 28, 28);
+  doc.text('CRITICAL NOTICE: OFFICIAL RESULT & TRF COLLECTION PROTOCOL', marginX + 4, noticeY + 5.5);
 
-  // Field 3
-  row += 8;
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(71, 85, 105);
-  doc.text('Test Title:', col1, row);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(15, 23, 42);
-  doc.text(attempt.testTitle, col1 + 35, row);
+  doc.setFont('times', 'normal');
+  doc.setFontSize(8.5);
+  doc.setTextColor(127, 29, 29);
+  const noticeText =
+    'Results will NOT be available instantly after completing the examination. Official Results and your printed Test Report Form (TRF) will be available after 2 working days. Candidates must collect their verified results and TRF directly from the BUBT TAFE Office: Room 703, Building 05, BUBT Permanent Campus, Mirpur-2, Dhaka. Please present this submission slip with your Candidate ID.';
+  const noticeLines = doc.splitTextToSize(noticeText, contentWidth - 8);
+  doc.text(noticeLines, marginX + 4, noticeY + 10.5);
 
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(71, 85, 105);
-  doc.text('Submission Date:', col2, row);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(15, 23, 42);
-  doc.text(attempt.completedAt ? attempt.completedAt.slice(0, 10) : '2026-10-18', col2 + 25, row);
+  // --- 2. Candidate & Exam Particulars Box ---
+  const candY = 82;
+  const candH = 34;
+  drawTranslucentCard(doc, marginX, candY, contentWidth, candH, [255, 255, 255], [148, 163, 184], 0.75);
 
-  // Field 4
-  row += 8;
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(71, 85, 105);
-  doc.text('Evaluation Status:', col1, row);
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(16, 185, 129);
-  doc.text('Transmitted to Examiner Board', col1 + 35, row);
-
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(71, 85, 105);
-  doc.text('Office Room:', col2, row);
-  doc.setFont('helvetica', 'bold');
+  doc.setFont('times', 'bold');
+  doc.setFontSize(9.5);
   doc.setTextColor(11, 40, 96);
-  doc.text('Room 703, Building 05', col2 + 25, row);
+  doc.text('CANDIDATE & EXAMINATION PARTICULARS', marginX + 4, candY + 5.5);
+  doc.setDrawColor(203, 213, 225);
+  doc.setLineWidth(0.2);
+  doc.line(marginX + 4, candY + 7.5, rightX - 4, candY + 7.5);
 
-  // Field 5
-  row += 8;
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(71, 85, 105);
-  doc.text('Student Address:', col1, row);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(15, 23, 42);
-  doc.text(candidate.address, col1 + 35, row);
+  const c1Lbl = marginX + 4;
+  const c1Val = marginX + 32;
+  const c2Lbl = marginX + 105;
+  const c2Val = marginX + 130;
+  let rY = candY + 12.5;
 
-  // Examination Modules Taken Table
+  const candFields = [
+    { lLabel: 'Candidate Name:', lVal: candidate.name, rLabel: 'Candidate ID:', rVal: candidate.id, rColor: [220, 38, 38] as [number, number, number] },
+    { lLabel: 'Institution / Dept:', lVal: candidate.university, rLabel: 'Contact Mobile:', rVal: candidate.mobile },
+    { lLabel: 'Examination Taken:', lVal: attempt.testTitle, rLabel: 'Evaluation Status:', rVal: 'Sealed & Transmitted (Room 703)', rColor: [16, 185, 129] as [number, number, number] },
+  ];
+
+  candFields.forEach((item) => {
+    doc.setFont('times', 'bold');
+    doc.setFontSize(8.5);
+    doc.setTextColor(71, 85, 105);
+    doc.text(item.lLabel, c1Lbl, rY);
+    doc.setFont('times', 'normal');
+    doc.setTextColor(15, 23, 42);
+    doc.text(toTimesSafeText(item.lVal.slice(0, 42)), c1Val, rY);
+
+    doc.setFont('times', 'bold');
+    doc.setTextColor(71, 85, 105);
+    doc.text(item.rLabel, c2Lbl, rY);
+    doc.setFont('times', 'bold');
+    if (item.rColor) {
+      doc.setTextColor(item.rColor[0], item.rColor[1], item.rColor[2]);
+    } else {
+      doc.setTextColor(15, 23, 42);
+    }
+    doc.text(toTimesSafeText(item.rVal), c2Val, rY);
+    rY += 7;
+  });
+
+  // --- 3. Test Modules Record Table ---
   autoTable(doc, {
-    startY: boxY + 70,
-    head: [['Module Name', 'Questions / Format', 'Status', 'Office TRF Availability']],
+    startY: 120,
+    head: [['Module Name', 'Assessment Mode', 'Transmitted Answers', 'Official TRF Result']],
     body: [
-      ['Listening Test', '40 Questions (4 Audio Sections)', 'Submitted & Stored', 'Printed on Official TRF'],
-      ['Academic Reading', '40 Questions (3 Academic Passages)', 'Submitted & Stored', 'Printed on Official TRF'],
-      ['Academic Writing', 'Task 1 (Report) & Task 2 (Essay)', 'Submitted & Stored', 'Printed on Official TRF'],
-      ['IELTS Speaking', 'Parts 1, 2, 3 (Audio Recording / Interview)', 'Submitted & Stored', 'Printed on Official TRF'],
+      ['Listening Test', '40 Questions • Computer-Delivered', 'Recorded & Stored', 'Available in 2 Working Days (Room 703)'],
+      ['Reading Test', '40 Questions • Passages 1, 2, 3', 'Recorded & Stored', 'Available in 2 Working Days (Room 703)'],
+      ['Writing Assessment', 'Task 1 (Report) & Task 2 (Essay)', `${(attempt.scores.writing.task1WordCount || 0) + (attempt.scores.writing.task2WordCount || 0)} Words Stored`, 'Faculty Moderated (Room 703)'],
+      ['Speaking Examination', 'Audio Voice Recording / Viva', 'Voice Speech Captured', 'Faculty Evaluated (Room 703)'],
     ],
     theme: 'grid',
     headStyles: {
       fillColor: [11, 40, 96],
       textColor: [255, 255, 255],
       fontStyle: 'bold',
-      fontSize: 8,
+      font: 'times',
+      fontSize: 8.5,
     },
     styles: {
-      fontSize: 7.5,
+      font: 'times',
+      fontSize: 8,
       textColor: [51, 65, 85],
-      cellPadding: 3,
+      cellPadding: 2.5,
     },
     columnStyles: {
-      0: { cellWidth: 35, fontStyle: 'bold' },
-      1: { cellWidth: 65 },
-      2: { cellWidth: 40, textColor: [16, 185, 129], fontStyle: 'bold' },
+      0: { cellWidth: 38, fontStyle: 'bold' },
+      1: { cellWidth: 55 },
+      2: { cellWidth: 38, textColor: [16, 185, 129], fontStyle: 'bold' },
       3: { cellWidth: 'auto', fontStyle: 'bold', textColor: [11, 40, 96] },
     },
-    margin: { left: 14, right: 14 },
+    margin: { left: marginX, right: marginX },
   });
 
-  // Verification & Instructions
-  const insY = 180;
-  doc.setFillColor(241, 245, 249);
-  doc.roundedRect(14, insY, pageWidth - 28, 48, 2, 2, 'F');
-  doc.setDrawColor(203, 213, 225);
-  doc.roundedRect(14, insY, pageWidth - 28, 48, 2, 2, 'S');
+  // --- 4. PERSUASIVE IELTS COURSE PROMOTION SECTION ---
+  const promoY = (doc as any).lastAutoTable?.finalY ? (doc as any).lastAutoTable.finalY + 5 : 160;
+  const promoH = 50;
 
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8.5);
+  doc.setFillColor(245, 248, 255);
+  doc.roundedRect(marginX, promoY, contentWidth, promoH, 2.5, 2.5, 'F');
+  doc.setDrawColor(37, 99, 235);
+  doc.setLineWidth(0.4);
+  doc.roundedRect(marginX, promoY, contentWidth, promoH, 2.5, 2.5, 'S');
+
+  // Badge inside Promo Card
+  doc.setFillColor(220, 38, 38);
+  doc.roundedRect(marginX + 4, promoY + 4, 48, 4.8, 1, 1, 'F');
+  doc.setFont('times', 'bold');
+  doc.setFontSize(7.5);
+  doc.setTextColor(255, 255, 255);
+  doc.text('EXCLUSIVE EXAMINEE PRIVILEGE', marginX + 5.5, promoY + 7.5);
+
+  doc.setFont('times', 'bold');
+  doc.setFontSize(10.5);
   doc.setTextColor(11, 40, 96);
-  doc.text('Collection Protocol & Next Steps:', 18, insY + 7);
+  doc.text('FAST-TRACK YOUR BAND SCORE: BUBT TAFE IELTS MASTERCLASS', marginX + 56, promoY + 7.5);
 
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
-  doc.setTextColor(51, 65, 85);
-  const steps = [
-    '1. Evaluation Timeline: Academic faculty evaluate writing essays and speaking recordings within 24 to 48 hours.',
-    '2. Physical Collection: Visit BUBT TAFE Examination Center, Room 703, Building 05, Mirpur-2, Dhaka (Phone: 01827459921).',
-    '3. Identity Verification: Display this digital or printed slip with Candidate ID: ' + candidate.id + '.',
-    '4. TRF Handover: The duty coordinator will issue your embossed official IELTS Test Report Form.',
-  ];
-  steps.forEach((st, i) => {
-    doc.text(st, 18, insY + 14 + i * 7);
-  });
+  doc.setFont('times', 'normal');
+  doc.setFontSize(8.2);
+  doc.setTextColor(30, 41, 59);
+  const promoP1 =
+    'Did you know that over 82% of candidates miss their target band on their first attempt due to unguided mistakes in Writing task coherence and Speaking fluency? You do not have to guess your weaknesses.';
+  doc.text(doc.splitTextToSize(promoP1, contentWidth - 8), marginX + 4, promoY + 13.5);
 
-  // Footer
-  doc.setFillColor(11, 40, 96);
-  doc.rect(0, pageHeight - 9, pageWidth, 9, 'F');
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(6.5);
-  doc.setTextColor(241, 245, 249);
+  const promoP2 =
+    'BUBT TAFE offers Cambridge & British Council accredited IELTS Preparation Masterclasses featuring 1-on-1 personalized speaking mock interviews, rigorous essay diagnosis by senior examiners, and unlimited computer lab access.';
+  doc.text(doc.splitTextToSize(promoP2, contentWidth - 8), marginX + 4, promoY + 22);
+
+  // Discount Offer Highlight Box
+  doc.setFillColor(254, 243, 199);
+  doc.roundedRect(marginX + 4, promoY + 29, contentWidth - 8, 11, 1.5, 1.5, 'F');
+  doc.setDrawColor(245, 158, 11);
+  doc.setLineWidth(0.3);
+  doc.roundedRect(marginX + 4, promoY + 29, contentWidth - 8, 11, 1.5, 1.5, 'S');
+
+  doc.setFont('times', 'bold');
+  doc.setFontSize(8.5);
+  doc.setTextColor(146, 64, 14);
+  doc.text('★ SPECIAL 15% TUITION CONCESSION FOR MOCK EXAMINEES:', marginX + 7, promoY + 34);
+
+  doc.setFont('times', 'normal');
+  doc.setFontSize(7.8);
+  doc.setTextColor(120, 53, 15);
   doc.text(
-    'Product of BUBT TAFE & Developed by Masruf Rahman [www.masrufrahman.info]  |  Plot # 77-78, Rupnagar, Mirpur-2, Dhaka-1216',
-    pageWidth / 2,
-    pageHeight - 3.5,
-    { align: 'center' }
+    'Present this slip at BUBT TAFE Office (Room 703, Bldg 05) within 7 days of this mock exam to claim an instant 15% tuition concession on the upcoming IELTS executive batch!',
+    marginX + 7,
+    promoY + 38
   );
 
+  doc.setFont('times', 'bold');
+  doc.setFontSize(7.8);
+  doc.setTextColor(11, 40, 96);
+  doc.text(
+    'Inquire & Enroll: Room 703, Building 05, BUBT Campus  |  Hotline & WhatsApp: 01827-459921  |  Email: tafe@bubt.edu.bd',
+    marginX + 4,
+    promoY + 46
+  );
+
+  // --- 5. QR Code and Signatures ---
+  const botY = 222;
+  const qrData = `BUBT-SLIP|${invoiceNo}|${candidate.id}|${candidate.name}|ROOM-703|2-DAYS`;
+  drawQrMatrixOnPdf(doc, qrData, marginX, botY, 20);
+
+  doc.setFont('times', 'normal');
+  doc.setFontSize(7.5);
+  doc.setTextColor(71, 85, 105);
+  doc.text('Scan with smartphone to verify digital registration', marginX + 22, botY + 8);
+  doc.text(`Official Receipt Invoice: ${invoiceNo}`, marginX + 22, botY + 12);
+  doc.text('Issued by BUBT Technical & Applied Further Education (TAFE)', marginX + 22, botY + 16);
+
+  // Authorized Signature on right
+  doc.setDrawColor(100, 116, 139);
+  doc.setLineWidth(0.35);
+  doc.line(rightX - 52, botY + 15, rightX, botY + 15);
+  doc.setFont('times', 'bold');
+  doc.setFontSize(8);
+  doc.setTextColor(11, 40, 96);
+  doc.text('Authorized Academic Officer', rightX - 26, botY + 19, { align: 'center' });
+  doc.setFont('times', 'italic');
+  doc.setFontSize(7);
+  doc.setTextColor(100, 116, 139);
+  doc.text('IELTS Examination Wing, Room 703', rightX - 26, botY + 22.5, { align: 'center' });
+
+  return doc;
+}
+
+/**
+ * Generates and downloads the official Candidate Submission Slip & Invoice Receipt PDF.
+ */
+export function generateCandidateSubmissionSlipPdf(candidate: Candidate, attempt: TestAttempt): void {
+  const doc = buildCandidateSubmissionSlipPdfDoc(candidate, attempt);
   doc.save(`BUBT_IELTS_Submission_Slip_${candidate.id}.pdf`);
 }
 

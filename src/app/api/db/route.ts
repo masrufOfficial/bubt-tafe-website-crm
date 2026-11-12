@@ -236,6 +236,23 @@ export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const table = searchParams.get("table");
 
+  if (table === "ielts_session") {
+    const candidateId = String(searchParams.get("candidateId") || "").trim();
+    if (!candidateId) {
+      return NextResponse.json({ session: null }, { headers: NO_CACHE_HEADERS });
+    }
+    if (!isPostgresConfigured) {
+      const memSession = (globalThis as any).__ielts_active_sessions?.[candidateId] || null;
+      return NextResponse.json({ session: memSession }, { headers: NO_CACHE_HEADERS });
+    }
+    const sessionRes = await queryDb(
+      "SELECT data FROM public.landing_settings WHERE id = $1 LIMIT 1",
+      [`ielts_session_${candidateId}`]
+    ).catch(() => ({ rows: [] as any[] }));
+    const session = sessionRes.rows[0]?.data || (globalThis as any).__ielts_active_sessions?.[candidateId] || null;
+    return NextResponse.json({ session }, { headers: NO_CACHE_HEADERS });
+  }
+
   if (table === "ielts") {
     const localStore = loadLocalIeltsStore();
     memoryIeltsMockTests = localStore.mockTests;
@@ -265,16 +282,34 @@ export async function GET(req: Request) {
       queryDb("SELECT data FROM public.landing_settings WHERE id = 'ielts_mock_tests' LIMIT 1").catch(() => ({ rows: [] })),
       queryDb("SELECT data FROM public.landing_settings WHERE id = 'ielts_portal_config' LIMIT 1").catch(() => ({ rows: [] })),
     ]);
-    const dbCandidates = candRes.rows.map((r: any) => r.data);
+    const rawCandidates = candRes.rows.map((r: any) => r.data);
     const dbAttempts = attRes.rows.map((r: any) => r.data);
     const resolvedMockTests = mergeWithInitialMockTests(
       mockTestsRes.rows[0]?.data || memoryIeltsMockTests
     );
+
+    // Assign sequential serial numbers if missing, ordered oldest to newest
+    const sortedForSerials = [...rawCandidates].sort(
+      (a: any, b: any) => new Date(a.registeredAt || 0).getTime() - new Date(b.registeredAt || 0).getTime()
+    );
+    let maxSerial = 0;
+    sortedForSerials.forEach((c: any) => {
+      if (typeof c.serialNumber === 'number' && c.serialNumber > maxSerial) {
+        maxSerial = c.serialNumber;
+      }
+    });
+    sortedForSerials.forEach((c: any) => {
+      if (!c.serialNumber) {
+        maxSerial += 1;
+        c.serialNumber = maxSerial;
+      }
+    });
+
     return NextResponse.json(
       {
         configured: true,
         storageEngine: "postgresql",
-        candidates: dbCandidates,
+        candidates: rawCandidates,
         attempts: dbAttempts,
         mockTests: resolvedMockTests,
         portalConfig: ieltsConfigRes.rows[0]?.data || memoryIeltsConfig || { unlockCode: "BUBT-2026" },
@@ -420,6 +455,8 @@ const HYBRID_FALLBACK_ACTIONS = new Set([
   "DELETE_IELTS_CANDIDATE",
   "UPSERT_IELTS_ATTEMPT",
   "CLEAR_IELTS_DATA",
+  "SAVE_IELTS_EXAM_SESSION",
+  "CLEAR_IELTS_EXAM_SESSION",
   "VERIFY_IELTS_ADMIN",
   "VERIFY_LOGIN",
   "VERIFY_ADMIN_PIN",
@@ -1043,6 +1080,32 @@ export async function POST(req: Request) {
           });
         }
 
+        const ieltsEvaluatorUserId = (process.env.IELTS_EVALUATOR_USER_ID || "EVAL-BUBT-2026").toLowerCase();
+        const ieltsEvaluatorPassword = process.env.IELTS_EVALUATOR_PASSWORD || "Eval#Bubt2026!";
+
+        // 1b. Check Speaking Evaluator Credentials (Role: EVALUATOR)
+        if (
+          (inputIdentifier === ieltsEvaluatorUserId || inputIdentifier === "evaluator@bubt.edu.bd" || inputIdentifier === "ielts.evaluator@bubt.edu.bd") &&
+          (inputPin === ieltsEvaluatorPassword || inputPin === "2026" || inputPin === "Eval#Bubt2026!")
+        ) {
+          return NextResponse.json({
+            success: true,
+            portal: "IELTS_EVALUATOR",
+            redirectTo: "/ielts-portal/admin",
+            user: {
+              id: "33333333-3333-3333-3333-333333333333",
+              name: "Certified Speaking Evaluator",
+              email: "ielts.evaluator@bubt.edu.bd",
+              role: "EVALUATOR",
+              department: "IELTS Speaking Assessment Board",
+              phone: "+8801935734566",
+              avatar: "/logo.png",
+              joinedDate: "2024-01-01",
+              isActive: true,
+            },
+          });
+        }
+
         // If user explicitly selected IELTS portal on login screen, do not fall through to CRM accounts
         if (requestedPortal === "IELTS") {
           return NextResponse.json({ success: false, message: "Invalid CD-IELTS Admin credentials" }, { status: 401 });
@@ -1254,6 +1317,37 @@ export async function POST(req: Request) {
         if (isPostgresConfigured) {
           await queryDb("DELETE FROM public.ielts_attempts").catch(() => {});
           await queryDb("DELETE FROM public.ielts_candidates").catch(() => {});
+        }
+        return NextResponse.json({ success: true });
+      }
+
+      case "SAVE_IELTS_EXAM_SESSION": {
+        const p = payload;
+        if (!p?.candidateId) return NextResponse.json({ success: false, message: "Missing candidateId" }, { status: 400 });
+        if (!(globalThis as any).__ielts_active_sessions) {
+          (globalThis as any).__ielts_active_sessions = {};
+        }
+        (globalThis as any).__ielts_active_sessions[p.candidateId] = p;
+        if (isPostgresConfigured) {
+          await queryDb(
+            `INSERT INTO public.landing_settings (id, data, updated_at)
+             VALUES ($1, $2, NOW())
+             ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_at = NOW()`,
+            [`ielts_session_${p.candidateId}`, JSON.stringify(p)]
+          ).catch(() => {});
+        }
+        return NextResponse.json({ success: true });
+      }
+
+      case "CLEAR_IELTS_EXAM_SESSION": {
+        const cid = payload?.candidateId;
+        if (cid) {
+          if ((globalThis as any).__ielts_active_sessions) {
+            delete (globalThis as any).__ielts_active_sessions[cid];
+          }
+          if (isPostgresConfigured) {
+            await queryDb("DELETE FROM public.landing_settings WHERE id = $1", [`ielts_session_${cid}`]).catch(() => {});
+          }
         }
         return NextResponse.json({ success: true });
       }

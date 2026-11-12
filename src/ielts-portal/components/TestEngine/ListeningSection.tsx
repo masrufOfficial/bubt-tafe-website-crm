@@ -40,6 +40,8 @@ interface ListeningSectionProps {
   audioScripts?: Record<number, string>;
   audioUrls?: Record<number, string>;
   answers: Record<string, string>;
+  initialTimeLeftSeconds?: number;
+  onTimeUpdate?: (secondsLeft: number) => void;
   onAnswerChange: (questionId: string, val: string) => void;
   onComplete: () => void;
 }
@@ -53,6 +55,8 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
   audioScripts = LISTENING_AUDIO_SCRIPTS,
   audioUrls = LISTENING_AUDIO_URLS_1,
   answers,
+  initialTimeLeftSeconds,
+  onTimeUpdate,
   onAnswerChange,
   onComplete,
 }) => {
@@ -65,10 +69,18 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
   const [playbackSpeed, setPlaybackSpeed] = useState<number>(1.0);
 
   // Official CD-IELTS Exam Timer (32 mins = 30m audio + 2m answer review) & Review flags
-  const [timeLeftSeconds, setTimeLeftSeconds] = useState<number>(32 * 60);
+  const [timeLeftSeconds, setTimeLeftSeconds] = useState<number>(
+    initialTimeLeftSeconds && initialTimeLeftSeconds > 0 ? initialTimeLeftSeconds : 32 * 60
+  );
   const [hideTimer, setHideTimer] = useState<boolean>(false);
   const [flaggedIds, setFlaggedIds] = useState<Record<string, boolean>>({});
   const [pendingScrollQ, setPendingScrollQ] = useState<number | null>(null);
+
+  // Audio One-Time Play & 30-Second Question Preparation Countdown
+  const [playedParts, setPlayedParts] = useState<Record<number, boolean>>({});
+  const [prepCountdown, setPrepCountdown] = useState<number>(30);
+  const [isPrepActive, setIsPrepActive] = useState<boolean>(true);
+  const [showPreModuleManual, setShowPreModuleManual] = useState<boolean>(true);
 
   // Script lock for authentic proctored mock test
   const [showTranscript, setShowTranscript] = useState<boolean>(false);
@@ -103,10 +115,38 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
 
   useEffect(() => {
     const timer = setInterval(() => {
-      setTimeLeftSeconds((prev) => (prev > 0 ? prev - 1 : 0));
+      setTimeLeftSeconds((prev) => {
+        const next = prev > 0 ? prev - 1 : 0;
+        if (onTimeUpdate) onTimeUpdate(next);
+        return next;
+      });
     }, 1000);
     return () => clearInterval(timer);
-  }, []);
+  }, [onTimeUpdate]);
+
+  // 30-Second Real-Time Question Reading Preparation Countdown
+  useEffect(() => {
+    let prepTimer: NodeJS.Timeout;
+    if (isPrepActive && !playedParts[currentPart] && !showPreModuleManual) {
+      prepTimer = setInterval(() => {
+        setPrepCountdown((prev) => {
+          if (prev <= 1) {
+            setIsPrepActive(false);
+            setTimeout(() => {
+              if (activeAudioUrl && audioRef.current) {
+                audioRef.current.play().then(() => setIsPlaying(true)).catch(() => startFallbackTts());
+              } else {
+                startFallbackTts();
+              }
+            }, 60);
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+    }
+    return () => clearInterval(prepTimer);
+  }, [isPrepActive, currentPart, playedParts, showPreModuleManual, activeAudioUrl]);
 
   useEffect(() => {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -268,7 +308,42 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
     setIsPlaying(true);
   };
 
+  const handleAudioFinished = () => {
+    setIsPlaying(false);
+    setPlayedParts((prev) => ({ ...prev, [currentPart]: true }));
+    setIsPrepActive(false);
+  };
+
+  const handleSkipPrepAndPlay = () => {
+    setIsPrepActive(false);
+    setPrepCountdown(0);
+    if (activeAudioUrl && audioRef.current) {
+      audioRef.current.playbackRate = playbackSpeed;
+      audioRef.current.volume = isMuted || phoneOnlyMode ? 0 : volume;
+      audioRef.current.muted = isMuted || phoneOnlyMode;
+      audioRef.current
+        .play()
+        .then(() => {
+          setIsPlaying(true);
+          syncToListeningServer('play', true);
+        })
+        .catch(() => startFallbackTts());
+    } else {
+      startFallbackTts();
+    }
+  };
+
   const handleTogglePlay = async () => {
+    if (playedParts[currentPart]) {
+      alert('Official CD-IELTS Examination Rule: Audio recordings are played once only and cannot be repeated.');
+      return;
+    }
+
+    if (isPrepActive) {
+      handleSkipPrepAndPlay();
+      return;
+    }
+
     if (activeAudioUrl && audioRef.current) {
       if (isPlaying) {
         audioRef.current.pause();
@@ -302,6 +377,10 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
   };
 
   const handleRestartAudio = async () => {
+    if (playedParts[currentPart]) {
+      alert('Official CD-IELTS Rule: Audio cannot be restarted after completion.');
+      return;
+    }
     if (activeAudioUrl && audioRef.current) {
       audioRef.current.currentTime = 0;
       setCurrentTime(0);
@@ -319,6 +398,7 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
   };
 
   const handleSeek = (newSeconds: number) => {
+    if (playedParts[currentPart]) return;
     setCurrentTime(newSeconds);
     if (audioRef.current) {
       audioRef.current.currentTime = newSeconds;
@@ -327,6 +407,12 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
 
   const handlePartChange = (partNumber: number) => {
     setCurrentPart(partNumber);
+    if (!playedParts[partNumber]) {
+      setIsPrepActive(true);
+      setPrepCountdown(30);
+    } else {
+      setIsPrepActive(false);
+    }
     const nextUrl = audioUrls?.[partNumber] || LISTENING_AUDIO_URLS_1[partNumber] || '';
     syncToListeningServer('part', false, partNumber, nextUrl);
   };
@@ -376,6 +462,98 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
 
   return (
     <div className="space-y-4 pb-24">
+      {/* ── Pre-Module Instruction Manual Modal ── */}
+      {showPreModuleManual && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in">
+          <div className="bg-white text-slate-900 rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-slate-200 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-200">
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-xl bg-[#0b2860] text-white flex items-center justify-center font-bold">
+                  <Headphones className="w-5 h-5 text-sky-400" />
+                </div>
+                <div>
+                  <h3 className="text-base font-extrabold text-[#0b2860]">
+                    Listening Module Examination Guide
+                  </h3>
+                  <p className="text-[11px] text-slate-500">
+                    British Council CD-IELTS Examination Standards
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-3 text-xs text-slate-700 leading-relaxed bg-slate-50 p-4 rounded-2xl border border-slate-200/80">
+              <div className="flex items-start gap-2.5">
+                <span className="w-5 h-5 rounded-full bg-blue-100 text-[#0b2860] font-bold flex items-center justify-center shrink-0 text-[11px]">1</span>
+                <p><strong>Structure:</strong> 4 sections, 40 questions total. Time limit: 32 minutes.</p>
+              </div>
+              <div className="flex items-start gap-2.5">
+                <span className="w-5 h-5 rounded-full bg-amber-100 text-amber-800 font-bold flex items-center justify-center shrink-0 text-[11px]">2</span>
+                <p><strong>30-Second Reading Time:</strong> You are provided 30 seconds before each section to read questions on screen before audio begins.</p>
+              </div>
+              <div className="flex items-start gap-2.5">
+                <span className="w-5 h-5 rounded-full bg-red-100 text-red-700 font-bold flex items-center justify-center shrink-0 text-[11px]">3</span>
+                <p><strong>Played ONCE Only:</strong> In accordance with official IELTS exam rules, each recording is heard <strong>once only</strong>.</p>
+              </div>
+              <div className="flex items-start gap-2.5">
+                <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 font-bold flex items-center justify-center shrink-0 text-[11px]">4</span>
+                <p><strong>Listen on Phone:</strong> Scan the QR code if you wish to stream the exam audio directly to your mobile earphones.</p>
+              </div>
+              <div className="flex items-start gap-2.5">
+                <span className="w-5 h-5 rounded-full bg-purple-100 text-purple-800 font-bold flex items-center justify-center shrink-0 text-[11px]">5</span>
+                <p><strong>Verify Before Completing:</strong> Check the 1–40 bottom palette to confirm all answers are filled before clicking Complete.</p>
+              </div>
+            </div>
+
+            <div className="pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowPreModuleManual(false);
+                  setIsPrepActive(true);
+                  setPrepCountdown(30);
+                }}
+                className="w-full py-3 bg-[#0b2860] hover:bg-blue-900 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <span>I Understand the Instructions &bull; Begin 30s Question Reading</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── 30-Second Real-Time Question Reading Preparation Countdown Banner ── */}
+      {isPrepActive && !playedParts[currentPart] && !showPreModuleManual && (
+        <div className="p-4 rounded-2xl bg-amber-500/15 border-2 border-amber-500/50 text-amber-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-lg animate-in fade-in">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-black shrink-0">
+              <Clock className="w-5 h-5 animate-pulse" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="font-extrabold text-sm text-white">
+                  Preparation Time: Read Questions {(currentPart - 1) * 10 + 1}–{currentPart * 10}
+                </span>
+                <span className="px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black font-mono">
+                  {prepCountdown}s Left
+                </span>
+              </div>
+              <p className="text-[11px] text-amber-200/90 mt-0.5">
+                Official CD-IELTS gives you 30 seconds to read questions before dialog audio begins.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={handleSkipPrepAndPlay}
+            className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs shadow-md transition-all active:scale-95 whitespace-nowrap self-stretch sm:self-auto text-center cursor-pointer"
+          >
+            Start Audio Now &rarr;
+          </button>
+        </div>
+      )}
+
       {activeAudioUrl && (
         <audio
           ref={audioRef}
@@ -388,7 +566,7 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
           onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
           onPlay={() => setIsPlaying(true)}
           onPause={() => setIsPlaying(false)}
-          onEnded={() => setIsPlaying(false)}
+          onEnded={handleAudioFinished}
         />
       )}
 
@@ -410,7 +588,15 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
                 </span>
                 <span className="inline-flex items-center gap-1 text-[11px] text-emerald-300 font-bold bg-emerald-950/70 px-2.5 py-0.5 rounded-full border border-emerald-800/60">
                   <Radio className="w-3 h-3" />
-                  {isPlaying ? (phoneOnlyMode ? 'Streaming to Phone' : 'Audio Playing') : 'Ready'}
+                  {playedParts[currentPart]
+                    ? 'Audio Completed (Played 1x)'
+                    : isPlaying
+                    ? phoneOnlyMode
+                      ? 'Streaming to Phone'
+                      : 'Audio Playing'
+                    : isPrepActive
+                    ? 'Reading Questions (30s)'
+                    : 'Ready'}
                 </span>
                 {isPhoneConnected && (
                   <span className="inline-flex items-center gap-1 text-[11px] text-amber-200 font-bold bg-amber-950/70 px-2.5 py-0.5 rounded-full border border-amber-700">
@@ -473,27 +659,42 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
               <span>{isPhoneConnected ? 'Phone Audio Linked' : 'Listen on Phone (QR)'}</span>
             </button>
 
-            <button
-              type="button"
-              onClick={handleTogglePlay}
-              className={`flex items-center gap-2 px-4 py-2 text-xs font-black rounded-xl transition-all shadow-md active:scale-95 ${
-                isPlaying
-                  ? 'bg-amber-500 hover:bg-amber-600 text-slate-950'
-                  : 'bg-[#df5647] hover:bg-red-600 text-white'
-              }`}
-            >
-              {isPlaying ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current" />}
-              <span>{isPlaying ? 'Pause' : `Play Part ${currentPart}`}</span>
-            </button>
+            {/* Audio Play Button (Enforces Single Play Rule) */}
+            {playedParts[currentPart] ? (
+              <div
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 text-slate-400 border border-slate-700 text-xs font-bold select-none cursor-not-allowed"
+                title="Official IELTS rule: Audio section is heard once only and cannot be repeated."
+              >
+                <Lock className="w-3.5 h-3.5 text-slate-500" />
+                <span>Audio Played (1 of 1)</span>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={handleTogglePlay}
+                className={`flex items-center gap-2 px-4 py-2 text-xs font-black rounded-xl transition-all shadow-md active:scale-95 ${
+                  isPlaying
+                    ? 'bg-amber-500 hover:bg-amber-600 text-slate-950'
+                    : 'bg-[#df5647] hover:bg-red-600 text-white'
+                }`}
+              >
+                {isPlaying ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current" />}
+                <span>
+                  {isPlaying ? 'Pause' : isPrepActive ? `Start Audio Now (Part ${currentPart})` : `Play Part ${currentPart}`}
+                </span>
+              </button>
+            )}
 
-            <button
-              type="button"
-              onClick={handleRestartAudio}
-              className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 transition-colors"
-              title="Restart Part Audio"
-            >
-              <RotateCcw className="w-4 h-4" />
-            </button>
+            {!playedParts[currentPart] && (
+              <button
+                type="button"
+                onClick={handleRestartAudio}
+                className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 transition-colors"
+                title="Restart Part Audio (During initial playback only)"
+              >
+                <RotateCcw className="w-4 h-4" />
+              </button>
+            )}
           </div>
         </div>
 

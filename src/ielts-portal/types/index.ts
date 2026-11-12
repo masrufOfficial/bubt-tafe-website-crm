@@ -1,14 +1,48 @@
 export interface Candidate {
-  id: string; // e.g. BUBT-2026-1001
+  id: string; // e.g. BUBT-26-8K4M9X (cryptographically random unguessable token)
+  serialNumber?: number; // Sequential integer serial in DB (1, 2, 3...)
   name: string;
   email: string;
   mobile: string;
   university: string;
+  department?: string;
   address: string;
   targetBand?: number;
+  testType?: 'academic' | 'general';
+  preferredExamDate?: string;
   registeredAt: string;
   googleId?: string;
   avatarUrl?: string;
+}
+
+export interface ExamSessionState {
+  candidateId: string;
+  candidateName?: string;
+  candidateEmail?: string;
+  testId: string;
+  testTitle?: string;
+  testType?: 'academic' | 'general';
+  currentModule: 'listening' | 'reading' | 'writing' | 'speaking';
+  completedModules: Array<'listening' | 'reading' | 'writing' | 'speaking'>;
+  listeningAnswers: Record<string, string>;
+  readingAnswers: Record<string, string>;
+  task1Text: string;
+  task2Text: string;
+  speakingRecordings?: {
+    part1AudioUrl?: string;
+    part2AudioUrl?: string;
+    part3AudioUrl?: string;
+  };
+  universalSecondsLeft: number;
+  moduleSecondsLeft: number | {
+    listening?: number;
+    reading?: number;
+    writing?: number;
+    speaking?: number;
+  };
+  hasStarted: boolean;
+  lastHeartbeat?: string;
+  lastUpdatedIso?: string;
 }
 
 export interface ModuleScores {

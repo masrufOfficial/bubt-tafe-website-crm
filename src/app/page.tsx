@@ -48,6 +48,8 @@ import {
   Search,
   UserCheck,
   Briefcase,
+  Headphones,
+  PenTool,
 } from "lucide-react";
 
 export default function PublicLandingPage() {
@@ -59,6 +61,24 @@ export default function PublicLandingPage() {
   const [notices, setNotices] = useState<NoticeItem[]>(crmStore.notices);
   const [selectedNoticeModal, setSelectedNoticeModal] = useState<NoticeItem | null>(null);
   const [isNoticeListModalOpen, setIsNoticeListModalOpen] = useState(false);
+  const [showIeltsPopup, setShowIeltsPopup] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const isDismissed = sessionStorage.getItem("bubt_dismissed_ielts_popup");
+    const popupConfig = landingSettings.ieltsPopup;
+    if (popupConfig?.enabled !== false && !isDismissed) {
+      const timer = setTimeout(() => {
+        setShowIeltsPopup(true);
+      }, 1500);
+      return () => clearTimeout(timer);
+    }
+  }, [landingSettings.ieltsPopup]);
+
+  const handleDismissIeltsPopup = () => {
+    setShowIeltsPopup(false);
+    sessionStorage.setItem("bubt_dismissed_ielts_popup", "true");
+  };
 
   // Showcase state
   const [activeSlideIdx, setActiveSlideIdx] = useState(0);
@@ -1873,6 +1893,116 @@ export default function PublicLandingPage() {
                 </p>
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* ── IELTS MOCK TEST PROMOTIONAL POPUP MODAL ── */}
+      {showIeltsPopup && landingSettings.ieltsPopup?.enabled !== false && (
+        <div
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 animate-in fade-in duration-300"
+          onClick={handleDismissIeltsPopup}
+        >
+          <div
+            className="relative max-w-lg w-full bg-white rounded-3xl overflow-hidden shadow-2xl border border-slate-100 flex flex-col animate-in zoom-in-95 duration-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Top Graphic Banner */}
+            <div className="relative bg-gradient-to-br from-[#070b1e] via-[#0b2860] to-[#800000] p-6 text-white overflow-hidden">
+              <div className="absolute -right-8 -top-8 w-36 h-36 bg-amber-400/10 rounded-full blur-2xl pointer-events-none" />
+              <button
+                type="button"
+                onClick={handleDismissIeltsPopup}
+                className="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-all cursor-pointer"
+                title="Close"
+              >
+                <X className="w-4 h-4" />
+              </button>
+
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/20 border border-amber-400/30 text-amber-300 text-[11px] font-bold uppercase tracking-wider mb-3">
+                <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                <span>
+                  {landingSettings.ieltsPopup?.badge ||
+                    (lang === "BN" ? "অফিসিয়াল ক্যামব্রিজ সিমুলেশন" : "Official CD-IELTS Simulation")}
+                </span>
+              </div>
+
+              <h3 className="text-xl sm:text-2xl font-black text-white leading-tight">
+                {lang === "BN"
+                  ? landingSettings.ieltsPopup?.title || "আইইএলটিএস মক টেস্ট দিন বিইউবিটি টেইফ ল্যাবে"
+                  : landingSettings.ieltsPopup?.title_en ||
+                    landingSettings.ieltsPopup?.title ||
+                    "Take Computer-Delivered IELTS Mock Test"}
+              </h3>
+
+              <p className="text-xs sm:text-sm text-slate-200 mt-2 leading-relaxed">
+                {lang === "BN"
+                  ? landingSettings.ieltsPopup?.description ||
+                    "আসল পরীক্ষার মতো স্প্লিট-স্ক্রিন, হেডফোনে লিসেনিং, অটোমেটেড স্কোরিং ও এক্সামিনার স্পিকিং ইভালুয়েশন।"
+                  : landingSettings.ieltsPopup?.description_en ||
+                    landingSettings.ieltsPopup?.description ||
+                    "Experience authentic British Council test environment with mobile QR mic sync, split-screen reading & certified faculty TRF moderation."}
+              </p>
+            </div>
+
+            {/* Feature Highlights Grid */}
+            <div className="p-6 space-y-4 bg-slate-50">
+              <div className="grid grid-cols-2 gap-2.5 text-left text-xs font-semibold text-slate-800">
+                <div className="p-2.5 rounded-xl bg-white border border-slate-200 flex items-center gap-2">
+                  <div className="w-7 h-7 rounded-lg bg-teal-50 text-teal-700 flex items-center justify-center shrink-0">
+                    <Headphones className="w-4 h-4" />
+                  </div>
+                  <span>Real Audio Labs</span>
+                </div>
+                <div className="p-2.5 rounded-xl bg-white border border-slate-200 flex items-center gap-2">
+                  <div className="w-7 h-7 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center shrink-0">
+                    <BookOpen className="w-4 h-4" />
+                  </div>
+                  <span>Highlighter &amp; Notes</span>
+                </div>
+                <div className="p-2.5 rounded-xl bg-white border border-slate-200 flex items-center gap-2">
+                  <div className="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0">
+                    <PenTool className="w-4 h-4" />
+                  </div>
+                  <span>Visual Chart Tasks</span>
+                </div>
+                <div className="p-2.5 rounded-xl bg-white border border-slate-200 flex items-center gap-2">
+                  <div className="w-7 h-7 rounded-lg bg-red-50 text-red-700 flex items-center justify-center shrink-0">
+                    <Award className="w-4 h-4" />
+                  </div>
+                  <span>Room 703 TRF Slip</span>
+                </div>
+              </div>
+
+              {/* Course Promo Banner */}
+              <div className="p-3 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-2xl text-[11px] text-amber-900 flex items-center justify-between">
+                <span className="font-bold">
+                  🎓 Enrolling for IELTS? Mock test examinees get 15% discount on full preparation courses!
+                </span>
+              </div>
+
+              {/* Actions */}
+              <div className="flex flex-col sm:flex-row items-center gap-2.5 pt-1">
+                <Link
+                  href={landingSettings.ieltsPopup?.ctaUrl || "/ielts-portal"}
+                  onClick={handleDismissIeltsPopup}
+                  className="w-full sm:flex-1 py-3 px-5 rounded-xl bg-[#800000] hover:bg-[#600000] text-white font-bold text-xs sm:text-sm text-center shadow-md shadow-red-900/20 transition-all flex items-center justify-center gap-2"
+                >
+                  <span>
+                    {landingSettings.ieltsPopup?.ctaText ||
+                      (lang === "BN" ? "মক টেস্ট শুরু করুন →" : "Start Mock Test Portal →")}
+                  </span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleDismissIeltsPopup}
+                  className="w-full sm:w-auto py-3 px-4 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold text-xs transition-all cursor-pointer"
+                >
+                  {lang === "BN" ? "পরে দেখব" : "Dismiss"}
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}

@@ -1,4 +1,4 @@
-export type UserRole = "ADMIN" | "COUNSELOR" | "INTERN";
+export type UserRole = "ADMIN" | "COUNSELOR" | "INTERN" | "EVALUATOR";
 
 export interface User {
   id: string;
@@ -288,5 +288,19 @@ export interface LandingPageSettings {
     subtitle: string;
     subtitle_en?: string;
     slides: ShowcaseSlideItem[];
+  };
+  ieltsPopup?: {
+    enabled: boolean;
+    title?: string;
+    title_bn?: string;
+    title_en?: string;
+    description?: string;
+    description_bn?: string;
+    description_en?: string;
+    badge?: string;
+    ctaText?: string;
+    ctaText_en?: string;
+    ctaUrl?: string;
+    image?: string;
   };
 }

@@ -10,6 +10,8 @@ import {
   Eye,
   EyeOff,
   AlertCircle,
+  X,
+  Info,
 } from 'lucide-react';
 import { WritingTasks } from '@/ielts-portal/types';
 import { WRITING_TASKS } from '@/ielts-portal/lib/mock-data';
@@ -21,6 +23,8 @@ interface WritingSectionProps {
   onTask1Change: (val: string) => void;
   onTask2Change: (val: string) => void;
   onComplete: () => void;
+  initialTimeLeftSeconds?: number;
+  onTimeUpdate?: (secondsLeft: number) => void;
 }
 
 interface ParsedMetric {
@@ -118,20 +122,30 @@ export const WritingSection: React.FC<WritingSectionProps> = ({
   onTask1Change,
   onTask2Change,
   onComplete,
+  initialTimeLeftSeconds,
+  onTimeUpdate,
 }) => {
   const allTasks = tasks || WRITING_TASKS;
 
   const [activeTask, setActiveTask] = useState<'task1' | 'task2'>('task1');
-  const [timeLeftSeconds, setTimeLeftSeconds] = useState<number>(60 * 60);
+  const [timeLeftSeconds, setTimeLeftSeconds] = useState<number>(
+    initialTimeLeftSeconds !== undefined ? initialTimeLeftSeconds : 60 * 60
+  );
   const [hideTimer, setHideTimer] = useState<boolean>(false);
+  const [showPreModuleManual, setShowPreModuleManual] = useState<boolean>(true);
+  const [showConfirmSubmit, setShowConfirmSubmit] = useState<boolean>(false);
 
-  // 60-minute Official IELTS Writing countdown
+  // 60-minute Official IELTS Writing countdown with persistence
   useEffect(() => {
     const timer = setInterval(() => {
-      setTimeLeftSeconds((prev) => (prev > 0 ? prev - 1 : 0));
+      setTimeLeftSeconds((prev) => {
+        const next = prev > 0 ? prev - 1 : 0;
+        onTimeUpdate?.(next);
+        return next;
+      });
     }, 1000);
     return () => clearInterval(timer);
-  }, []);
+  }, [onTimeUpdate]);
 
   const formatTimer = (secs: number) => {
     const m = Math.floor(secs / 60);
@@ -404,14 +418,141 @@ export const WritingSection: React.FC<WritingSectionProps> = ({
 
         <button
           type="button"
-          onClick={onComplete}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#df5647] hover:bg-[#c84638] text-xs sm:text-sm font-bold text-white shadow-sm transition-all"
+          onClick={() => setShowConfirmSubmit(true)}
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#df5647] hover:bg-[#c84638] text-xs sm:text-sm font-bold text-white shadow-sm transition-all cursor-pointer"
         >
           <CheckCircle2 className="w-4 h-4" />
           Complete Writing &amp; Go to Speaking
           <ArrowRight className="w-4 h-4" />
         </button>
       </div>
+
+      {/* ── PRE-MODULE INSTRUCTION MANUAL MODAL ── */}
+      {showPreModuleManual && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 space-y-5 animate-in fade-in zoom-in-95">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center">
+                  <PenTool className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-slate-900">Writing Module Instructions</h3>
+                  <p className="text-xs text-slate-500">Official Computer-Delivered Format (60 Minutes)</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowPreModuleManual(false)}
+                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 text-center">
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                <div className="text-[10px] font-bold text-indigo-700 uppercase">Task 1 (Report/Letter)</div>
+                <div className="text-sm font-black text-slate-800 mt-0.5">150 Words Minimum</div>
+                <div className="text-[10px] text-slate-500 mt-0.5">Recommended: 20 Minutes</div>
+              </div>
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                <div className="text-[10px] font-bold text-indigo-700 uppercase">Task 2 (Essay)</div>
+                <div className="text-sm font-black text-slate-800 mt-0.5">250 Words Minimum</div>
+                <div className="text-[10px] text-slate-500 mt-0.5">Recommended: 40 Minutes (2x Score Weight)</div>
+              </div>
+            </div>
+
+            <div className="space-y-2 text-xs text-slate-700 bg-slate-50 p-4 rounded-xl border border-slate-200">
+              <div className="font-bold text-slate-900 flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4 text-indigo-600" />
+                Key Instructions &amp; Policies:
+              </div>
+              <ul className="list-disc pl-5 space-y-1.5 text-[11px] text-slate-600">
+                <li><strong>Dynamic Chart Visualizer:</strong> In Task 1, study the data chart on the left and write your analytical report on the right.</li>
+                <li><strong>Live Word Counter:</strong> The system automatically calculates your word count in real time beneath each task editor.</li>
+                <li><strong>Auto-Save:</strong> Your essays are continuously saved locally and synced with the exam server.</li>
+                <li><strong className="text-red-700">Strict One-Way Rule:</strong> Once you complete Writing, you will move to the final Speaking module and cannot return to Listening, Reading, or Writing.</li>
+              </ul>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowPreModuleManual(false)}
+              className="w-full py-3 bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-xs uppercase tracking-wider rounded-xl shadow-md transition-all active:scale-98 cursor-pointer"
+            >
+              I Understand — Start Writing Section
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ── CONFIRMATION MODAL BEFORE SEALING WRITING ── */}
+      {showConfirmSubmit && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-5 animate-in fade-in zoom-in-95">
+            <div className="text-center space-y-2">
+              <div className="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-800 flex items-center justify-center mx-auto">
+                <PenTool className="w-6 h-6" />
+              </div>
+              <h3 className="text-base font-bold text-slate-900">Finish Writing Module?</h3>
+              <p className="text-xs text-slate-500">
+                Review your essay word counts before moving to Speaking:
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 text-center">
+              <div className={`p-3 rounded-xl border ${t1Words >= 150 ? 'bg-emerald-50 border-emerald-200' : 'bg-amber-50 border-amber-200'}`}>
+                <div className="text-[10px] font-bold uppercase text-slate-600">Task 1 Count</div>
+                <div className={`text-lg font-black ${t1Words >= 150 ? 'text-emerald-700' : 'text-amber-700'}`}>
+                  {t1Words} / 150w
+                </div>
+                <div className="text-[10px] text-slate-500">{t1Words >= 150 ? '✓ Target Met' : 'Under limit'}</div>
+              </div>
+              <div className={`p-3 rounded-xl border ${t2Words >= 250 ? 'bg-emerald-50 border-emerald-200' : 'bg-amber-50 border-amber-200'}`}>
+                <div className="text-[10px] font-bold uppercase text-slate-600">Task 2 Count</div>
+                <div className={`text-lg font-black ${t2Words >= 250 ? 'text-emerald-700' : 'text-amber-700'}`}>
+                  {t2Words} / 250w
+                </div>
+                <div className="text-[10px] text-slate-500">{t2Words >= 250 ? '✓ Target Met' : 'Under limit'}</div>
+              </div>
+            </div>
+
+            {(t1Words < 150 || t2Words < 250) && (
+              <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-800 text-xs flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+                <span>
+                  Writing under the recommended word count may result in a penalty for Task Achievement.
+                </span>
+              </div>
+            )}
+
+            <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-red-800 text-xs">
+              <span className="font-bold">Strict Exam Policy:</span> Once submitted, Writing will be sealed and you cannot return to edit your essays.
+            </div>
+
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setShowConfirmSubmit(false)}
+                className="flex-1 py-2.5 border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-xs rounded-xl transition-all cursor-pointer"
+              >
+                Continue Writing
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowConfirmSubmit(false);
+                  onComplete();
+                }}
+                className="flex-1 py-2.5 bg-[#df5647] hover:bg-[#c84638] text-white font-bold text-xs uppercase tracking-wider rounded-xl shadow-md transition-all active:scale-98 cursor-pointer"
+              >
+                Proceed to Speaking →
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

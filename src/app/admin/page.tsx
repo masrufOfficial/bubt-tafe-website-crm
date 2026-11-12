@@ -247,7 +247,7 @@ export default function AdminDashboardPage() {
   // CMS Landing Page State
   const [landingSettings, setLandingSettings] = useState<LandingPageSettings>(crmStore.landingSettings);
   const [notices, setNotices] = useState<NoticeItem[]>(crmStore.notices);
-  const [cmsSubTab, setCmsSubTab] = useState<"HERO" | "NOTICES" | "ABOUT" | "TEAM" | "SHOWCASE">("HERO");
+  const [cmsSubTab, setCmsSubTab] = useState<"HERO" | "NOTICES" | "ABOUT" | "TEAM" | "SHOWCASE" | "POPUP">("HERO");
 
   // Notice Form State
   const [isNoticeFormOpen, setIsNoticeFormOpen] = useState(false);
@@ -3891,7 +3891,7 @@ export default function AdminDashboardPage() {
 
               <button
                 onClick={() => setCmsSubTab("SHOWCASE")}
-                className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all ${
+                className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
                   cmsSubTab === "SHOWCASE"
                     ? "bg-white text-bubt-navy shadow-xs font-extrabold"
                     : "text-slate-600 hover:text-slate-900"
@@ -3899,6 +3899,24 @@ export default function AdminDashboardPage() {
               >
                 <ImageIcon className="w-3.5 h-3.5 text-rose-600" />
                 <span>Campus &amp; Lab Slides ({(landingSettings.showcase?.slides || []).length})</span>
+              </button>
+
+              <button
+                onClick={() => setCmsSubTab("POPUP")}
+                className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
+                  cmsSubTab === "POPUP"
+                    ? "bg-white text-bubt-navy shadow-xs font-extrabold"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                <span>IELTS Mock Popup</span>
+                <span
+                  className={`w-2 h-2 rounded-full ${
+                    landingSettings.ieltsPopup?.enabled !== false ? "bg-emerald-500 ring-2 ring-emerald-200" : "bg-slate-300"
+                  }`}
+                  title={landingSettings.ieltsPopup?.enabled !== false ? "Popup Active on Homepage" : "Popup Disabled"}
+                />
               </button>
             </div>
 
@@ -5317,6 +5335,218 @@ export default function AdminDashboardPage() {
                       </p>
                     </div>
                   )}
+                </div>
+              </div>
+            )}
+
+            {/* SUBTAB: IELTS POPUP SETTINGS */}
+            {cmsSubTab === "POPUP" && (
+              <div className="space-y-6">
+                <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs space-y-6">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                        <Sparkles className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <h3 className="text-sm font-black text-slate-900">
+                          Main Homepage IELTS Mock Test Promotional Popup Modal
+                        </h3>
+                        <p className="text-[11px] text-slate-500">
+                          Control visibility and customize the promotional popup that appears for visitors on the main website.
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleSaveLandingSettings}
+                      className="px-5 py-2.5 rounded-xl bg-bubt-navy hover:bg-blue-900 text-white text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 self-start sm:self-auto cursor-pointer"
+                    >
+                      <Check className="w-4 h-4 text-amber-300" />
+                      <span>Save Popup Settings</span>
+                    </button>
+                  </div>
+
+                  {/* Toggle Switch */}
+                  <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+                    <div>
+                      <div className="text-xs font-bold text-slate-900">
+                        Enable Homepage IELTS Mock Test Popup
+                      </div>
+                      <div className="text-[11px] text-slate-500">
+                        When enabled, visitors to the homepage see an engaging modal offering instant registration to the IELTS Mock platform.
+                      </div>
+                    </div>
+                    <label className="relative inline-flex items-center cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={landingSettings.ieltsPopup?.enabled !== false}
+                        onChange={(e) => {
+                          const updated = {
+                            ...landingSettings,
+                            ieltsPopup: {
+                              ...(landingSettings.ieltsPopup || {}),
+                              enabled: e.target.checked,
+                            },
+                          };
+                          setLandingSettings(updated);
+                        }}
+                        className="sr-only peer"
+                      />
+                      <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
+                    </label>
+                  </div>
+
+                  {/* Form fields */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-slate-700">Badge Text</label>
+                      <input
+                        type="text"
+                        value={landingSettings.ieltsPopup?.badge || ""}
+                        onChange={(e) =>
+                          setLandingSettings({
+                            ...landingSettings,
+                            ieltsPopup: {
+                              ...(landingSettings.ieltsPopup || { enabled: true }),
+                              badge: e.target.value,
+                            },
+                          })
+                        }
+                        className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white"
+                        placeholder="e.g. Official Cambridge Simulation"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-slate-700">Destination URL</label>
+                      <input
+                        type="text"
+                        value={landingSettings.ieltsPopup?.ctaUrl || "/ielts-portal"}
+                        onChange={(e) =>
+                          setLandingSettings({
+                            ...landingSettings,
+                            ieltsPopup: {
+                              ...(landingSettings.ieltsPopup || { enabled: true }),
+                              ctaUrl: e.target.value,
+                            },
+                          })
+                        }
+                        className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white"
+                        placeholder="/ielts-portal"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-slate-700">Title (Bengali)</label>
+                      <input
+                        type="text"
+                        value={landingSettings.ieltsPopup?.title || ""}
+                        onChange={(e) =>
+                          setLandingSettings({
+                            ...landingSettings,
+                            ieltsPopup: {
+                              ...(landingSettings.ieltsPopup || { enabled: true }),
+                              title: e.target.value,
+                            },
+                          })
+                        }
+                        className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-slate-700">Title (English)</label>
+                      <input
+                        type="text"
+                        value={landingSettings.ieltsPopup?.title_en || ""}
+                        onChange={(e) =>
+                          setLandingSettings({
+                            ...landingSettings,
+                            ieltsPopup: {
+                              ...(landingSettings.ieltsPopup || { enabled: true }),
+                              title_en: e.target.value,
+                            },
+                          })
+                        }
+                        className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white"
+                      />
+                    </div>
+
+                    <div className="space-y-1 md:col-span-2">
+                      <label className="text-xs font-bold text-slate-700">Description (Bengali)</label>
+                      <textarea
+                        rows={2}
+                        value={landingSettings.ieltsPopup?.description || ""}
+                        onChange={(e) =>
+                          setLandingSettings({
+                            ...landingSettings,
+                            ieltsPopup: {
+                              ...(landingSettings.ieltsPopup || { enabled: true }),
+                              description: e.target.value,
+                            },
+                          })
+                        }
+                        className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white"
+                      />
+                    </div>
+
+                    <div className="space-y-1 md:col-span-2">
+                      <label className="text-xs font-bold text-slate-700">Description (English)</label>
+                      <textarea
+                        rows={2}
+                        value={landingSettings.ieltsPopup?.description_en || ""}
+                        onChange={(e) =>
+                          setLandingSettings({
+                            ...landingSettings,
+                            ieltsPopup: {
+                              ...(landingSettings.ieltsPopup || { enabled: true }),
+                              description_en: e.target.value,
+                            },
+                          })
+                        }
+                        className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-slate-700">Call to Action (CTA) Button Text</label>
+                      <input
+                        type="text"
+                        value={landingSettings.ieltsPopup?.ctaText || ""}
+                        onChange={(e) =>
+                          setLandingSettings({
+                            ...landingSettings,
+                            ieltsPopup: {
+                              ...(landingSettings.ieltsPopup || { enabled: true }),
+                              ctaText: e.target.value,
+                            },
+                          })
+                        }
+                        className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white"
+                        placeholder="রেজিস্ট্রেশন ও মক টেস্ট শুরু করুন →"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-slate-700">Cover Image URL</label>
+                      <input
+                        type="text"
+                        value={landingSettings.ieltsPopup?.image || ""}
+                        onChange={(e) =>
+                          setLandingSettings({
+                            ...landingSettings,
+                            ieltsPopup: {
+                              ...(landingSettings.ieltsPopup || { enabled: true }),
+                              image: e.target.value,
+                            },
+                          })
+                        }
+                        className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white"
+                        placeholder="/ielts-mock-hero.jpg"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
             )}
