@@ -62,6 +62,7 @@ import {
   getInstitutionalUnlockCode,
   setInstitutionalUnlockCode,
   syncIeltsFromServer,
+  getActiveSessions,
   isPlayableAudioUrl,
   attemptHasAnyPlayableAudio,
   exportCandidatesCsv,
@@ -125,6 +126,7 @@ export default function AdminPage() {
   const [lrScore, setLrScore] = useState<number>(7.0);
   const [graScore, setGraScore] = useState<number>(7.0);
   const [prScore, setPrScore] = useState<number>(7.0);
+  const [activeSessions, setActiveSessions] = useState<any[]>([]);
 
   // Check existing session or redirect to central unified login (/login?portal=ielts)
   useEffect(() => {
@@ -149,11 +151,22 @@ export default function AdminPage() {
       .catch(() => {})
       .finally(() => setIsSyncing(false));
 
+    // Real-time live polling every 4 seconds so admin updates automatically
+    const livePollTimer = setInterval(() => {
+      syncIeltsFromServer(true)
+        .then(() => loadData())
+        .catch(() => {});
+    }, 4000);
+
     const handleSync = () => loadData();
     if (typeof window !== 'undefined') {
       window.addEventListener('bubt_ielts_synced', handleSync);
-      return () => window.removeEventListener('bubt_ielts_synced', handleSync);
+      return () => {
+        clearInterval(livePollTimer);
+        window.removeEventListener('bubt_ielts_synced', handleSync);
+      };
     }
+    return () => clearInterval(livePollTimer);
   }, []);
 
   const handleForceSync = async () => {
@@ -173,6 +186,7 @@ export default function AdminPage() {
     setCandidates(loadedCandidates);
     setAttempts(loadedAttempts);
     setMockTests(getMockTests());
+    setActiveSessions(getActiveSessions());
     setVisitCount(getVisitCount());
     setUnlockCode(getInstitutionalUnlockCode());
   };
@@ -302,6 +316,26 @@ export default function AdminPage() {
     loadData();
   };
 
+  // Live examination helpers
+  const isCandidateLiveNow = (candidateId: string) => {
+    return activeSessions.some((s) => {
+      if (s.candidateId !== candidateId || !s.hasStarted) return false;
+      const ts = s.lastUpdatedIso || s.lastHeartbeat || s.startedAt;
+      if (!ts) return true;
+      const diffMs = Date.now() - new Date(ts).getTime();
+      return diffMs < 3 * 60 * 1000;
+    });
+  };
+
+  const getCandidateActiveSession = (candidateId: string) => {
+    return activeSessions.find((s) => {
+      if (s.candidateId !== candidateId || !s.hasStarted) return false;
+      const ts = s.lastUpdatedIso || s.lastHeartbeat || s.startedAt;
+      if (!ts) return true;
+      return (Date.now() - new Date(ts).getTime()) < 3 * 60 * 1000;
+    });
+  };
+
   // Filter candidates
   const filteredCandidates = candidates.filter((c) => {
     const matchesSearch =
@@ -311,6 +345,7 @@ export default function AdminPage() {
       c.mobile.includes(searchTerm);
 
     const attempt = attempts.find((a) => a.candidateId === c.id);
+    if ((statusFilter as any) === 'live') return matchesSearch && isCandidateLiveNow(c.id);
     if (statusFilter === 'evaluated') return matchesSearch && isAttemptEvaluated(attempt);
     if (statusFilter === 'pending') return matchesSearch && Boolean(attempt && !isAttemptEvaluated(attempt));
     if (statusFilter === 'unattempted') return matchesSearch && !attempt;
@@ -321,6 +356,7 @@ export default function AdminPage() {
   });
 
   const totalCount = candidates.length;
+  const liveNowCount = candidates.filter((c) => isCandidateLiveNow(c.id)).length;
   const evaluatedCandidatesCount = candidates.filter((c) => {
     const attempt = attempts.find((a) => a.candidateId === c.id);
     return isAttemptEvaluated(attempt);
@@ -450,9 +486,12 @@ export default function AdminPage() {
                 <span>Speaking Evaluator</span>
               </div>
             ) : (
-              <div className="hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                <span>Live System</span>
+              <div className="hidden sm:flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold shadow-xs">
+                <span className="relative flex h-2 w-2">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                </span>
+                <span>{liveNowCount > 0 ? `${liveNowCount} Live Now · Syncing` : 'Live Sync Active (4s)'}</span>
               </div>
             )}
 
@@ -1647,6 +1686,19 @@ export default function AdminPage() {
                     >
                       All ({candidates.length})
                     </button>
+                    {liveNowCount > 0 && (
+                      <button
+                        onClick={() => setStatusFilter('live' as any)}
+                        className={`shrink-0 px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 ${
+                          (statusFilter as any) === 'live'
+                            ? 'bg-emerald-600 text-white shadow-xs'
+                            : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                        }`}
+                      >
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
+                        <span>Live Now ({liveNowCount})</span>
+                      </button>
+                    )}
                     <button
                       onClick={() => setStatusFilter('evaluated')}
                       className={`shrink-0 px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${
@@ -1688,7 +1740,8 @@ export default function AdminPage() {
                     <thead>
                       <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase tracking-wider">
                         <th className="py-3.5 px-4 whitespace-nowrap w-36">Candidate ID</th>
-                        <th className="py-3.5 px-4 min-w-[200px]">Candidate &amp; University</th>
+                        <th className="py-3.5 px-4 min-w-[190px]">Candidate &amp; University</th>
+                        <th className="py-3.5 px-4 min-w-[210px]">Mock Test &amp; Live Exam</th>
                         <th className="py-3.5 px-3 text-center whitespace-nowrap w-14">L</th>
                         <th className="py-3.5 px-3 text-center whitespace-nowrap w-14">R</th>
                         <th className="py-3.5 px-3 text-center whitespace-nowrap w-14">W</th>
@@ -1703,7 +1756,7 @@ export default function AdminPage() {
                     <tbody className="divide-y divide-slate-100 text-xs">
                       {filteredCandidates.length === 0 ? (
                         <tr>
-                          <td colSpan={9} className="py-14 px-4 text-center">
+                          <td colSpan={10} className="py-14 px-4 text-center">
                             <div className="max-w-md mx-auto space-y-4">
                               <div className="w-16 h-16 mx-auto rounded-3xl bg-blue-50 border border-blue-200 text-[#0b2860] flex items-center justify-center shadow-xs">
                                 <User className="w-8 h-8 text-[#0b2860]" />
@@ -1745,6 +1798,9 @@ export default function AdminPage() {
                       ) : (
                         filteredCandidates.map((candidate) => {
                           const attempt = attempts.find((a) => a.candidateId === candidate.id);
+                          const activeSession = getCandidateActiveSession(candidate.id);
+                          const isLiveNow = Boolean(activeSession);
+                          const mockTitle = activeSession?.testTitle || attempt?.testTitle || 'BUBT TAFE OFFICIAL MOCK TEST 01';
                           const isEvaluated = isAttemptEvaluated(attempt);
                           const hasVoiceAudio = attemptHasAnyPlayableAudio(attempt);
                           const totalWords = attempt
@@ -1752,17 +1808,30 @@ export default function AdminPage() {
                             : 0;
 
                           return (
-                            <tr key={candidate.id} className="hover:bg-slate-50 transition-colors">
+                            <tr key={candidate.id} className={`hover:bg-slate-50 transition-colors ${isLiveNow ? 'bg-emerald-50/40' : ''}`}>
                               {/* Candidate ID */}
                               <td className="py-3.5 px-4 font-mono font-bold text-slate-800 whitespace-nowrap">
                                 <div className="flex items-center gap-1.5">
+                                  {isLiveNow && (
+                                    <span className="relative flex h-2.5 w-2.5" title="Candidate actively taking exam right now">
+                                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                                      <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+                                    </span>
+                                  )}
                                   <span>{candidate.id}</span>
                                 </div>
                               </td>
 
                               {/* Candidate & University */}
                               <td className="py-3.5 px-4">
-                                <div className="font-extrabold text-slate-900 text-xs">{candidate.name}</div>
+                                <div className="flex items-center gap-2">
+                                  <span className="font-extrabold text-slate-900 text-xs">{candidate.name}</span>
+                                  {isLiveNow && (
+                                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-emerald-500 text-white shadow-xs animate-pulse">
+                                      LIVE
+                                    </span>
+                                  )}
+                                </div>
                                 <div className="text-[11px] text-slate-500 truncate max-w-xs">{candidate.university}</div>
                                 {attempt && (
                                   <div className="flex items-center gap-1.5 mt-1 flex-wrap">
@@ -1789,6 +1858,43 @@ export default function AdminPage() {
                                         {totalWords}w Essay
                                       </span>
                                     )}
+                                  </div>
+                                )}
+                              </td>
+
+                              {/* Mock Test & Exam Status */}
+                              <td className="py-3.5 px-4">
+                                {isLiveNow ? (
+                                  <div className="space-y-1">
+                                    <div className="flex items-center gap-1.5">
+                                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-600 text-white shadow-xs animate-pulse">
+                                        <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping" />
+                                        <span>LIVE NOW</span>
+                                      </span>
+                                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 uppercase">
+                                        {activeSession?.currentModule || 'EXAM'}
+                                      </span>
+                                    </div>
+                                    <div className="font-extrabold text-[#0b2860] text-xs leading-snug line-clamp-1" title={mockTitle}>
+                                      {mockTitle}
+                                    </div>
+                                    <div className="text-[10px] text-slate-400">
+                                      Active session auto-syncing
+                                    </div>
+                                  </div>
+                                ) : attempt ? (
+                                  <div className="space-y-0.5">
+                                    <div className="font-bold text-slate-800 text-xs leading-snug line-clamp-1" title={mockTitle}>
+                                      {mockTitle}
+                                    </div>
+                                    <div className="text-[10px] text-slate-500 flex items-center gap-1">
+                                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                                      <span>Completed {new Date(attempt.completedAt || attempt.startedAt).toLocaleDateString()}</span>
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <div className="text-slate-400 text-[11px] italic">
+                                    No mock test taken yet
                                   </div>
                                 )}
                               </td>
@@ -1837,7 +1943,12 @@ export default function AdminPage() {
 
                               {/* Office Status */}
                               <td className="py-3.5 px-4 text-center">
-                                {isEvaluated ? (
+                                {isLiveNow ? (
+                                  <span className="inline-flex items-center gap-1.5 text-[11px] font-black text-emerald-800 bg-emerald-100 border border-emerald-300 px-2.5 py-1 rounded-full animate-pulse shadow-xs">
+                                    <span className="w-2 h-2 rounded-full bg-emerald-600" />
+                                    <span>Taking Exam Now</span>
+                                  </span>
+                                ) : isEvaluated ? (
                                   <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
                                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                                     <span>Ready at Room 703</span>
@@ -1914,14 +2025,24 @@ export default function AdminPage() {
                 <div className="lg:hidden divide-y divide-slate-100 p-3 space-y-3">
                   {filteredCandidates.map((candidate) => {
                     const attempt = attempts.find((a) => a.candidateId === candidate.id);
+                    const activeSession = getCandidateActiveSession(candidate.id);
+                    const isLiveNow = Boolean(activeSession);
+                    const mockTitle = activeSession?.testTitle || attempt?.testTitle || 'BUBT TAFE OFFICIAL MOCK TEST 01';
                     const isEvaluated = isAttemptEvaluated(attempt);
                     const hasVoiceAudio = attemptHasAnyPlayableAudio(attempt);
 
                     return (
-                      <div key={candidate.id} className="p-3 bg-slate-50 rounded-2xl border border-slate-200 space-y-2.5">
+                      <div key={candidate.id} className={`p-3 rounded-2xl border space-y-2.5 ${isLiveNow ? 'bg-emerald-50/70 border-emerald-300' : 'bg-slate-50 border-slate-200'}`}>
                         <div className="flex items-start justify-between gap-2">
                           <div>
-                            <div className="font-extrabold text-slate-900 text-sm">{candidate.name}</div>
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-extrabold text-slate-900 text-sm">{candidate.name}</span>
+                              {isLiveNow && (
+                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-emerald-500 text-white shadow-xs animate-pulse">
+                                  LIVE
+                                </span>
+                              )}
+                            </div>
                             <div className="text-[11px] text-slate-500">{candidate.university}</div>
                             {attempt && (
                               <div className="flex items-center gap-1.5 mt-1 flex-wrap">
@@ -1942,6 +2063,29 @@ export default function AdminPage() {
                             {candidate.id}
                           </span>
                         </div>
+
+                        {/* Mobile Mock Test & Live Banner */}
+                        {isLiveNow ? (
+                          <div className="flex items-center justify-between gap-2 p-2 rounded-xl bg-emerald-100/80 border border-emerald-300">
+                            <div className="flex items-center gap-1.5">
+                              <span className="relative flex h-2 w-2">
+                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                              </span>
+                              <span className="text-[10px] font-black uppercase tracking-wider text-emerald-900">
+                                LIVE NOW: {activeSession?.currentModule?.toUpperCase()}
+                              </span>
+                            </div>
+                            <span className="text-[10px] font-extrabold text-[#0b2860] truncate max-w-[140px]">
+                              {mockTitle}
+                            </span>
+                          </div>
+                        ) : (
+                          <div className="text-[11px] font-medium text-slate-600 flex items-center justify-between gap-1 px-1">
+                            <span className="text-slate-400 text-[10px]">Mock Test:</span>
+                            <span className="font-bold text-slate-800 text-xs truncate max-w-[200px]">{mockTitle}</span>
+                          </div>
+                        )}
 
                         {/* Scores */}
                         <div className="grid grid-cols-5 gap-1.5 text-center p-2 bg-white rounded-xl border border-slate-100">

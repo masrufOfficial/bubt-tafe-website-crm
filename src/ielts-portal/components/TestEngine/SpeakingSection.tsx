@@ -799,7 +799,6 @@ export const SpeakingSection: React.FC<SpeakingSectionProps> = ({
             </div>
           </div>
         </div>
-      )}
 
       {/* ── MODAL: Mobile Phone QR Code & Multi-Channel Audio Bridge ──────────── */}
       {isQrModalOpen && (

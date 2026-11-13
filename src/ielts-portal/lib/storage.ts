@@ -8,6 +8,7 @@ const CANDIDATES_KEY = 'bubt_ielts_candidates';
 const ATTEMPTS_KEY = 'bubt_ielts_attempts';
 const CURRENT_CANDIDATE_KEY = 'bubt_ielts_current_candidate';
 const MOCK_TESTS_KEY = 'bubt_ielts_mock_tests';
+const ACTIVE_SESSIONS_KEY = 'bubt_ielts_active_sessions';
 const STORAGE_SCHEMA_VERSION_KEY = 'bubt_ielts_schema_version';
 const CURRENT_SCHEMA_VERSION = 'v6_cambridge_33_plus_neural_audio';
 const IDB_NAME = 'bubt_ielts_portal_db';
@@ -16,6 +17,20 @@ const IDB_STORE = 'kv';
 // In-memory primary runtime cache (never truncated by 5MB localStorage quota)
 let memCandidates: Candidate[] | null = null;
 let memAttempts: TestAttempt[] | null = null;
+let memActiveSessions: any[] = [];
+
+export function getActiveSessions(): any[] {
+  if (typeof window === 'undefined') return [];
+  if (memActiveSessions && memActiveSessions.length > 0) return memActiveSessions;
+  try {
+    const raw = localStorage.getItem(ACTIVE_SESSIONS_KEY);
+    if (raw) {
+      memActiveSessions = JSON.parse(raw);
+      return memActiveSessions;
+    }
+  } catch {}
+  return [];
+}
 let memMockTests: MockTest[] | null = null;
 let idbHydrationStarted = false;
 let lastServerSyncAt = 0;
@@ -422,6 +437,12 @@ export async function syncIeltsFromServer(force = false): Promise<void> {
             changed = true;
           }
         }
+      }
+
+      if (Array.isArray(data.activeSessions)) {
+        memActiveSessions = data.activeSessions;
+        safeWriteLocalStorage(ACTIVE_SESSIONS_KEY, data.activeSessions);
+        changed = true;
       }
 
       if (changed && typeof window !== 'undefined') {

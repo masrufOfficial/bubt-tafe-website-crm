@@ -32,6 +32,9 @@ export interface ExamSessionState {
     part1AudioUrl?: string;
     part2AudioUrl?: string;
     part3AudioUrl?: string;
+    part1?: string;
+    part2?: string;
+    part3?: string;
   };
   speakingActivePart?: 'part1' | 'part2' | 'part3';
   listeningPart?: number;

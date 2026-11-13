@@ -75,9 +75,19 @@ export const SpeakingEvaluationLab: React.FC<SpeakingEvaluationLabProps> = ({
 
   // Examiner Criteria Scores
   const selectedAttempt = attempts.find((a) => a.id === selectedAttemptId) || attempts[0];
-  const selectedCandidate = selectedAttempt
+  const candidateFromList = selectedAttempt
     ? candidates.find((c) => c.id === selectedAttempt.candidateId)
     : null;
+  const effectiveCandidate: Candidate = candidateFromList || {
+    id: selectedAttempt?.candidateId || 'Candidate',
+    name: (selectedAttempt as any)?.candidateName || selectedAttempt?.candidateId || 'Candidate',
+    email: (selectedAttempt as any)?.candidateEmail || '',
+    mobile: '',
+    university: 'BUBT TAFE',
+    address: 'Dhaka',
+    targetBand: 7.5,
+    registeredAt: selectedAttempt?.startedAt || new Date().toISOString(),
+  };
 
   const [fcScore, setFcScore] = useState<number>(
     selectedAttempt?.scores.speaking.fcScore || 7.0
@@ -428,33 +438,33 @@ export const SpeakingEvaluationLab: React.FC<SpeakingEvaluationLabProps> = ({
         </div>
 
         {/* RIGHT PANEL: Speaking Evaluation Studio (col-span-8) */}
-        {selectedAttempt && selectedCandidate ? (
+        {selectedAttempt ? (
           <div className="lg:col-span-8 bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6">
             
             {/* Candidate Dossier Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-6 border-b border-slate-100 gap-4">
               <div className="flex items-center gap-4">
                 <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#0b2860] to-blue-800 text-white flex items-center justify-center font-black text-xl shadow-md shrink-0">
-                  {selectedCandidate.name.charAt(0)}
+                  {effectiveCandidate.name.charAt(0)}
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
                     <h3 className="text-xl font-black text-slate-900">
-                      {selectedCandidate.name}
+                      {effectiveCandidate.name}
                     </h3>
                     <span className="text-[10px] font-mono font-bold text-red-600 bg-red-50 border border-red-200 px-2 py-0.5 rounded-full">
-                      {selectedCandidate.id}
+                      {effectiveCandidate.id}
                     </span>
                   </div>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    {selectedCandidate.university} &bull; Target Band: <strong>{selectedCandidate.targetBand || 7.5}</strong>
+                    {effectiveCandidate.university} &bull; Target Band: <strong>{effectiveCandidate.targetBand || 7.5}</strong>
                   </p>
                 </div>
               </div>
 
               <div className="flex items-center gap-2">
                 <button
-                  onClick={() => generateCandidateTRFPdf(selectedCandidate, selectedAttempt)}
+                  onClick={() => generateCandidateTRFPdf(effectiveCandidate, selectedAttempt)}
                   className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl flex items-center gap-1.5 transition-colors"
                 >
                   <Download className="w-3.5 h-3.5" />
@@ -569,7 +579,7 @@ export const SpeakingEvaluationLab: React.FC<SpeakingEvaluationLabProps> = ({
                         </button>
                         <a
                           href={activeAudioUrl}
-                          download={`${selectedCandidate.id}-${activePart}.webm`}
+                          download={`${effectiveCandidate.id}-${activePart}.webm`}
                           className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-[11px] font-bold transition-colors"
                           title="Download recorded audio"
                         >

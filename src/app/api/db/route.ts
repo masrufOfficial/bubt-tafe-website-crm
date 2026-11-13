@@ -315,17 +315,61 @@ export async function GET(req: Request) {
 
     await ensureIeltsPostgresSchemaAndSeed();
 
-    const [candRes, attRes, mockTestsRes, ieltsConfigRes] = await Promise.all([
+    const [candRes, attRes, mockTestsRes, ieltsConfigRes, sessionsRes] = await Promise.all([
       queryDb("SELECT data FROM public.ielts_candidates ORDER BY registered_at DESC").catch(() => ({ rows: [] })),
       queryDb("SELECT data FROM public.ielts_attempts ORDER BY completed_at DESC").catch(() => ({ rows: [] })),
       queryDb("SELECT data FROM public.landing_settings WHERE id = 'ielts_mock_tests' LIMIT 1").catch(() => ({ rows: [] })),
       queryDb("SELECT data FROM public.landing_settings WHERE id = 'ielts_portal_config' LIMIT 1").catch(() => ({ rows: [] })),
+      queryDb("SELECT data FROM public.landing_settings WHERE id LIKE 'ielts_session_%'").catch(() => ({ rows: [] })),
     ]);
     const rawCandidates = candRes.rows.map((r: any) => r.data);
     const dbAttempts = attRes.rows.map((r: any) => extractAndSaveAttemptAudios(r.data));
     const resolvedMockTests = mergeWithInitialMockTests(
       mockTestsRes.rows[0]?.data || memoryIeltsMockTests
     );
+    const dbActiveSessions = (sessionsRes.rows || [])
+      .map((r: any) => r.data)
+      .filter((s: any) => s && s.hasStarted);
+
+    // Ensure any candidate present in attempts or live sessions is in rawCandidates
+    const candidateMap = new Map<string, any>();
+    rawCandidates.forEach((c: any) => {
+      if (c && c.id) candidateMap.set(c.id, c);
+    });
+
+    dbAttempts.forEach((a: any) => {
+      if (a && a.candidateId && !candidateMap.has(a.candidateId)) {
+        const synthCand = {
+          id: a.candidateId,
+          name: a.candidateName || a.candidateId,
+          email: a.candidateEmail || "",
+          mobile: a.candidateMobile || "",
+          university: "BUBT",
+          address: "Dhaka",
+          registeredAt: a.startedAt || new Date().toISOString(),
+          targetBand: 7.5,
+        };
+        candidateMap.set(a.candidateId, synthCand);
+        rawCandidates.push(synthCand);
+      }
+    });
+
+    dbActiveSessions.forEach((s: any) => {
+      if (s && s.candidateId && !candidateMap.has(s.candidateId)) {
+        const synthCand = {
+          id: s.candidateId,
+          name: s.candidateName || s.candidateId,
+          email: s.candidateEmail || "",
+          mobile: "",
+          university: "BUBT",
+          address: "Dhaka",
+          registeredAt: s.lastUpdatedIso || new Date().toISOString(),
+          targetBand: 7.5,
+        };
+        candidateMap.set(s.candidateId, synthCand);
+        rawCandidates.push(synthCand);
+      }
+    });
 
     // Assign sequential serial numbers if missing, ordered oldest to newest
     const sortedForSerials = [...rawCandidates].sort(
@@ -351,6 +395,7 @@ export async function GET(req: Request) {
         candidates: rawCandidates,
         attempts: dbAttempts,
         mockTests: resolvedMockTests,
+        activeSessions: dbActiveSessions,
         portalConfig: ieltsConfigRes.rows[0]?.data || memoryIeltsConfig || { unlockCode: "BUBT-2026" },
       },
       { headers: NO_CACHE_HEADERS }

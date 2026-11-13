@@ -108,7 +108,12 @@ export default function StudentHomePage() {
           setTask1Text(activeSession.task1Text || '');
           setTask2Text(activeSession.task2Text || '');
           if (activeSession.speakingRecordings) {
-            setSpeakingRecordings(activeSession.speakingRecordings);
+            const rec = activeSession.speakingRecordings;
+            setSpeakingRecordings({
+              part1: rec.part1 || rec.part1AudioUrl,
+              part2: rec.part2 || rec.part2AudioUrl,
+              part3: rec.part3 || rec.part3AudioUrl,
+            });
           }
           if (activeSession.speakingActivePart) {
             setSpeakingActivePart(activeSession.speakingActivePart);
