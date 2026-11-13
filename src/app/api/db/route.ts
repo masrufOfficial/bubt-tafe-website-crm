@@ -23,7 +23,7 @@ interface LocalIeltsStore {
   updatedAt: string;
 }
 
-const IELTS_SCHEMA_VERSION = "v7_bc_cdielts_audio_sync_2026";
+const IELTS_SCHEMA_VERSION = "v8_official_mock_01_2026";
 
 function mergeWithInitialMockTests(existing: any[] | null | undefined, markAsCurrentSchema = false): any[] {
   const normalizeTest = (t: any) =>
