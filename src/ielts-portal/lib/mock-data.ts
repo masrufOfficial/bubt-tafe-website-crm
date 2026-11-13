@@ -1,4 +1,5 @@
 import { Candidate, MockTest, QuestionItem, ReadingPassage, SpeakingSections, TestAttempt, WritingTasks } from '@/ielts-portal/types';
+import { BUBT_TAFE_OFFICIAL_MOCK_TEST_01 } from './mock-test-01-data';
 
 // ============================================================================
 // MOCK TEST 1: OFFICIAL IELTS ACADEMIC MOCK TEST 1
@@ -1272,6 +1273,7 @@ const RAW_CAMBRIDGE_33_TESTS: MockTest[] = [
 ];
 
 export const INITIAL_MOCK_TESTS: MockTest[] = [
+  BUBT_TAFE_OFFICIAL_MOCK_TEST_01,
   {
     id: 'bubt-ielts-mock-1',
     title: 'IELTS Academic Full Mock Test 1',
