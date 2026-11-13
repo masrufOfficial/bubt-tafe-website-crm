@@ -19,7 +19,7 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { Candidate, MockTest } from '@/ielts-portal/types';
-import { INITIAL_MOCK_TESTS } from '@/ielts-portal/lib/mock-data';
+import { getMockTests } from '@/ielts-portal/lib/storage';
 
 interface MockTestCatalogProps {
   currentCandidate: Candidate | null;
@@ -193,7 +193,7 @@ export const MockTestCatalog: React.FC<MockTestCatalogProps> = ({
 
             {/* Test Cards Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-              {INITIAL_MOCK_TESTS.map((test) => (
+              {getMockTests().map((test) => (
                 <div
                   key={test.id}
                   className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs hover:shadow-lg hover:border-red-300 transition-all flex flex-col justify-between group"

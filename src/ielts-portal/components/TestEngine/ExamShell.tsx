@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   ArrowLeft,
   Headphones,
@@ -12,11 +12,15 @@ import {
   Type,
   X,
   ShieldCheck,
+  ShieldAlert,
+  AlertTriangle,
   Clock,
   Lock,
+  Unlock,
+  KeyRound,
   CheckCircle2,
-  CloudCheck,
 } from 'lucide-react';
+import { verifyInstitutionalUnlockCode } from '@/ielts-portal/lib/storage';
 
 interface ExamShellProps {
   testBadge: string;
@@ -60,6 +64,95 @@ export const ExamShell: React.FC<ExamShellProps> = ({
   const [contrastTheme, setContrastTheme] = useState<ContrastTheme>('standard');
   const [showHelpModal, setShowHelpModal] = useState<boolean>(false);
   const [hideUniversalTimer, setHideUniversalTimer] = useState<boolean>(false);
+
+  // Tab Switching & Screen Focus Proctor Security System
+  const [tabViolations, setTabViolations] = useState<number>(0);
+  const [warningModalOpen, setWarningModalOpen] = useState<boolean>(false);
+  const [isLockedByProctor, setIsLockedByProctor] = useState<boolean>(false);
+  const [proctorUnlockCode, setProctorUnlockCode] = useState<string>('');
+  const [proctorUnlockError, setProctorUnlockError] = useState<string | null>(null);
+  const [proctorUnlockSuccess, setProctorUnlockSuccess] = useState<boolean>(false);
+  const lastViolationTimeRef = useRef<number>(0);
+
+  // Hydrate violations from localStorage for this candidate
+  useEffect(() => {
+    if (typeof window === 'undefined' || !candidateId) return;
+    const storageKey = `bubt_ielts_violations_${candidateId}`;
+    const stored = parseInt(localStorage.getItem(storageKey) || '0', 10);
+    if (!isNaN(stored) && stored > 0) {
+      setTabViolations(stored);
+      if (stored >= 3) {
+        setIsLockedByProctor(true);
+      }
+    }
+  }, [candidateId]);
+
+  // Tab switch & window blur detector (Active Proctored Exam Rule)
+  useEffect(() => {
+    if (typeof window === 'undefined' || !candidateId || isLockedByProctor) return;
+
+    const handleViolation = () => {
+      const now = Date.now();
+      // Debounce: Ignore duplicate triggers within 1500ms
+      if (now - lastViolationTimeRef.current < 1500) return;
+      lastViolationTimeRef.current = now;
+
+      setTabViolations((prev) => {
+        const next = prev + 1;
+        const storageKey = `bubt_ielts_violations_${candidateId}`;
+        try {
+          localStorage.setItem(storageKey, next.toString());
+        } catch {}
+
+        if (next >= 3) {
+          setIsLockedByProctor(true);
+          setWarningModalOpen(false);
+        } else {
+          setWarningModalOpen(true);
+        }
+        return next;
+      });
+    };
+
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        handleViolation();
+      }
+    };
+
+    const onWindowBlur = () => {
+      handleViolation();
+    };
+
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('blur', onWindowBlur);
+
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('blur', onWindowBlur);
+    };
+  }, [candidateId, isLockedByProctor]);
+
+  const handleProctorUnlock = (e: React.FormEvent) => {
+    e.preventDefault();
+    setProctorUnlockError(null);
+    const code = proctorUnlockCode.trim();
+
+    if (verifyInstitutionalUnlockCode(code)) {
+      setProctorUnlockSuccess(true);
+      setTimeout(() => {
+        setIsLockedByProctor(false);
+        setTabViolations(0);
+        setProctorUnlockSuccess(false);
+        setProctorUnlockCode('');
+        try {
+          localStorage.setItem(`bubt_ielts_violations_${candidateId}`, '0');
+        } catch {}
+      }, 700);
+    } else {
+      setProctorUnlockError('Invalid Invigilator Key. Please contact your test room supervisor.');
+    }
+  };
 
   const shellBgClass =
     contrastTheme === 'cream'
@@ -224,18 +317,19 @@ export const ExamShell: React.FC<ExamShellProps> = ({
               const currentIndex = moduleOrder.indexOf(currentModule);
               const stepIndex = moduleOrder.indexOf(step.id);
               const isLockedFuture = stepIndex > currentIndex;
+              const isLockedPast = stepIndex < currentIndex;
 
-              if (isCompleted) {
+              if (isCompleted || isLockedPast) {
                 return (
                   <div
                     key={step.id}
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border bg-slate-950/70 text-slate-500 border-slate-800 cursor-not-allowed select-none shrink-0"
-                    title="Official British Council Exam Rule: Completed modules are sealed and cannot be re-opened."
+                    title="Official British Council Exam Rule: The examination is strictly one-way. Completed and prior modules are sealed and cannot be re-opened."
                   >
                     <Lock className="w-3.5 h-3.5 text-slate-500" />
                     <span>{step.label}</span>
                     <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-emerald-950/80 text-emerald-400 border border-emerald-800">
-                      Completed ✓
+                      Sealed ✓
                     </span>
                   </div>
                 );
@@ -255,22 +349,14 @@ export const ExamShell: React.FC<ExamShellProps> = ({
               }
 
               return (
-                <button
+                <div
                   key={step.id}
-                  type="button"
-                  onClick={() => onSelectModule(step.id)}
-                  className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold border transition-all shrink-0 ${
-                    isActive
-                      ? `${step.activeClass} shadow-xs ring-2 ring-white/20`
-                      : 'bg-slate-800/80 text-slate-300 border-slate-700 hover:bg-slate-800 hover:text-white'
-                  }`}
+                  className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold border transition-all shrink-0 ${step.activeClass} shadow-xs ring-2 ring-white/20`}
                 >
                   <Icon className="w-3.5 h-3.5" />
                   <span>{step.label}</span>
-                  {isActive && (
-                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping ml-1" />
-                  )}
-                </button>
+                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping ml-1" />
+                </div>
               );
             })}
           </div>
@@ -338,6 +424,123 @@ export const ExamShell: React.FC<ExamShellProps> = ({
                 Return to Examination
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Proctor Security Warning Dialog (Strike 1 and 2) */}
+      {warningModalOpen && !isLockedByProctor && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-150">
+          <div className="bg-[#0b1329] text-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-amber-500/40 text-center space-y-4">
+            <div className="w-16 h-16 rounded-2xl bg-amber-500/20 text-amber-400 border border-amber-500/40 flex items-center justify-center mx-auto">
+              <ShieldAlert className="w-9 h-9" />
+            </div>
+
+            <div>
+              <span className="text-[11px] font-mono font-black uppercase tracking-wider px-2.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                Security Warning • Strike {tabViolations} of 3
+              </span>
+              <h3 className="text-lg font-black text-white mt-2">
+                {tabViolations === 1
+                  ? 'Warning: Leaving Examination Window Detected'
+                  : 'FINAL WARNING: Unauthorized Window Switch'}
+              </h3>
+            </div>
+
+            <p className="text-xs text-slate-300 leading-relaxed">
+              {tabViolations === 1
+                ? 'Navigating to another browser tab, opening windows, or minimizing the exam is strictly prohibited under British Council examination protocol. Your activity has been logged.'
+                : 'You have left the examination window a second time. If you switch tabs or leave this screen once more (Strike 3), your examination will be PERMANENTLY LOCKED and will require an invigilator master key to unlock.'}
+            </p>
+
+            <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-left text-[11px] text-amber-200">
+              <strong>Official Proctored Rule:</strong> Keep this exam window focused continuously until test completion.
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setWarningModalOpen(false)}
+              className="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-red-600 hover:from-amber-600 hover:to-red-700 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg transition-all active:scale-98 cursor-pointer"
+            >
+              I Understand &amp; Resume Examination
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Fullscreen Proctor Lock Screen (Strike 3 - Examination Frozen) */}
+      {isLockedByProctor && (
+        <div className="fixed inset-0 z-50 bg-[#070b1e] text-white flex items-center justify-center p-4 backdrop-blur-xl">
+          <div className="relative w-full max-w-lg bg-[#0e1738] rounded-3xl p-7 sm:p-8 border-2 border-red-600 shadow-2xl text-center space-y-5">
+            <div className="h-2 w-full bg-red-600 absolute top-0 left-0 rounded-t-3xl" />
+
+            <div className="w-20 h-20 rounded-3xl bg-red-600/20 border-2 border-red-500 flex items-center justify-center mx-auto text-red-500">
+              <Lock className="w-10 h-10 animate-pulse" />
+            </div>
+
+            <div>
+              <span className="text-[11px] font-mono font-black uppercase tracking-widest px-3 py-1 rounded bg-red-600/20 text-red-400 border border-red-600/40">
+                Integrity Lock Active
+              </span>
+              <h2 className="text-xl sm:text-2xl font-black text-white mt-2">
+                Examination Locked by Proctor
+              </h2>
+              <p className="text-xs text-slate-300 mt-1">
+                Excessive tab switching or window unfocus events detected ({tabViolations}/3 strikes).
+              </p>
+            </div>
+
+            <div className="bg-slate-950/80 p-3.5 rounded-2xl border border-slate-800 text-left text-xs space-y-1.5 font-mono">
+              <div className="flex justify-between">
+                <span className="text-slate-400">Candidate:</span>
+                <span className="text-white font-bold">{candidateName} ({candidateId})</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-400">Examination:</span>
+                <span className="text-sky-300 font-bold truncate max-w-[200px]">{testTitle}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-400">Status:</span>
+                <span className="text-red-400 font-bold">Awaiting Invigilator Key</span>
+              </div>
+            </div>
+
+            <form onSubmit={handleProctorUnlock} className="space-y-3.5 text-left">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1">
+                  Invigilator Master Unlock Key:
+                </label>
+                <div className="relative">
+                  <input
+                    type="password"
+                    required
+                    autoFocus
+                    value={proctorUnlockCode}
+                    onChange={(e) => setProctorUnlockCode(e.target.value)}
+                    placeholder="Enter Invigilator Passkey"
+                    className="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono text-sm placeholder-slate-500 focus:outline-none focus:border-red-500"
+                  />
+                </div>
+                {proctorUnlockError && (
+                  <p className="text-[11px] text-red-400 font-bold mt-1.5">{proctorUnlockError}</p>
+                )}
+                {proctorUnlockSuccess && (
+                  <p className="text-[11px] text-emerald-400 font-bold mt-1.5">✓ Key verified! Resuming examination...</p>
+                )}
+              </div>
+
+              <button
+                type="submit"
+                className="w-full py-3 bg-red-600 hover:bg-red-700 text-white font-black text-xs uppercase tracking-wider rounded-xl shadow-lg transition-all active:scale-98 flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <KeyRound className="w-4 h-4" />
+                <span>Verify &amp; Unlock Examination</span>
+              </button>
+            </form>
+
+            <p className="text-[11px] text-slate-400">
+              Candidates cannot self-unlock. Raise your hand to notify the room invigilator.
+            </p>
           </div>
         </div>
       )}

@@ -41,7 +41,10 @@ interface ListeningSectionProps {
   audioUrls?: Record<number, string>;
   answers: Record<string, string>;
   initialTimeLeftSeconds?: number;
+  initialPart?: number;
+  initialPlayedParts?: Record<number, boolean>;
   onTimeUpdate?: (secondsLeft: number) => void;
+  onPartUpdate?: (part: number, playedParts: Record<number, boolean>) => void;
   onAnswerChange: (questionId: string, val: string) => void;
   onComplete: () => void;
 }
@@ -56,11 +59,14 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
   audioUrls = LISTENING_AUDIO_URLS_1,
   answers,
   initialTimeLeftSeconds,
+  initialPart = 1,
+  initialPlayedParts = {},
   onTimeUpdate,
+  onPartUpdate,
   onAnswerChange,
   onComplete,
 }) => {
-  const [currentPart, setCurrentPart] = useState<number>(1);
+  const [currentPart, setCurrentPart] = useState<number>(initialPart || 1);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [currentTime, setCurrentTime] = useState<number>(0);
   const [duration, setDuration] = useState<number>(0);
@@ -76,10 +82,10 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
   const [flaggedIds, setFlaggedIds] = useState<Record<string, boolean>>({});
   const [pendingScrollQ, setPendingScrollQ] = useState<number | null>(null);
 
-  // Audio One-Time Play & 30-Second Question Preparation Countdown
-  const [playedParts, setPlayedParts] = useState<Record<number, boolean>>({});
+  // Audio One-Time Play & 30-Second Question Preparation Countdown (Strict Single Playback)
+  const [playedParts, setPlayedParts] = useState<Record<number, boolean>>(initialPlayedParts || {});
   const [prepCountdown, setPrepCountdown] = useState<number>(30);
-  const [isPrepActive, setIsPrepActive] = useState<boolean>(true);
+  const [isPrepActive, setIsPrepActive] = useState<boolean>(!(initialPlayedParts && initialPlayedParts[initialPart || 1]));
   const [showPreModuleManual, setShowPreModuleManual] = useState<boolean>(true);
 
   // Script lock for authentic proctored mock test
@@ -101,6 +107,7 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const synthRef = useRef<SpeechSynthesis | null>(null);
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const maxTimeReachedRef = useRef<number>(0);
 
   const activeAudioUrl = audioUrls?.[currentPart] || LISTENING_AUDIO_URLS_1[currentPart] || '';
 
@@ -310,7 +317,11 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
 
   const handleAudioFinished = () => {
     setIsPlaying(false);
-    setPlayedParts((prev) => ({ ...prev, [currentPart]: true }));
+    setPlayedParts((prev) => {
+      const updated = { ...prev, [currentPart]: true };
+      if (onPartUpdate) onPartUpdate(currentPart, updated);
+      return updated;
+    });
     setIsPrepActive(false);
   };
 
@@ -376,37 +387,10 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
     }
   };
 
-  const handleRestartAudio = async () => {
-    if (playedParts[currentPart]) {
-      alert('Official CD-IELTS Rule: Audio cannot be restarted after completion.');
-      return;
-    }
-    if (activeAudioUrl && audioRef.current) {
-      audioRef.current.currentTime = 0;
-      setCurrentTime(0);
-      try {
-        audioRef.current.playbackRate = playbackSpeed;
-        await audioRef.current.play();
-        setIsPlaying(true);
-        syncToListeningServer('restart', true);
-      } catch {
-        setIsPlaying(false);
-      }
-      return;
-    }
-    startFallbackTts();
-  };
-
-  const handleSeek = (newSeconds: number) => {
-    if (playedParts[currentPart]) return;
-    setCurrentTime(newSeconds);
-    if (audioRef.current) {
-      audioRef.current.currentTime = newSeconds;
-    }
-  };
-
   const handlePartChange = (partNumber: number) => {
     setCurrentPart(partNumber);
+    maxTimeReachedRef.current = 0;
+    if (onPartUpdate) onPartUpdate(partNumber, playedParts);
     if (!playedParts[partNumber]) {
       setIsPrepActive(true);
       setPrepCountdown(30);
@@ -563,7 +547,19 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
             const d = e.currentTarget.duration;
             if (Number.isFinite(d)) setDuration(d);
           }}
-          onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
+          onTimeUpdate={(e) => {
+            const ct = e.currentTarget.currentTime;
+            if (ct > maxTimeReachedRef.current) {
+              maxTimeReachedRef.current = ct;
+            }
+            setCurrentTime(ct);
+          }}
+          onSeeking={() => {
+            // Strict CD-IELTS Rule: Backward seeking prohibited
+            if (audioRef.current && audioRef.current.currentTime < maxTimeReachedRef.current) {
+              audioRef.current.currentTime = maxTimeReachedRef.current;
+            }
+          }}
           onPlay={() => setIsPlaying(true)}
           onPause={() => setIsPlaying(false)}
           onEnded={handleAudioFinished}
@@ -684,34 +680,30 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
                 </span>
               </button>
             )}
-
-            {!playedParts[currentPart] && (
-              <button
-                type="button"
-                onClick={handleRestartAudio}
-                className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 transition-colors"
-                title="Restart Part Audio (During initial playback only)"
-              >
-                <RotateCcw className="w-4 h-4" />
-              </button>
-            )}
           </div>
         </div>
 
-        {/* Audio Scrubber + Toolbar */}
-        <div className="space-y-1.5">
-          <input
-            type="range"
-            min={0}
-            max={duration > 0 ? duration : 180}
-            step={0.5}
-            value={currentTime}
-            onChange={(e) => handleSeek(parseFloat(e.target.value))}
-            className="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-[#df5647]"
-          />
+        {/* Strictly One-Way Audio Progress Indicator (Backward Seeking Disabled) */}
+        <div className="space-y-2">
+          <div
+            className="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden border border-white/10 select-none relative shadow-inner"
+            title="Official CD-IELTS Rule: Continuous audio stream. Backward seeking is disabled."
+          >
+            <div
+              className="h-full bg-gradient-to-r from-red-600 via-rose-500 to-[#df5647] rounded-full transition-all duration-300"
+              style={{
+                width: `${duration > 0 ? Math.min(100, Math.max(0, (currentTime / duration) * 100)) : 0}%`,
+              }}
+            />
+          </div>
           <div className="flex flex-wrap items-center justify-between gap-3 text-[11px] text-slate-400">
-            <div className="flex items-center gap-3 font-mono">
-              <span>{formatTime(currentTime)} / {formatTime(duration || 180)}</span>
+            <div className="flex items-center gap-2.5 font-mono">
+              <span className="text-white font-bold">{formatTime(currentTime)}</span>
+              <span className="text-slate-500">/</span>
+              <span>{formatTime(duration || 180)}</span>
+              <span className="inline-flex items-center gap-1 text-[10px] uppercase font-bold text-amber-300 bg-amber-500/15 px-2 py-0.5 rounded border border-amber-500/30">
+                Single Playback • Seeking Prohibited
+              </span>
               {phoneOnlyMode && (
                 <span className="text-sky-300 font-sans font-semibold">
                   PC Speakers Muted — Play on Phone

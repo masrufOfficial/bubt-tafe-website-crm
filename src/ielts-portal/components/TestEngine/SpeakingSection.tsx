@@ -35,6 +35,12 @@ interface SpeakingSectionProps {
   prompts?: SpeakingSections;
   candidateId?: string;
   candidateName?: string;
+  initialAudios?: { part1?: string; part2?: string; part3?: string };
+  initialPart?: 'part1' | 'part2' | 'part3';
+  onRecordingsUpdate?: (
+    audios: { part1?: string; part2?: string; part3?: string },
+    activePart: 'part1' | 'part2' | 'part3'
+  ) => void;
   onCompleteTest: (speakingData: {
     mode: 'audio_record' | 'examiner_interview';
     recordings?: { part1AudioUrl?: string; part2AudioUrl?: string; part3AudioUrl?: string };
@@ -47,17 +53,22 @@ export const SpeakingSection: React.FC<SpeakingSectionProps> = ({
   prompts = SPEAKING_PROMPTS,
   candidateId = 'BUBT-2026-STUDENT',
   candidateName = 'Candidate',
+  initialAudios = {},
+  initialPart = 'part1',
+  onRecordingsUpdate,
   onCompleteTest,
 }) => {
-  const [speakingMode, setSpeakingMode] = useState<'audio_record' | 'examiner_interview'>('audio_record');
-  const [activePart, setActivePart] = useState<'part1' | 'part2' | 'part3'>('part1');
+  const speakingMode = 'audio_record';
+  const [activePart, setActivePart] = useState<'part1' | 'part2' | 'part3'>(initialPart || 'part1');
 
   const allPrompts = prompts || SPEAKING_PROMPTS;
 
   // Real MediaRecorder & Audio states
   const [isRecording, setIsRecording] = useState(false);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
-  const [recordedAudios, setRecordedAudios] = useState<{ part1?: string; part2?: string; part3?: string }>({});
+  const [recordedAudios, setRecordedAudios] = useState<{ part1?: string; part2?: string; part3?: string }>(
+    initialAudios || {}
+  );
   const [micError, setMicError] = useState<string | null>(null);
   const [isFallbackMode, setIsFallbackMode] = useState(false);
 
@@ -123,6 +134,13 @@ export const SpeakingSection: React.FC<SpeakingSectionProps> = ({
         console.warn('QR code generation warning:', err);
       });
   }, [isQrModalOpen, qrSessionId, activePart, candidateId, candidateName, customHost]);
+
+  // Propagate recorded audio updates to parent for crash recovery
+  useEffect(() => {
+    if (onRecordingsUpdate) {
+      onRecordingsUpdate(recordedAudios, activePart);
+    }
+  }, [recordedAudios, activePart, onRecordingsUpdate]);
 
   // Listen for mobile audio sync (Server API polling + localStorage + BroadcastChannel)
   useEffect(() => {
@@ -405,38 +423,23 @@ export const SpeakingSection: React.FC<SpeakingSectionProps> = ({
       recordedAudios.part1 || recordedAudios.part2 || recordedAudios.part3
     );
 
-    if (speakingMode === 'examiner_interview') {
-      onCompleteTest({
-        mode: 'examiner_interview',
-        recordings: hasAnyAudio
-          ? {
-              part1AudioUrl: recordedAudios.part1 || undefined,
-              part2AudioUrl: recordedAudios.part2 || undefined,
-              part3AudioUrl: recordedAudios.part3 || undefined,
-            }
-          : undefined,
-        bandScore: 0,
-        feedback: 'Candidate selected in-person examiner interview at BUBT TAFE Language Assessment Office (Room 703, Building 05).',
-      });
-    } else {
-      onCompleteTest({
-        mode: 'audio_record',
-        recordings: {
-          part1AudioUrl: recordedAudios.part1 || undefined,
-          part2AudioUrl: recordedAudios.part2 || undefined,
-          part3AudioUrl: recordedAudios.part3 || undefined,
-        },
-        bandScore: 0,
-        feedback: hasAnyAudio
-          ? 'Candidate spoken voice recording captured. Transmitted to Room 703 certified examiner board for manual rubric evaluation.'
-          : 'Submitted without voice recording; scheduled for in-person examiner follow-up at Room 703.',
-      });
-    }
+    onCompleteTest({
+      mode: 'audio_record',
+      recordings: {
+        part1AudioUrl: recordedAudios.part1 || undefined,
+        part2AudioUrl: recordedAudios.part2 || undefined,
+        part3AudioUrl: recordedAudios.part3 || undefined,
+      },
+      bandScore: 0,
+      feedback: hasAnyAudio
+        ? 'Candidate spoken voice recording captured. Transmitted to certified IELTS examiner board for manual rubric evaluation.'
+        : 'Spoken test completed; awaiting examiner scoring.',
+    });
   };
 
   return (
     <div className="space-y-6">
-      {/* Top Banner with Mode Selector */}
+      {/* Top Banner with Audio Recording Badge */}
       <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-red-700 text-white flex items-center justify-center">
@@ -452,7 +455,7 @@ export const SpeakingSection: React.FC<SpeakingSectionProps> = ({
           </div>
         </div>
 
-        {/* Dual Mode Switcher & Instructions */}
+        {/* Instructions & Sound Check */}
         <div className="flex items-center gap-2 flex-wrap">
           <button
             type="button"
@@ -462,76 +465,16 @@ export const SpeakingSection: React.FC<SpeakingSectionProps> = ({
             <Info className="w-3.5 h-3.5 text-red-700" />
             <span>Instructions &amp; Sound Check</span>
           </button>
-          <div className="flex items-center gap-1 bg-slate-100 p-1.5 rounded-xl border border-slate-200">
-            <button
-              onClick={() => setSpeakingMode('audio_record')}
-              className={`flex items-center gap-2 px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${
-                speakingMode === 'audio_record'
-                  ? 'bg-red-700 text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <Mic className="w-3.5 h-3.5" />
-              Voice Recording (Desktop, Mobile QR, Upload)
-            </button>
-            <button
-              onClick={() => setSpeakingMode('examiner_interview')}
-              className={`flex items-center gap-2 px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${
-                speakingMode === 'examiner_interview'
-                  ? 'bg-slate-900 text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <Calendar className="w-3.5 h-3.5" />
-              In-Person Interview (Room 703)
-            </button>
+          <div className="flex items-center gap-1.5 px-3 py-1.5 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xs font-bold">
+            <Mic className="w-3.5 h-3.5 text-red-700" />
+            <span>Voice Recording (Desktop Mic, Mobile QR, Upload)</span>
           </div>
         </div>
       </div>
 
-      {speakingMode === 'examiner_interview' ? (
-        /* In-Person Option / Take Separately View */
-        <div className="bg-white rounded-2xl p-8 border border-slate-200 shadow-sm text-center max-w-2xl mx-auto space-y-5">
-          <div className="w-16 h-16 rounded-2xl bg-red-50 text-red-700 flex items-center justify-center mx-auto">
-            <Calendar className="w-8 h-8" />
-          </div>
-
-          <h3 className="text-xl font-bold text-slate-900">
-            In-Person Examiner Interview at Room 703
-          </h3>
-
-          <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-            Sit your Speaking test face-to-face with a certified BUBT TAFE IELTS examiner at Room 703, Building 05. Your written test results will be submitted and the examiner will moderate your speaking band on the official TRF.
-          </p>
-
-          <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 text-left text-xs space-y-2 text-slate-700">
-            <div className="flex justify-between border-b border-slate-200 pb-2">
-              <span className="font-semibold text-slate-500">Test Venue:</span>
-              <span className="font-bold text-slate-900">BUBT TAFE Examination Room 703, Building 05</span>
-            </div>
-            <div className="flex justify-between border-b border-slate-200 pb-2">
-              <span className="font-semibold text-slate-500">Duration:</span>
-              <span className="font-bold text-slate-900">11 to 14 Minutes (Parts 1, 2, and 3)</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="font-semibold text-slate-500">Evaluation:</span>
-              <span className="font-bold text-red-700">Admin will enter speaking score in dashboard</span>
-            </div>
-          </div>
-
-          <div className="pt-3">
-            <button
-              onClick={handleFinish}
-              className="px-6 py-3 bg-red-700 hover:bg-red-800 text-white font-bold text-sm rounded-xl shadow-md shadow-red-700/20 transition-all active:scale-95"
-            >
-              Submit Written Modules &amp; Confirm Room 703 Interview
-            </button>
-          </div>
-        </div>
-      ) : (
-        /* In-Portal Audio Recording View */
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Left Column: 3-Part Navigation */}
+      {/* In-Portal Audio Recording View */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left Column: 3-Part Navigation */}
           <div className="lg:col-span-4 space-y-3">
             <div
               onClick={() => setActivePart('part1')}
@@ -1188,11 +1131,11 @@ export const SpeakingSection: React.FC<SpeakingSectionProps> = ({
               })}
             </div>
 
-            {(!recordedAudios.part1 || !recordedAudios.part2 || !recordedAudios.part3) && speakingMode !== 'examiner_interview' && (
+            {(!recordedAudios.part1 || !recordedAudios.part2 || !recordedAudios.part3) && (
               <div className="p-3 bg-amber-100 border border-amber-300 rounded-xl text-amber-900 text-xs flex items-start gap-2">
                 <AlertCircle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
                 <div>
-                  <span className="font-bold">Missing Parts Notice:</span> If you submit without all 3 audio recordings, unrecorded parts will receive band 0 unless you sit an in-person follow-up interview with the examiner at Room 703, Building 05.
+                  <span className="font-bold">Missing Parts Notice:</span> We recommend recording your spoken response for all 3 parts before submitting so the IELTS examiner board can evaluate your Fluency, Lexical Resource, Grammar, and Pronunciation.
                 </div>
               </div>
             )}

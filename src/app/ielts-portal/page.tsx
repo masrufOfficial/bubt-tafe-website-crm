@@ -12,6 +12,7 @@ import {
   isTestUnlockedInSession,
   saveExamSession,
   getExamSession,
+  getActiveExamSessionSync,
   clearExamSession,
 } from '@/ielts-portal/lib/storage';
 import { Candidate, MockTest, TestAttempt } from '@/ielts-portal/types';
@@ -58,6 +59,10 @@ export default function StudentHomePage() {
   const [readingAnswers, setReadingAnswers] = useState<Record<string, string>>({});
   const [task1Text, setTask1Text] = useState('');
   const [task2Text, setTask2Text] = useState('');
+  const [listeningPart, setListeningPart] = useState<number>(1);
+  const [listeningPlayedParts, setListeningPlayedParts] = useState<Record<number, boolean>>({});
+  const [speakingRecordings, setSpeakingRecordings] = useState<{ part1?: string; part2?: string; part3?: string }>({});
+  const [speakingActivePart, setSpeakingActivePart] = useState<'part1' | 'part2' | 'part3'>('part1');
   const [submittedAttempt, setSubmittedAttempt] = useState<TestAttempt | null>(null);
   const [pendingLockedTest, setPendingLockedTest] = useState<{
     test: MockTest;
@@ -79,6 +84,10 @@ export default function StudentHomePage() {
     setReadingAnswers({});
     setTask1Text('');
     setTask2Text('');
+    setSpeakingRecordings({});
+    setSpeakingActivePart('part1');
+    setListeningPart(1);
+    setListeningPlayedParts({});
     setIsExamActive(true);
     setIsSubmitted(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -86,7 +95,7 @@ export default function StudentHomePage() {
 
   const restoreCandidateSession = async (cand: Candidate): Promise<boolean> => {
     try {
-      const activeSession = await getExamSession(cand.id);
+      const activeSession = getActiveExamSessionSync(cand.id) || (await getExamSession(cand.id));
       if (activeSession && activeSession.hasStarted && activeSession.testId) {
         const tests = getMockTests();
         const foundTest = tests.find((t) => t.id === activeSession.testId) || tests[0];
@@ -98,7 +107,19 @@ export default function StudentHomePage() {
           setReadingAnswers(activeSession.readingAnswers || {});
           setTask1Text(activeSession.task1Text || '');
           setTask2Text(activeSession.task2Text || '');
-          if (typeof activeSession.universalSecondsLeft === 'number') {
+          if (activeSession.speakingRecordings) {
+            setSpeakingRecordings(activeSession.speakingRecordings);
+          }
+          if (activeSession.speakingActivePart) {
+            setSpeakingActivePart(activeSession.speakingActivePart);
+          }
+          if (typeof activeSession.listeningPart === 'number') {
+            setListeningPart(activeSession.listeningPart);
+          }
+          if (activeSession.listeningPlayedParts) {
+            setListeningPlayedParts(activeSession.listeningPlayedParts);
+          }
+          if (typeof activeSession.universalSecondsLeft === 'number' && activeSession.universalSecondsLeft > 0) {
             setUniversalSecondsLeft(activeSession.universalSecondsLeft);
           }
           if (
@@ -116,6 +137,7 @@ export default function StudentHomePage() {
             }
           }
           setIsExamActive(true);
+          setIsSubmitted(false);
           return true;
         }
       }
@@ -132,30 +154,46 @@ export default function StudentHomePage() {
     return () => clearInterval(universalInterval);
   }, [isExamActive]);
 
-  // Periodic Auto-Save State to localStorage and PostgreSQL for Disconnect Recovery
+  // Periodic & BeforeUnload Auto-Save State to localStorage and PostgreSQL for Disconnect Recovery
   useEffect(() => {
     if (!isExamActive || !currentCandidate || !activeTest) return;
+
+    const buildSessionPayload = () => ({
+      candidateId: currentCandidate.id,
+      testId: activeTest.id,
+      currentModule,
+      completedModules,
+      listeningAnswers,
+      readingAnswers,
+      task1Text,
+      task2Text,
+      speakingRecordings,
+      speakingActivePart,
+      listeningPart,
+      listeningPlayedParts,
+      universalSecondsLeft,
+      moduleSecondsLeft: {
+        listening: listeningSecondsLeft,
+        reading: readingSecondsLeft,
+        writing: writingSecondsLeft,
+      },
+      hasStarted: true,
+      lastUpdatedIso: new Date().toISOString(),
+    });
+
     const saveTimer = setTimeout(() => {
-      saveExamSession({
-        candidateId: currentCandidate.id,
-        testId: activeTest.id,
-        currentModule,
-        completedModules,
-        listeningAnswers,
-        readingAnswers,
-        task1Text,
-        task2Text,
-        universalSecondsLeft,
-        moduleSecondsLeft: {
-          listening: listeningSecondsLeft,
-          reading: readingSecondsLeft,
-          writing: writingSecondsLeft,
-        },
-        hasStarted: true,
-        lastUpdatedIso: new Date().toISOString(),
-      });
+      saveExamSession(buildSessionPayload());
     }, 600);
-    return () => clearTimeout(saveTimer);
+
+    const handleBeforeUnload = () => {
+      saveExamSession(buildSessionPayload());
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+
+    return () => {
+      clearTimeout(saveTimer);
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+    };
   }, [
     isExamActive,
     currentCandidate,
@@ -166,6 +204,10 @@ export default function StudentHomePage() {
     readingAnswers,
     task1Text,
     task2Text,
+    speakingRecordings,
+    speakingActivePart,
+    listeningPart,
+    listeningPlayedParts,
     universalSecondsLeft,
     listeningSecondsLeft,
     readingSecondsLeft,
@@ -208,7 +250,7 @@ export default function StudentHomePage() {
             if (isLocked && !isTestUnlockedInSession(found.id)) {
               setPendingLockedTest({ test: found, module: startMod });
             } else {
-              executeStartExam(found, startMod);
+              void handleStartExam(found, startMod);
             }
           }
         }
@@ -240,14 +282,14 @@ export default function StudentHomePage() {
           if (isLocked && !isTestUnlockedInSession(found.id)) {
             setPendingLockedTest({ test: found, module: startMod });
           } else {
-            executeStartExam(found, startMod);
+            void handleStartExam(found, startMod);
           }
         }
       }
     }
   };
 
-  const handleStartExam = (
+  const handleStartExam = async (
     test: MockTest,
     startModule: 'listening' | 'reading' | 'writing' | 'speaking' = 'listening'
   ) => {
@@ -260,6 +302,18 @@ export default function StudentHomePage() {
     if (isLocked && !isTestUnlockedInSession(test.id)) {
       setPendingLockedTest({ test, module: startModule });
       return;
+    }
+
+    // Strict Anti-Reset Rule: If an active exam session exists for this candidate & test, resume it!
+    const activeSession = getActiveExamSessionSync(currentCandidate.id) || (await getExamSession(currentCandidate.id));
+    if (
+      activeSession &&
+      activeSession.hasStarted &&
+      activeSession.testId === test.id &&
+      (!activeSession.completedModules || activeSession.completedModules.length < 4)
+    ) {
+      const resumed = await restoreCandidateSession(currentCandidate);
+      if (resumed) return;
     }
 
     executeStartExam(test, startModule);
@@ -429,7 +483,13 @@ export default function StudentHomePage() {
               audioUrls={activeTest.listeningAudioUrls}
               answers={listeningAnswers}
               initialTimeLeftSeconds={listeningSecondsLeft}
+              initialPart={listeningPart}
+              initialPlayedParts={listeningPlayedParts}
               onTimeUpdate={setListeningSecondsLeft}
+              onPartUpdate={(part, played) => {
+                setListeningPart(part);
+                setListeningPlayedParts(played);
+              }}
               onAnswerChange={(id, val) =>
                 setListeningAnswers((prev) => ({ ...prev, [id]: val }))
               }
@@ -480,6 +540,12 @@ export default function StudentHomePage() {
               prompts={activeTest.speakingSections}
               candidateId={currentCandidate.id}
               candidateName={currentCandidate.name}
+              initialAudios={speakingRecordings}
+              initialPart={speakingActivePart}
+              onRecordingsUpdate={(audios, part) => {
+                setSpeakingRecordings(audios);
+                setSpeakingActivePart(part);
+              }}
               onCompleteTest={handleFinishExam}
             />
           )}

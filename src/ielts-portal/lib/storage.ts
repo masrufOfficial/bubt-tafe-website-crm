@@ -338,7 +338,7 @@ export async function syncIeltsFromServer(force = false): Promise<void> {
             }
           });
         }
-        const hydrated = Array.from(serverMap.values());
+        const hydrated = prioritizeOfficialMockTest(Array.from(serverMap.values()));
         memMockTests = hydrated;
         void idbSet(MOCK_TESTS_KEY, hydrated);
         safeWriteLocalStorage(MOCK_TESTS_KEY, hydrated);
@@ -723,30 +723,39 @@ export function updateAttemptEvaluation(
   return target;
 }
 
+export function prioritizeOfficialMockTest(tests: MockTest[]): MockTest[] {
+  if (!Array.isArray(tests) || tests.length === 0) return tests;
+  const targetId = 'bubt-tafe-official-mock-01';
+  const target = tests.find((t) => t.id === targetId);
+  if (!target) return tests;
+  const others = tests.filter((t) => t.id !== targetId);
+  return [target, ...others];
+}
+
 export function getMockTests(): MockTest[] {
-  if (typeof window === 'undefined') return INITIAL_MOCK_TESTS;
+  if (typeof window === 'undefined') return prioritizeOfficialMockTest(INITIAL_MOCK_TESTS);
   ensureCleanUtf8Storage();
   void syncIeltsFromServer();
   if (memMockTests && memMockTests.length > 0) {
-    return memMockTests;
+    return prioritizeOfficialMockTest(memMockTests);
   }
   const stored = localStorage.getItem(MOCK_TESTS_KEY);
   if (!stored) {
-    memMockTests = INITIAL_MOCK_TESTS;
-    void idbSet(MOCK_TESTS_KEY, INITIAL_MOCK_TESTS);
-    return INITIAL_MOCK_TESTS;
+    memMockTests = prioritizeOfficialMockTest(INITIAL_MOCK_TESTS);
+    void idbSet(MOCK_TESTS_KEY, memMockTests);
+    return memMockTests;
   }
   try {
     const parsed: MockTest[] = JSON.parse(stored);
     if (Array.isArray(parsed) && parsed.length > 0) {
-      const hydrated = parsed.map((t) => hydrateMockTestDefaults(t));
+      const hydrated = prioritizeOfficialMockTest(parsed.map((t) => hydrateMockTestDefaults(t)));
       memMockTests = hydrated;
       return hydrated;
     }
-    memMockTests = INITIAL_MOCK_TESTS;
-    return INITIAL_MOCK_TESTS;
+    memMockTests = prioritizeOfficialMockTest(INITIAL_MOCK_TESTS);
+    return memMockTests;
   } catch {
-    return INITIAL_MOCK_TESTS;
+    return prioritizeOfficialMockTest(INITIAL_MOCK_TESTS);
   }
 }
 
@@ -860,6 +869,21 @@ export function saveExamSession(session: ExamSessionState): void {
     }));
   } catch {}
   void postIeltsAction('SAVE_IELTS_EXAM_SESSION', session);
+}
+
+export function getActiveExamSessionSync(candidateId: string): ExamSessionState | null {
+  if (typeof window === 'undefined' || !candidateId) return null;
+  const key = `${ACTIVE_SESSION_PREFIX}${candidateId}`;
+  const local = localStorage.getItem(key);
+  if (local) {
+    try {
+      const parsed = JSON.parse(local);
+      if (parsed && parsed.candidateId === candidateId && parsed.hasStarted) {
+        return parsed;
+      }
+    } catch {}
+  }
+  return null;
 }
 
 export async function getExamSession(candidateId: string): Promise<ExamSessionState | null> {

@@ -15,7 +15,7 @@ import {
   CheckCircle,
 } from 'lucide-react';
 import { Candidate, MockTest } from '@/ielts-portal/types';
-import { INITIAL_MOCK_TESTS } from '@/ielts-portal/lib/mock-data';
+import { getMockTests } from '@/ielts-portal/lib/storage';
 
 interface TestLauncherProps {
   currentCandidate: Candidate | null;
@@ -28,6 +28,8 @@ export const TestLauncher: React.FC<TestLauncherProps> = ({
   onStartTest,
   onRequireRegistration,
 }) => {
+  const tests = getMockTests();
+
   const handleTestClick = (test: MockTest) => {
     if (!currentCandidate) {
       alert('Please complete the Student Registration above before starting your mock examination.');
@@ -61,7 +63,7 @@ export const TestLauncher: React.FC<TestLauncherProps> = ({
 
       {/* Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {INITIAL_MOCK_TESTS.map((test) => (
+        {tests.map((test) => (
           <div
             key={test.id}
             className="bg-white rounded-3xl p-6 border border-slate-200/90 shadow-md shadow-blue-950/5 hover:shadow-xl hover:border-blue-300 transition-all flex flex-col justify-between group relative overflow-hidden"
