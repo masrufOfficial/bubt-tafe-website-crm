@@ -81,6 +81,45 @@ function mergeWithInitialMockTests(existing: any[] | null | undefined, markAsCur
   return Array.from(map.values());
 }
 
+function extractAndSaveAttemptAudios(attempt: any): any {
+  if (!attempt || typeof attempt !== 'object') return attempt;
+  const recs = attempt.scores?.speaking?.recordings;
+  if (!recs || typeof recs !== 'object') return attempt;
+
+  const recordingsDir = path.join(process.cwd(), 'public', 'audio', 'recordings');
+  try {
+    if (!fs.existsSync(recordingsDir)) {
+      fs.mkdirSync(recordingsDir, { recursive: true });
+    }
+  } catch {}
+
+  const attemptId = String(attempt.id || 'att').replace(/[^a-zA-Z0-9_-]/g, '');
+
+  for (const [key, val] of Object.entries(recs)) {
+    if (typeof val === 'string' && val.startsWith('data:')) {
+      try {
+        const [header, base64Data] = val.split(',');
+        if (base64Data) {
+          let ext = '.webm';
+          if (header.includes('audio/mp3') || header.includes('audio/mpeg')) ext = '.mp3';
+          else if (header.includes('audio/wav')) ext = '.wav';
+          else if (header.includes('audio/ogg')) ext = '.ogg';
+          else if (header.includes('audio/m4a') || header.includes('audio/mp4')) ext = '.m4a';
+
+          const safeKey = key.replace(/[^a-zA-Z0-9_-]/g, '');
+          const filename = `${attemptId}-${safeKey}${ext}`;
+          const filePath = path.join(recordingsDir, filename);
+          fs.writeFileSync(filePath, Buffer.from(base64Data, 'base64'));
+          recs[key] = `/audio/recordings/${filename}`;
+        }
+      } catch (err) {
+        console.warn('Failed to extract speaking audio to file:', err);
+      }
+    }
+  }
+  return attempt;
+}
+
 function loadLocalIeltsStore(): LocalIeltsStore {
   try {
     if (fs.existsSync(IELTS_DB_FILE)) {
@@ -283,7 +322,7 @@ export async function GET(req: Request) {
       queryDb("SELECT data FROM public.landing_settings WHERE id = 'ielts_portal_config' LIMIT 1").catch(() => ({ rows: [] })),
     ]);
     const rawCandidates = candRes.rows.map((r: any) => r.data);
-    const dbAttempts = attRes.rows.map((r: any) => r.data);
+    const dbAttempts = attRes.rows.map((r: any) => extractAndSaveAttemptAudios(r.data));
     const resolvedMockTests = mergeWithInitialMockTests(
       mockTestsRes.rows[0]?.data || memoryIeltsMockTests
     );
@@ -1269,7 +1308,7 @@ export async function POST(req: Request) {
       }
 
       case "UPSERT_IELTS_ATTEMPT": {
-        const a = payload;
+        const a = extractAndSaveAttemptAudios(payload);
         if (!a || !a.id) return NextResponse.json({ success: false }, { status: 400 });
         memoryIeltsAttempts = [a, ...memoryIeltsAttempts.filter((x) => x.id !== a.id)];
         saveLocalIeltsStore({
