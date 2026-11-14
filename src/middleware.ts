@@ -8,13 +8,8 @@ interface RateRecord {
 
 const rateLimitStore = new Map<string, RateRecord>();
 const WINDOW_MS = 60 * 1000; // 1 minute window
-<<<<<<< HEAD
-const MAX_REQUESTS_PER_WINDOW = 2000;
-const MAX_WRITES_PER_WINDOW = 600;
-=======
 const MAX_REQUESTS_PER_WINDOW = 3000;
 const MAX_WRITES_PER_WINDOW = 1200;
->>>>>>> cde4b65 (fix(ielts): exempt speaking sync from rate limiter, slim session payloads and reconcile all candidate attempts with audio)
 const MAX_TRACKED_IPS = 5000;
 
 const BLOCKED_USER_AGENTS = /(sqlmap|nikto|acunetix|nmap|masscan|dirbuster|gobuster|nuclei|havij|zmeu)/i;
