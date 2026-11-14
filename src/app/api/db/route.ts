@@ -125,6 +125,45 @@ function extractAndSaveAttemptAudios(attempt: any): any {
   return attempt;
 }
 
+function extractAndSaveSessionAudios(session: any): any {
+  if (!session || typeof session !== 'object') return session;
+  const recs = session.speakingRecordings;
+  if (!recs || typeof recs !== 'object') return session;
+
+  const recordingsDir = path.join(process.cwd(), 'public', 'audio', 'recordings');
+  try {
+    if (!fs.existsSync(recordingsDir)) {
+      fs.mkdirSync(recordingsDir, { recursive: true });
+    }
+  } catch {}
+
+  const cid = String(session.candidateId || 'cand').replace(/[^a-zA-Z0-9_-]/g, '');
+
+  for (const [key, val] of Object.entries(recs)) {
+    if (typeof val === 'string' && val.startsWith('data:')) {
+      try {
+        const [header, base64Data] = val.split(',');
+        if (base64Data) {
+          let ext = '.webm';
+          if (header.includes('audio/mp3') || header.includes('audio/mpeg')) ext = '.mp3';
+          else if (header.includes('audio/wav')) ext = '.wav';
+          else if (header.includes('audio/ogg')) ext = '.ogg';
+          else if (header.includes('audio/m4a') || header.includes('audio/mp4')) ext = '.m4a';
+
+          const safeKey = key.replace(/[^a-zA-Z0-9_-]/g, '');
+          const filename = `sess-${cid}-${safeKey}${ext}`;
+          const filePath = path.join(recordingsDir, filename);
+          fs.writeFileSync(filePath, Buffer.from(base64Data, 'base64'));
+          recs[key] = `/audio/recordings/${filename}`;
+        }
+      } catch (err) {
+        console.warn('Failed to extract session speaking audio to file:', err);
+      }
+    }
+  }
+  return session;
+}
+
 function loadLocalIeltsStore(): LocalIeltsStore {
   try {
     if (fs.existsSync(IELTS_DB_FILE)) {
@@ -333,8 +372,23 @@ export async function GET(req: Request) {
       mockTestsRes.rows[0]?.data || memoryIeltsMockTests
     );
     const dbActiveSessions = (sessionsRes.rows || [])
-      .map((r: any) => r.data)
-      .filter((s: any) => s && s.hasStarted);
+      .map((r: any) => {
+        const s = r.data;
+        if (!s || !s.hasStarted) return null;
+        const recs = s.speakingRecordings ? { ...s.speakingRecordings } : undefined;
+        if (recs) {
+          for (const k of Object.keys(recs)) {
+            if (typeof recs[k] === 'string' && recs[k].startsWith('data:')) {
+              recs[k] = `[voice_recorded_${recs[k].length}_bytes]`;
+            }
+          }
+        }
+        return {
+          ...s,
+          speakingRecordings: recs,
+        };
+      })
+      .filter(Boolean);
 
     // Ensure any candidate present in attempts or live sessions is in rawCandidates
     const candidateMap = new Map<string, any>();
@@ -1411,7 +1465,7 @@ export async function POST(req: Request) {
       }
 
       case "SAVE_IELTS_EXAM_SESSION": {
-        const p = payload;
+        const p = extractAndSaveSessionAudios(payload);
         if (!p?.candidateId) return NextResponse.json({ success: false, message: "Missing candidateId" }, { status: 400 });
         if (!(globalThis as any).__ielts_active_sessions) {
           (globalThis as any).__ielts_active_sessions = {};

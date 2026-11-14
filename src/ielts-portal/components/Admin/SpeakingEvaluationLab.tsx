@@ -41,10 +41,10 @@ const formatAudioTime = (seconds: number): string => {
 };
 
 const pickBestPartForAttempt = (attempt?: TestAttempt | null): 'part1' | 'part2' | 'part3' => {
-  const rec = attempt?.scores?.speaking?.recordings;
-  if (isPlayableAudioUrl(rec?.part1AudioUrl)) return 'part1';
-  if (isPlayableAudioUrl(rec?.part2AudioUrl)) return 'part2';
-  if (isPlayableAudioUrl(rec?.part3AudioUrl)) return 'part3';
+  const rec = attempt?.scores?.speaking?.recordings as any;
+  if (isPlayableAudioUrl(rec?.part1AudioUrl || rec?.part1)) return 'part1';
+  if (isPlayableAudioUrl(rec?.part2AudioUrl || rec?.part2)) return 'part2';
+  if (isPlayableAudioUrl(rec?.part3AudioUrl || rec?.part3)) return 'part3';
   return 'part1';
 };
 
@@ -162,11 +162,11 @@ export const SpeakingEvaluationLab: React.FC<SpeakingEvaluationLabProps> = ({
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const getPartAudioUrl = (part: 'part1' | 'part2' | 'part3'): string | null => {
-    const recordings = selectedAttempt?.scores?.speaking?.recordings;
+    const recordings = selectedAttempt?.scores?.speaking?.recordings as any;
     if (!recordings) return null;
-    if (part === 'part1') return recordings.part1AudioUrl || null;
-    if (part === 'part2') return recordings.part2AudioUrl || null;
-    if (part === 'part3') return recordings.part3AudioUrl || null;
+    if (part === 'part1') return recordings.part1AudioUrl || recordings.part1 || null;
+    if (part === 'part2') return recordings.part2AudioUrl || recordings.part2 || null;
+    if (part === 'part3') return recordings.part3AudioUrl || recordings.part3 || null;
     return null;
   };
 

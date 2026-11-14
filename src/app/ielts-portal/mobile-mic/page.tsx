@@ -221,7 +221,10 @@ function MobileMicContent() {
     try {
       const res = await fetch('/api/speaking-sync', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-ielts-client': 'true',
+        },
         body: JSON.stringify({
           sessionId,
           part,

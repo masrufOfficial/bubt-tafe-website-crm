@@ -57,9 +57,9 @@ export function attemptHasAnyPlayableAudio(attempt?: TestAttempt | null): boolea
   const rec = attempt?.scores?.speaking?.recordings;
   if (!rec) return false;
   return (
-    isPlayableAudioUrl(rec.part1AudioUrl) ||
-    isPlayableAudioUrl(rec.part2AudioUrl) ||
-    isPlayableAudioUrl(rec.part3AudioUrl)
+    isPlayableAudioUrl(rec.part1AudioUrl || rec.part1) ||
+    isPlayableAudioUrl(rec.part2AudioUrl || rec.part2) ||
+    isPlayableAudioUrl(rec.part3AudioUrl || rec.part3)
   );
 }
 
@@ -405,13 +405,15 @@ export async function syncIeltsFromServer(force = false): Promise<void> {
               const parsedScores = typeof row.scores === 'string' ? JSON.parse(row.scores) : row.scores;
               const rec = parsedScores?.speaking?.recordings || {};
               const cleanedRecordings = {
-                part1AudioUrl: rec.part1AudioUrl || existing?.scores?.speaking?.recordings?.part1AudioUrl,
-                part2AudioUrl: rec.part2AudioUrl || existing?.scores?.speaking?.recordings?.part2AudioUrl,
-                part3AudioUrl: rec.part3AudioUrl || existing?.scores?.speaking?.recordings?.part3AudioUrl,
+                part1AudioUrl: rec.part1AudioUrl || rec.part1 || existing?.scores?.speaking?.recordings?.part1AudioUrl,
+                part2AudioUrl: rec.part2AudioUrl || rec.part2 || existing?.scores?.speaking?.recordings?.part2AudioUrl,
+                part3AudioUrl: rec.part3AudioUrl || rec.part3 || existing?.scores?.speaking?.recordings?.part3AudioUrl,
               };
               return {
                 id: row.id,
                 candidateId: row.candidateId || row.candidate_id,
+                candidateName: row.candidateName || existing?.candidateName,
+                candidateEmail: row.candidateEmail || existing?.candidateEmail,
                 testId: row.testId || row.test_id,
                 testTitle: row.testTitle || row.test_title,
                 testType: row.testType || existing?.testType || 'academic',
@@ -465,7 +467,11 @@ export async function postIeltsAction(action: string, payload?: any): Promise<bo
   try {
     const res = await fetch('/api/db', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' },
+      headers: {
+        'Content-Type': 'application/json',
+        'Cache-Control': 'no-cache',
+        'x-ielts-client': 'true',
+      },
       cache: 'no-store',
       body: JSON.stringify({ action, payload }),
     });

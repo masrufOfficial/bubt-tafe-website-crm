@@ -8,8 +8,13 @@ interface RateRecord {
 
 const rateLimitStore = new Map<string, RateRecord>();
 const WINDOW_MS = 60 * 1000; // 1 minute window
+<<<<<<< HEAD
 const MAX_REQUESTS_PER_WINDOW = 2000;
 const MAX_WRITES_PER_WINDOW = 600;
+=======
+const MAX_REQUESTS_PER_WINDOW = 3000;
+const MAX_WRITES_PER_WINDOW = 1200;
+>>>>>>> cde4b65 (fix(ielts): exempt speaking sync from rate limiter, slim session payloads and reconcile all candidate attempts with audio)
 const MAX_TRACKED_IPS = 5000;
 
 const BLOCKED_USER_AGENTS = /(sqlmap|nikto|acunetix|nmap|masscan|dirbuster|gobuster|nuclei|havij|zmeu)/i;
@@ -65,18 +70,21 @@ export function middleware(req: NextRequest) {
   }
 
   // 3. Rate Limiting for API mutations, Authentication, and extreme floods
-  // Exempt idempotent GET reads for CMS, DB, Analytics, and IELTS Speaking/Listening QR sync behind campus NAT
+  // Exempt idempotent GET reads, mobile speaking/listening sync audio uploads, and IELTS portal autosaves/submissions behind campus NAT
   const isReadMethod = req.method === "GET" || req.method === "HEAD" || req.method === "OPTIONS";
   const isExemptSyncRoute =
     pathname.startsWith("/api/speaking-sync") ||
     pathname.startsWith("/api/listening-sync");
-  const isExemptRead = isReadMethod && (
+  const isIeltsPortalApi = pathname.startsWith("/api/db") && (
+    req.headers.get("x-ielts-client") === "true" ||
+    (req.headers.get("referer") || "").includes("ielts-portal")
+  );
+  const isExempt = isExemptSyncRoute || isIeltsPortalApi || (isReadMethod && (
     pathname.startsWith("/api/db") ||
     pathname.startsWith("/api/cms") ||
-    pathname.startsWith("/api/analytics") ||
-    isExemptSyncRoute
-  );
-  if ((pathname.startsWith("/api/") || pathname.startsWith("/login")) && !isExemptRead && !isExemptSyncRoute) {
+    pathname.startsWith("/api/analytics")
+  ));
+  if ((pathname.startsWith("/api/") || pathname.startsWith("/login")) && !isExempt) {
     const now = Date.now();
     pruneRateLimitStore(now);
 

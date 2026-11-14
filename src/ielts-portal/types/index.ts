@@ -82,6 +82,9 @@ export interface ModuleScores {
       part1AudioUrl?: string;
       part2AudioUrl?: string;
       part3AudioUrl?: string;
+      part1?: string;
+      part2?: string;
+      part3?: string;
     };
     fcScore?: number; // Fluency & Coherence
     lrScore?: number; // Lexical Resource
@@ -96,6 +99,8 @@ export interface ModuleScores {
 export interface TestAttempt {
   id: string;
   candidateId: string;
+  candidateName?: string;
+  candidateEmail?: string;
   testId: string;
   testTitle: string;
   testType: 'academic' | 'general';

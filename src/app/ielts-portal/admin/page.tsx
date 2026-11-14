@@ -2602,10 +2602,11 @@ export default function AdminPage() {
         const modalCandidate = candidates.find((c) => c.id === selectedAttempt.candidateId);
         const modalMockTest = mockTests.find((t) => t.id === selectedAttempt.testId);
         const bandOptions = [0, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0];
+        const recs = selectedAttempt.scores.speaking.recordings as any;
         const partEntries = [
-          { key: 'part1', label: 'Part 1: Interview', url: selectedAttempt.scores.speaking.recordings?.part1AudioUrl },
-          { key: 'part2', label: 'Part 2: Cue Card', url: selectedAttempt.scores.speaking.recordings?.part2AudioUrl },
-          { key: 'part3', label: 'Part 3: Discussion', url: selectedAttempt.scores.speaking.recordings?.part3AudioUrl },
+          { key: 'part1', label: 'Part 1: Interview', url: recs?.part1AudioUrl || recs?.part1 },
+          { key: 'part2', label: 'Part 2: Cue Card', url: recs?.part2AudioUrl || recs?.part2 },
+          { key: 'part3', label: 'Part 3: Discussion', url: recs?.part3AudioUrl || recs?.part3 },
         ];
         const listeningQuestions = modalMockTest?.listeningQuestions || [];
         const readingQuestions = modalMockTest?.readingPassages
