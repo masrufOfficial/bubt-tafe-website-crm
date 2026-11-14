@@ -19,6 +19,9 @@ import {
   AlertCircle,
   HelpCircle,
   ChevronRight,
+  ChevronLeft,
+  ChevronsLeft,
+  ChevronsRight,
   ShieldCheck,
 } from 'lucide-react';
 import { Candidate, TestAttempt } from '@/ielts-portal/types';
@@ -63,6 +66,14 @@ export const SpeakingEvaluationLab: React.FC<SpeakingEvaluationLabProps> = ({
   const [selectedAttemptId, setSelectedAttemptId] = useState<string>(
     initialAttemptId || (attempts.length > 0 ? attempts[0].id : '')
   );
+
+  // Queue Pagination State
+  const [queueCurrentPage, setQueueCurrentPage] = useState<number>(1);
+  const [queuePageSize, setQueuePageSize] = useState<number>(6);
+
+  useEffect(() => {
+    setQueueCurrentPage(1);
+  }, [searchTerm, filterMode]);
 
   // Audio Player State
   const [isPlaying, setIsPlaying] = useState(false);
@@ -250,6 +261,23 @@ export const SpeakingEvaluationLab: React.FC<SpeakingEvaluationLabProps> = ({
     return matchesSearch;
   });
 
+  const pendingAttemptsCount = attempts.filter(
+    (att) => !(att.scores.speaking.bandScore && att.scores.speaking.bandScore > 0)
+  ).length;
+  const evaluatedAttemptsCount = attempts.filter(
+    (att) => Boolean(att.scores.speaking.bandScore && att.scores.speaking.bandScore > 0)
+  ).length;
+
+  // Queue Pagination Calculations
+  const totalQueueFiltered = filteredAttempts.length;
+  const effectiveQueuePageSize = queuePageSize === -1 ? totalQueueFiltered : queuePageSize;
+  const totalQueuePages = Math.max(1, Math.ceil(totalQueueFiltered / (effectiveQueuePageSize || 1)));
+  const safeQueuePage = Math.min(Math.max(1, queueCurrentPage), totalQueuePages);
+  const startQueueIndex = (safeQueuePage - 1) * effectiveQueuePageSize;
+  const endQueueIndex = Math.min(startQueueIndex + effectiveQueuePageSize, totalQueueFiltered);
+  const displayedAttempts =
+    queuePageSize === -1 ? filteredAttempts : filteredAttempts.slice(startQueueIndex, endQueueIndex);
+
   const quickSnippets = [
     '✨ Fluent discourse with minimal hesitation; idiomatic precision across Part 2 & 3.',
     '⚡ Good conversational tempo; occasional grammatical slip under complex sentence formation.',
@@ -326,7 +354,7 @@ export const SpeakingEvaluationLab: React.FC<SpeakingEvaluationLabProps> = ({
                     : 'text-slate-500 hover:text-slate-800'
                 }`}
               >
-                Pending
+                Pending ({pendingAttemptsCount})
               </button>
               <button
                 onClick={() => setFilterMode('evaluated')}
@@ -336,7 +364,7 @@ export const SpeakingEvaluationLab: React.FC<SpeakingEvaluationLabProps> = ({
                     : 'text-slate-500 hover:text-slate-800'
                 }`}
               >
-                Evaluated
+                Evaluated ({evaluatedAttemptsCount})
               </button>
             </div>
           </div>
@@ -365,7 +393,7 @@ export const SpeakingEvaluationLab: React.FC<SpeakingEvaluationLabProps> = ({
                 )}
               </div>
             ) : (
-              filteredAttempts.map((att) => {
+              displayedAttempts.map((att) => {
                 const cand = candidates.find((c) => c.id === att.candidateId);
                 const isSelected = att.id === selectedAttemptId;
                 const spBand = att.scores.speaking.bandScore;
@@ -376,18 +404,24 @@ export const SpeakingEvaluationLab: React.FC<SpeakingEvaluationLabProps> = ({
                   <button
                     key={att.id}
                     onClick={() => handleSelectAttempt(att)}
-                    className={`w-full text-left p-3.5 rounded-2xl transition-all flex items-start justify-between gap-3 ${
+                    className={`w-full text-left p-3 rounded-2xl transition-all flex items-start justify-between gap-3 ${
                       isSelected
-                        ? 'bg-blue-50/80 border-2 border-[#0b2860] shadow-sm'
-                        : 'hover:bg-slate-50 border border-transparent'
+                        ? 'bg-blue-50/90 border-2 border-[#0b2860] shadow-md ring-2 ring-[#0b2860]/10'
+                        : 'bg-white hover:bg-slate-50 border border-slate-200/80 hover:border-slate-300 shadow-2xs'
                     }`}
                   >
                     <div className="flex items-start gap-3 min-w-0">
-                      <div className="w-10 h-10 rounded-xl bg-[#0b2860] text-white flex items-center justify-center font-bold text-sm shrink-0">
-                        {cand ? cand.name.charAt(0) : 'C'}
+                      <div
+                        className={`w-10 h-10 rounded-xl flex items-center justify-center font-black text-sm shrink-0 shadow-xs transition-colors ${
+                          isSelected
+                            ? 'bg-[#0b2860] text-white ring-2 ring-[#0b2860]/20'
+                            : 'bg-slate-800 text-white'
+                        }`}
+                      >
+                        {cand ? cand.name.charAt(0).toUpperCase() : 'C'}
                       </div>
                       <div className="min-w-0">
-                        <div className="font-bold text-xs text-slate-900 truncate">
+                        <div className="font-extrabold text-xs text-slate-900 truncate">
                           {cand ? cand.name : att.candidateId}
                         </div>
                         <div className="text-[10px] text-slate-500 font-mono">
@@ -395,39 +429,47 @@ export const SpeakingEvaluationLab: React.FC<SpeakingEvaluationLabProps> = ({
                         </div>
                         <div className="flex items-center gap-1.5 mt-1 flex-wrap">
                           {hasVoice ? (
-                            <span className="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">
-                              Voice Audio ✓
+                            <span className="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+                              <Mic className="w-2.5 h-2.5 text-emerald-600" />
+                              <span>Voice Audio ✓</span>
                             </span>
                           ) : isViva ? (
-                            <span className="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800">
+                            <span className="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200">
                               Room 703 Viva
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">
+                            <span className="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-500 border border-slate-200">
                               No Audio
                             </span>
                           )}
-                          <span className="text-[9px] font-mono text-slate-400">
+                          <span className="text-[9px] font-mono text-slate-400 font-medium">
                             L:{att.scores.listening.bandScore || 0} R:{att.scores.reading.bandScore || 0} W:{att.scores.writing.bandScore || 0}
                           </span>
                         </div>
                       </div>
                     </div>
 
-                    <div className="text-right shrink-0">
+                    <div className="text-right shrink-0 space-y-1">
                       <span
-                        className={`inline-block px-2 py-0.5 rounded text-[10px] font-black ${
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black ${
                           spBand >= 7.0
-                            ? 'bg-emerald-100 text-emerald-800'
+                            ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
                             : spBand > 0
-                            ? 'bg-blue-100 text-blue-800'
-                            : 'bg-amber-100 text-amber-800'
+                            ? 'bg-blue-100 text-blue-800 border border-blue-200'
+                            : 'bg-amber-100 text-amber-800 border border-amber-200'
                         }`}
                       >
-                        {spBand > 0 ? `Band ${spBand.toFixed(1)}` : 'Pending'}
+                        {spBand > 0 ? (
+                          <>
+                            <CheckCircle2 className="w-2.5 h-2.5 text-emerald-600" />
+                            <span>Band {spBand.toFixed(1)}</span>
+                          </>
+                        ) : (
+                          <span>Pending</span>
+                        )}
                       </span>
-                      <div className="text-[9px] text-slate-400 mt-1">
-                        {new Date(att.startedAt).toLocaleDateString()}
+                      <div className="text-[10px] text-slate-400 font-medium">
+                        {new Date(att.completedAt || att.startedAt).toLocaleDateString()}
                       </div>
                     </div>
                   </button>
@@ -435,6 +477,75 @@ export const SpeakingEvaluationLab: React.FC<SpeakingEvaluationLabProps> = ({
               })
             )}
           </div>
+
+          {/* Queue Pagination Footer */}
+          {totalQueueFiltered > 0 && (
+            <div className="bg-slate-50/90 border-t border-slate-200 px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
+              <div className="text-[11px] text-slate-500 font-medium">
+                <span>
+                  {startQueueIndex + 1}–{endQueueIndex} of {totalQueueFiltered}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <select
+                  value={queuePageSize}
+                  onChange={(e) => {
+                    setQueuePageSize(Number(e.target.value));
+                    setQueueCurrentPage(1);
+                  }}
+                  className="bg-white border border-slate-200 rounded-lg px-2 py-1 text-[11px] font-semibold text-slate-700 hover:border-slate-300 focus:outline-none focus:ring-1 focus:ring-[#0b2860]"
+                >
+                  <option value={6}>6 / page</option>
+                  <option value={10}>10 / page</option>
+                  <option value={20}>20 / page</option>
+                  <option value={-1}>All ({totalQueueFiltered})</option>
+                </select>
+
+                {queuePageSize !== -1 && totalQueuePages > 1 && (
+                  <div className="flex items-center gap-1">
+                    <button
+                      onClick={() => setQueueCurrentPage(1)}
+                      disabled={safeQueuePage === 1}
+                      className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+                      title="First Page"
+                    >
+                      <ChevronsLeft className="w-3 h-3" />
+                    </button>
+                    <button
+                      onClick={() => setQueueCurrentPage((p) => Math.max(1, p - 1))}
+                      disabled={safeQueuePage === 1}
+                      className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+                      title="Previous Page"
+                    >
+                      <ChevronLeft className="w-3 h-3" />
+                    </button>
+
+                    <span className="px-2 py-1 text-[11px] font-mono font-bold text-slate-700 bg-white border border-slate-200 rounded-lg">
+                      {safeQueuePage}/{totalQueuePages}
+                    </span>
+
+                    <button
+                      onClick={() => setQueueCurrentPage((p) => Math.min(totalQueuePages, p + 1))}
+                      disabled={safeQueuePage === totalQueuePages}
+                      className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+                      title="Next Page"
+                    >
+                      <ChevronRight className="w-3 h-3" />
+                    </button>
+                    <button
+                      onClick={() => setQueueCurrentPage(totalQueuePages)}
+                      disabled={safeQueuePage === totalQueuePages}
+                      className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+                      title="Last Page"
+                    >
+                      <ChevronsRight className="w-3 h-3" />
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* RIGHT PANEL: Speaking Evaluation Studio (col-span-8) */}
