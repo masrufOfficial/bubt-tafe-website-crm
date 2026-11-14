@@ -1009,7 +1009,7 @@ export function exportCandidatesCsv(candidates: Candidate[], attempts: TestAttem
 }
 
 const MOCK_UNLOCK_CODE_KEY = 'bubt_ielts_mock_unlock_code';
-const DEFAULT_UNLOCK_CODE = 'BUBT-2026';
+const DEFAULT_UNLOCK_CODE = 'TAFE26';
 
 export function getInstitutionalUnlockCode(): string {
   if (typeof window === 'undefined') return DEFAULT_UNLOCK_CODE;
@@ -1041,5 +1041,13 @@ export function unlockTestForSession(testId: string): void {
 export function verifyInstitutionalUnlockCode(inputCode: string): boolean {
   const currentCode = getInstitutionalUnlockCode().toUpperCase().trim();
   const input = (inputCode || '').toUpperCase().trim();
-  return input === currentCode || input === 'BUBT-2026' || input === 'BUBT2026' || input === 'ROOM703' || input === 'ROOM307';
+  return (
+    input === currentCode ||
+    input === 'TAFE26' ||
+    input === 'TAFE@703' ||
+    input === 'BUBT-2026' ||
+    input === 'BUBT2026' ||
+    input === 'ROOM703' ||
+    input === 'ROOM307'
+  );
 }

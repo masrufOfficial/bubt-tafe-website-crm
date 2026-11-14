@@ -282,6 +282,22 @@ export const SubmissionReceiptView: React.FC<SubmissionReceiptViewProps> = ({
           </div>
         </div>
 
+        {/* Automatic System Generated & Official Seal Notice */}
+        <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-sans">
+          <div className="space-y-1 text-center sm:text-left">
+            <span className="font-bold text-[#0b2860] uppercase tracking-wider text-[11px] block">
+              Official Automatic System Generated Document
+            </span>
+            <p className="text-slate-600 text-[11px]">
+              This document is generated automatically by the BUBT TAFE Assessment System and is valid without physical signature.
+            </p>
+          </div>
+          <div className="px-4 py-2.5 rounded-xl border-2 border-dashed border-slate-300 text-center shrink-0 bg-white">
+            <span className="text-[10px] font-bold text-slate-700 uppercase tracking-wider block">Space for Official Seal</span>
+            <span className="text-[9px] text-slate-400 block">[ Room 703 Embossed Stamp ]</span>
+          </div>
+        </div>
+
         {/* Footer & Actions */}
         <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-4 font-sans border-t border-slate-200">
           <button

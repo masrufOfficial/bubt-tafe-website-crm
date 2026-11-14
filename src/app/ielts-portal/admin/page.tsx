@@ -30,6 +30,11 @@ import {
   Filter,
   ExternalLink,
   ChevronRight,
+  ChevronLeft,
+  ChevronsLeft,
+  ChevronsRight,
+  Maximize2,
+  Minimize2,
   Sparkles,
   Layers,
   BarChart3,
@@ -96,10 +101,37 @@ export default function AdminPage() {
   const [isSyncing, setIsSyncing] = useState(false);
 
   const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'evaluated' | 'pending' | 'unattempted' | 'high'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'live' | 'evaluated' | 'pending' | 'unattempted' | 'high'>('all');
   const [adminSection, setAdminSection] = useState<'dashboard' | 'archive' | 'candidates' | 'speaking' | 'builder' | 'settings'>('dashboard');
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const [labSelectedAttemptId, setLabSelectedAttemptId] = useState<string | null>(null);
+
+  // Pagination & Proctored Fullscreen State
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [pageSize, setPageSize] = useState<number>(10);
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, statusFilter]);
+
+  const toggleFullscreen = () => {
+    if (typeof document === 'undefined') return;
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+      setIsFullscreen(true);
+    } else {
+      document.exitFullscreen().catch(() => {});
+      setIsFullscreen(false);
+    }
+  };
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
 
   // Archive filtering & search
   const [archiveSearch, setArchiveSearch] = useState('');
@@ -354,6 +386,15 @@ export default function AdminPage() {
     }
     return matchesSearch;
   });
+
+  // Pagination calculation
+  const totalFiltered = filteredCandidates.length;
+  const effectivePageSize = pageSize === -1 ? totalFiltered : pageSize;
+  const totalPages = Math.max(1, Math.ceil(totalFiltered / (effectivePageSize || 1)));
+  const safePage = Math.min(Math.max(1, currentPage), totalPages);
+  const startIndex = (safePage - 1) * effectivePageSize;
+  const endIndex = Math.min(startIndex + effectivePageSize, totalFiltered);
+  const displayedCandidates = pageSize === -1 ? filteredCandidates : filteredCandidates.slice(startIndex, endIndex);
 
   const totalCount = candidates.length;
   const liveNowCount = candidates.filter((c) => isCandidateLiveNow(c.id)).length;
@@ -1617,6 +1658,15 @@ export default function AdminPage() {
                 </div>
                 <div className="flex items-center gap-2">
                   <button
+                    type="button"
+                    onClick={toggleFullscreen}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-bold transition-all shadow-xs active:scale-95 bg-white"
+                    title={isFullscreen ? 'Exit Fullscreen Mode' : 'Open Fullscreen Proctored View'}
+                  >
+                    {isFullscreen ? <Minimize2 className="w-4 h-4 text-[#0b2860]" /> : <Maximize2 className="w-4 h-4 text-[#0b2860]" />}
+                    <span>{isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}</span>
+                  </button>
+                  <button
                     onClick={() => exportCandidatesCsv(candidates, attempts)}
                     className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-all active:scale-95"
                     title="Export complete roster of registered candidates with details, IDs and exam status to CSV"
@@ -1746,9 +1796,9 @@ export default function AdminPage() {
                         <th className="py-3.5 px-3 text-center whitespace-nowrap w-14">R</th>
                         <th className="py-3.5 px-3 text-center whitespace-nowrap w-14">W</th>
                         <th className="py-3.5 px-3 text-center whitespace-nowrap w-14">S</th>
-                        <th className="py-3.5 px-4 text-center whitespace-nowrap w-24">Overall</th>
+                        <th className="py-3.5 px-3 text-center whitespace-nowrap min-w-[72px] font-black">Overall</th>
                         <th className="py-3.5 px-4 text-center whitespace-nowrap w-44">Office Status</th>
-                        <th className="py-3.5 px-4 text-right whitespace-nowrap sticky right-0 bg-slate-50 border-l border-slate-200 z-10 shadow-[-6px_0_10px_rgba(0,0,0,0.03)] w-48">
+                        <th className="py-3.5 px-4 text-right whitespace-nowrap sticky right-0 bg-slate-50 border-l border-slate-200 z-10 shadow-[-6px_0_10px_rgba(0,0,0,0.03)] min-w-[170px]">
                           Actions
                         </th>
                       </tr>
@@ -1796,7 +1846,7 @@ export default function AdminPage() {
                           </td>
                         </tr>
                       ) : (
-                        filteredCandidates.map((candidate) => {
+                        displayedCandidates.map((candidate) => {
                           const attempt = attempts.find((a) => a.candidateId === candidate.id);
                           const activeSession = getCandidateActiveSession(candidate.id);
                           const isLiveNow = Boolean(activeSession);
@@ -2023,7 +2073,7 @@ export default function AdminPage() {
 
                 {/* Mobile Candidates List (< lg) */}
                 <div className="lg:hidden divide-y divide-slate-100 p-3 space-y-3">
-                  {filteredCandidates.map((candidate) => {
+                  {displayedCandidates.map((candidate) => {
                     const attempt = attempts.find((a) => a.candidateId === candidate.id);
                     const activeSession = getCandidateActiveSession(candidate.id);
                     const isLiveNow = Boolean(activeSession);
@@ -2189,6 +2239,121 @@ export default function AdminPage() {
                     );
                   })}
                 </div>
+
+                {/* Candidates Pagination Controls Bar */}
+                {totalFiltered > 0 && (
+                  <div className="bg-slate-50/90 border-t border-slate-200 px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+                    {/* Left: Range and Count */}
+                    <div className="flex items-center gap-2 text-slate-600">
+                      <span>
+                        Showing <strong className="font-bold text-slate-900">{startIndex + 1}</strong> to{' '}
+                        <strong className="font-bold text-slate-900">{endIndex}</strong> of{' '}
+                        <strong className="font-bold text-slate-900">{totalFiltered}</strong> candidates
+                      </span>
+                      {liveNowCount > 0 && (
+                        <span className="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-500/15 text-emerald-800 border border-emerald-300">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
+                          {liveNowCount} Live Now
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Right: Page Size Selector & Navigation Buttons */}
+                    <div className="flex items-center flex-wrap gap-2.5 sm:gap-4">
+                      {/* Page Size Selector */}
+                      <div className="flex items-center gap-1.5 text-slate-500">
+                        <span className="text-[11px] font-medium hidden sm:inline">Per page:</span>
+                        <select
+                          value={pageSize}
+                          onChange={(e) => {
+                            setPageSize(Number(e.target.value));
+                            setCurrentPage(1);
+                          }}
+                          className="bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-semibold text-slate-700 hover:border-slate-400 focus:outline-none focus:ring-1 focus:ring-[#0b2860]"
+                        >
+                          <option value={10}>10</option>
+                          <option value={20}>20</option>
+                          <option value={50}>50</option>
+                          <option value={-1}>All ({totalFiltered})</option>
+                        </select>
+                      </div>
+
+                      {/* Pagination Nav */}
+                      {pageSize !== -1 && totalPages > 1 && (
+                        <div className="flex items-center gap-1">
+                          <button
+                            onClick={() => setCurrentPage(1)}
+                            disabled={safePage === 1}
+                            className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+                            title="First Page"
+                          >
+                            <ChevronsLeft className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                            disabled={safePage === 1}
+                            className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+                            title="Previous Page"
+                          >
+                            <ChevronLeft className="w-3.5 h-3.5" />
+                          </button>
+
+                          <div className="flex items-center gap-1 px-1">
+                            {Array.from({ length: totalPages }, (_, i) => i + 1)
+                              .filter((p) => p === 1 || p === totalPages || Math.abs(p - safePage) <= 1)
+                              .reduce<(number | string)[]>((acc, p, idx, arr) => {
+                                if (idx > 0 && p - (arr[idx - 1] as number) > 1) {
+                                  acc.push(`dots-${p}`);
+                                }
+                                acc.push(p);
+                                return acc;
+                              }, [])
+                              .map((item) => {
+                                if (typeof item === 'string') {
+                                  return (
+                                    <span key={item} className="px-1 text-slate-400 font-bold text-xs select-none">
+                                      …
+                                    </span>
+                                  );
+                                }
+                                const isCurrent = item === safePage;
+                                return (
+                                  <button
+                                    key={item}
+                                    onClick={() => setCurrentPage(item)}
+                                    className={`min-w-[28px] h-7 px-2 rounded-lg text-xs font-bold transition-all ${
+                                      isCurrent
+                                        ? 'bg-[#0b2860] text-white shadow-xs'
+                                        : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
+                                    }`}
+                                  >
+                                    {item}
+                                  </button>
+                                );
+                              })}
+                          </div>
+
+                          <button
+                            onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                            disabled={safePage === totalPages}
+                            className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+                            title="Next Page"
+                          >
+                            <ChevronRight className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => setCurrentPage(totalPages)}
+                            disabled={safePage === totalPages}
+                            className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+                            title="Last Page"
+                          >
+                            <ChevronsRight className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           )}

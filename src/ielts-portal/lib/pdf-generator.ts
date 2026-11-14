@@ -334,33 +334,50 @@ export function buildCandidateTRFPdfDoc(candidate: Candidate, attempt: TestAttem
   doc.setFont('times', 'italic');
   doc.text('Verify: tafe.bubt.edu.bd', marginX + 22, verifyY + 19.8);
 
-  // Signature 1: Certified IELTS Examiner
-  const sigLineY = 263.5;
-  doc.setDrawColor(11, 40, 96);
-  doc.setLineWidth(0.35);
-  doc.line(marginX + 76, sigLineY, marginX + 124, sigLineY);
-
+  // --- Official Automatic Generation Notice & Space for Official Seal ---
+  const noticeY = 250;
   doc.setFont('times', 'bold');
-  doc.setFontSize(8.6);
+  doc.setFontSize(8.5);
   doc.setTextColor(11, 40, 96);
-  doc.text('Certified IELTS Examiner', marginX + 100, sigLineY + 4.5, { align: 'center' });
+  doc.text('AUTOMATIC SYSTEM GENERATED REPORT', marginX + 76, noticeY);
+
   doc.setFont('times', 'normal');
   doc.setFontSize(7.6);
   doc.setTextColor(71, 85, 105);
-  doc.text('Language Assessment Board, Room 703', marginX + 100, sigLineY + 8.3, { align: 'center' });
+  const autoNoticeText =
+    'This official Test Report Form (TRF) is generated automatically by BUBT TAFE Automatic Examination System. Valid without any signature.';
+  const autoNoticeLines = doc.splitTextToSize(autoNoticeText, 60);
+  doc.text(autoNoticeLines, marginX + 76, noticeY + 4.5);
 
-  // Signature 2: Director (Acting), BUBT TAFE
-  doc.line(rightX - 50, sigLineY, rightX - 2, sigLineY);
+  doc.setFont('times', 'italic');
+  doc.setFontSize(7.2);
+  doc.setTextColor(100, 116, 139);
+  doc.text('Verification: Room 703, Bldg 05 | tafe.bubt.edu.bd', marginX + 76, noticeY + 16.5);
+
+  // Dedicated Space for Official Seal (Embossed stamp area)
+  const sealW = 44;
+  const sealH = 24;
+  const sealX = rightX - sealW;
+  const sealY = 246;
+
+  // Draw dashed rounded box for official seal
+  doc.setDrawColor(148, 163, 184);
+  doc.setLineWidth(0.4);
+  (doc as any).setLineDashPattern([2, 1.5], 0);
+  doc.roundedRect(sealX, sealY, sealW, sealH, 2.5, 2.5, 'S');
+  (doc as any).setLineDashPattern([], 0);
 
   doc.setFont('times', 'bold');
-  doc.setFontSize(8.6);
+  doc.setFontSize(7.5);
   doc.setTextColor(11, 40, 96);
-  doc.text('Director (Acting), BUBT TAFE', rightX - 26, sigLineY + 4.5, { align: 'center' });
+  doc.text('SPACE FOR OFFICIAL SEAL', sealX + sealW / 2, sealY + 7, { align: 'center' });
+
   doc.setFont('times', 'normal');
-  doc.setFontSize(7.3);
-  doc.setTextColor(71, 85, 105);
-  const instSigLines = doc.splitTextToSize(BUBT_INSTITUTE_FULL_NAME, 52);
-  doc.text(instSigLines, rightX - 26, sigLineY + 8.3, { align: 'center' });
+  doc.setFontSize(6.8);
+  doc.setTextColor(100, 116, 139);
+  doc.text('[ Affix Embossed Stamp Here ]', sealX + sealW / 2, sealY + 12.5, { align: 'center' });
+  doc.setFont('times', 'italic');
+  doc.text('BUBT TAFE • Room 703', sealX + sealW / 2, sealY + 18, { align: 'center' });
 
   return doc;
 }
@@ -602,20 +619,32 @@ export function buildCandidateSubmissionSlipPdfDoc(candidate: Candidate, attempt
   doc.setTextColor(71, 85, 105);
   doc.text('Scan with smartphone to verify digital registration', marginX + 22, botY + 8);
   doc.text(`Official Receipt Invoice: ${invoiceNo}`, marginX + 22, botY + 12);
-  doc.text('Issued by BUBT Technical & Applied Further Education (TAFE)', marginX + 22, botY + 16);
-
-  // Authorized Signature on right
-  doc.setDrawColor(100, 116, 139);
-  doc.setLineWidth(0.35);
-  doc.line(rightX - 52, botY + 15, rightX, botY + 15);
   doc.setFont('times', 'bold');
-  doc.setFontSize(8);
+  doc.text('Generated automatically by BUBT TAFE Automatic System • Valid without signature', marginX + 22, botY + 16.5);
+
+  // Dedicated Space for Official Desk Seal
+  const sealW = 46;
+  const sealH = 22;
+  const sealX = rightX - sealW;
+  const sealY = botY - 1;
+
+  doc.setDrawColor(148, 163, 184);
+  doc.setLineWidth(0.4);
+  (doc as any).setLineDashPattern([2, 1.5], 0);
+  doc.roundedRect(sealX, sealY, sealW, sealH, 2.5, 2.5, 'S');
+  (doc as any).setLineDashPattern([], 0);
+
+  doc.setFont('times', 'bold');
+  doc.setFontSize(7.5);
   doc.setTextColor(11, 40, 96);
-  doc.text('Authorized Academic Officer', rightX - 26, botY + 19, { align: 'center' });
-  doc.setFont('times', 'italic');
-  doc.setFontSize(7);
+  doc.text('OFFICIAL DESK SEAL', sealX + sealW / 2, sealY + 6.5, { align: 'center' });
+
+  doc.setFont('times', 'normal');
+  doc.setFontSize(6.8);
   doc.setTextColor(100, 116, 139);
-  doc.text('IELTS Examination Wing, Room 703', rightX - 26, botY + 22.5, { align: 'center' });
+  doc.text('[ Collection Counter Stamp ]', sealX + sealW / 2, sealY + 11.5, { align: 'center' });
+  doc.setFont('times', 'italic');
+  doc.text('Room 703, Building 05', sealX + sealW / 2, sealY + 16.5, { align: 'center' });
 
   return doc;
 }

@@ -396,7 +396,7 @@ export async function GET(req: Request) {
         attempts: dbAttempts,
         mockTests: resolvedMockTests,
         activeSessions: dbActiveSessions,
-        portalConfig: ieltsConfigRes.rows[0]?.data || memoryIeltsConfig || { unlockCode: "BUBT-2026" },
+        portalConfig: ieltsConfigRes.rows[0]?.data || memoryIeltsConfig || { unlockCode: "TAFE26" },
       },
       { headers: NO_CACHE_HEADERS }
     );
