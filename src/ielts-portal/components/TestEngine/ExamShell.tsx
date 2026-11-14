@@ -19,6 +19,7 @@ import {
   Unlock,
   KeyRound,
   CheckCircle2,
+  XCircle,
 } from 'lucide-react';
 import { verifyInstitutionalUnlockCode } from '@/ielts-portal/lib/storage';
 
@@ -32,6 +33,7 @@ interface ExamShellProps {
   universalSecondsLeft?: number;
   onSelectModule: (mod: 'listening' | 'reading' | 'writing' | 'speaking') => void;
   onExitExam: () => void;
+  onCancelExam?: () => void;
   children: React.ReactNode;
 }
 
@@ -58,6 +60,7 @@ export const ExamShell: React.FC<ExamShellProps> = ({
   universalSecondsLeft = 9900, // 2 hours 45 minutes default
   onSelectModule,
   onExitExam,
+  onCancelExam,
   children,
 }) => {
   const [fontScale, setFontScale] = useState<FontScale>('md');
@@ -312,6 +315,19 @@ export const ExamShell: React.FC<ExamShellProps> = ({
               <HelpCircle className="w-3.5 h-3.5" />
               Help
             </button>
+
+            {/* Cancel & Discard Test Button (Upper Right Corner) */}
+            {onCancelExam && (
+              <button
+                type="button"
+                onClick={onCancelExam}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-950/80 hover:bg-red-800 border border-red-700/80 text-xs font-black text-red-200 hover:text-white transition-all shadow-xs active:scale-95 cursor-pointer"
+                title="Cancel examination completely and discard all progress without saving to cloud"
+              >
+                <XCircle className="w-3.5 h-3.5 text-red-400" />
+                <span>Cancel Test</span>
+              </button>
+            )}
           </div>
         </div>
 

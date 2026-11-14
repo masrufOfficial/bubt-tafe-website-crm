@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   getCandidates,
   getTestAttempts,
@@ -14,6 +14,7 @@ import {
   getExamSession,
   getActiveExamSessionSync,
   clearExamSession,
+  postIeltsAction,
 } from '@/ielts-portal/lib/storage';
 import { Candidate, MockTest, TestAttempt } from '@/ielts-portal/types';
 import { IELTSNexaPortal } from '@/ielts-portal/components/StudentPortal/IELTSNexaPortal';
@@ -68,6 +69,7 @@ export default function StudentHomePage() {
     test: MockTest;
     module: 'listening' | 'reading' | 'writing' | 'speaking';
   } | null>(null);
+  const isCancellingRef = useRef<boolean>(false);
 
   const executeStartExam = (
     test: MockTest,
@@ -166,7 +168,7 @@ export default function StudentHomePage() {
 
   // Periodic & BeforeUnload Auto-Save State to localStorage and PostgreSQL for Disconnect Recovery
   useEffect(() => {
-    if (!isExamActive || !currentCandidate || !activeTest) return;
+    if (!isExamActive || !currentCandidate || !activeTest || isCancellingRef.current) return;
 
     const buildSessionPayload = () => ({
       candidateId: currentCandidate.id,
@@ -447,6 +449,44 @@ export default function StudentHomePage() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleCancelExam = async () => {
+    const confirmed = confirm(
+      '⚠️ CANCEL & DISCARD EXAMINATION?\n\nAre you sure you want to stop and cancel this test?\n\nThis will completely discard all entered answers, delete this active test session, and will NOT save your test to the cloud/server.\n\nClick OK to permanently cancel, or Cancel to continue taking your exam.'
+    );
+    if (!confirmed) return;
+
+    isCancellingRef.current = true;
+    if (currentCandidate) {
+      clearExamSession(currentCandidate.id);
+      if (typeof window !== 'undefined') {
+        try {
+          localStorage.removeItem(`bubt_ielts_violations_${currentCandidate.id}`);
+          sessionStorage.removeItem('bubt_ielts_active_exam_state');
+        } catch {}
+      }
+      try {
+        await postIeltsAction('CLEAR_IELTS_EXAM_SESSION', { candidateId: currentCandidate.id });
+      } catch (err) {
+        console.warn('Failed to clear cloud active session on cancel:', err);
+      }
+    }
+
+    setIsExamActive(false);
+    setActiveTest(null);
+    setIsSubmitted(false);
+    setListeningAnswers({});
+    setReadingAnswers({});
+    setTask1Text('');
+    setTask2Text('');
+    setSpeakingRecordings({});
+    setCompletedModules([]);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    setTimeout(() => {
+      isCancellingRef.current = false;
+    }, 1200);
+  };
+
   return (
     <div className="min-h-screen">
       {/* VIEW 1: Test Submission Confirmation & Office Slip (SCORES SEALED) */}
@@ -485,6 +525,7 @@ export default function StudentHomePage() {
               setIsExamActive(false);
             }
           }}
+          onCancelExam={handleCancelExam}
         >
           {/* Test Sections */}
           {currentModule === 'listening' && (

@@ -460,7 +460,7 @@ export async function syncIeltsFromServer(force = false): Promise<void> {
   return inFlightSyncPromise;
 }
 
-async function postIeltsAction(action: string, payload?: any): Promise<boolean> {
+export async function postIeltsAction(action: string, payload?: any): Promise<boolean> {
   if (typeof window === 'undefined') return false;
   try {
     const res = await fetch('/api/db', {
