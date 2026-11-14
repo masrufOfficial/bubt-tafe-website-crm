@@ -870,8 +870,10 @@ export function generateCandidateId(): string {
 }
 
 const ACTIVE_SESSION_PREFIX = 'bubt_ielts_active_session_';
+let lastExamSessionServerSaveAt = 0;
+let lastExamSessionSignature = '';
 
-export function saveExamSession(session: ExamSessionState): void {
+export function saveExamSession(session: ExamSessionState, forceServerSync = false): void {
   if (typeof window === 'undefined') return;
   const key = `${ACTIVE_SESSION_PREFIX}${session.candidateId}`;
   safeWriteLocalStorage(key, session);
@@ -890,7 +892,29 @@ export function saveExamSession(session: ExamSessionState): void {
       moduleSecondsLeft: session.moduleSecondsLeft,
     }));
   } catch {}
-  void postIeltsAction('SAVE_IELTS_EXAM_SESSION', session);
+
+  const now = Date.now();
+  const contentSignature = JSON.stringify({
+    candidateId: session.candidateId,
+    testId: session.testId,
+    currentModule: session.currentModule,
+    completedModules: session.completedModules,
+    listeningAnswers: session.listeningAnswers,
+    readingAnswers: session.readingAnswers,
+    task1Text: session.task1Text,
+    task2Text: session.task2Text,
+    speakingRecordings: session.speakingRecordings,
+    speakingActivePart: session.speakingActivePart,
+    listeningPart: session.listeningPart,
+    listeningPlayedParts: session.listeningPlayedParts,
+  });
+
+  const contentChanged = contentSignature !== lastExamSessionSignature;
+  if (forceServerSync || contentChanged || now - lastExamSessionServerSaveAt >= 15000) {
+    lastExamSessionSignature = contentSignature;
+    lastExamSessionServerSaveAt = now;
+    void postIeltsAction('SAVE_IELTS_EXAM_SESSION', session);
+  }
 }
 
 export function getActiveExamSessionSync(candidateId: string): ExamSessionState | null {

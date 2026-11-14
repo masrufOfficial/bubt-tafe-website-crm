@@ -198,7 +198,7 @@ export default function StudentHomePage() {
     }, 600);
 
     const handleBeforeUnload = () => {
-      saveExamSession(buildSessionPayload());
+      saveExamSession(buildSessionPayload(), true);
     };
     window.addEventListener('beforeunload', handleBeforeUnload);
 

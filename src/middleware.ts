@@ -8,8 +8,8 @@ interface RateRecord {
 
 const rateLimitStore = new Map<string, RateRecord>();
 const WINDOW_MS = 60 * 1000; // 1 minute window
-const MAX_REQUESTS_PER_WINDOW = 600;
-const MAX_WRITES_PER_WINDOW = 80;
+const MAX_REQUESTS_PER_WINDOW = 2000;
+const MAX_WRITES_PER_WINDOW = 600;
 const MAX_TRACKED_IPS = 5000;
 
 const BLOCKED_USER_AGENTS = /(sqlmap|nikto|acunetix|nmap|masscan|dirbuster|gobuster|nuclei|havij|zmeu)/i;
@@ -65,15 +65,18 @@ export function middleware(req: NextRequest) {
   }
 
   // 3. Rate Limiting for API mutations, Authentication, and extreme floods
-  // Exempt idempotent GET reads for CMS, DB, Analytics, and Speaking QR polling behind campus NAT
+  // Exempt idempotent GET reads for CMS, DB, Analytics, and IELTS Speaking/Listening QR sync behind campus NAT
   const isReadMethod = req.method === "GET" || req.method === "HEAD" || req.method === "OPTIONS";
+  const isExemptSyncRoute =
+    pathname.startsWith("/api/speaking-sync") ||
+    pathname.startsWith("/api/listening-sync");
   const isExemptRead = isReadMethod && (
     pathname.startsWith("/api/db") ||
     pathname.startsWith("/api/cms") ||
     pathname.startsWith("/api/analytics") ||
-    pathname.startsWith("/api/speaking-sync")
+    isExemptSyncRoute
   );
-  if ((pathname.startsWith("/api/") || pathname.startsWith("/login")) && !isExemptRead) {
+  if ((pathname.startsWith("/api/") || pathname.startsWith("/login")) && !isExemptRead && !isExemptSyncRoute) {
     const now = Date.now();
     pruneRateLimitStore(now);
 
