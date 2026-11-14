@@ -73,6 +73,11 @@ export default function StudentHomePage() {
     test: MockTest,
     startModule: 'listening' | 'reading' | 'writing' | 'speaking' = 'listening'
   ) => {
+    if (currentCandidate && typeof window !== 'undefined') {
+      try {
+        localStorage.setItem(`bubt_ielts_violations_${currentCandidate.id}`, '0');
+      } catch {}
+    }
     setActiveTest(test);
     setCurrentModule(startModule);
     setCompletedModules([]);
@@ -430,6 +435,11 @@ export default function StudentHomePage() {
     saveTestAttempt(newAttempt);
     if (currentCandidate) {
       clearExamSession(currentCandidate.id);
+      if (typeof window !== 'undefined') {
+        try {
+          localStorage.removeItem(`bubt_ielts_violations_${currentCandidate.id}`);
+        } catch {}
+      }
     }
     setSubmittedAttempt(newAttempt);
     setIsExamActive(false);

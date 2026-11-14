@@ -72,6 +72,8 @@ export const ExamShell: React.FC<ExamShellProps> = ({
   const [proctorUnlockCode, setProctorUnlockCode] = useState<string>('');
   const [proctorUnlockError, setProctorUnlockError] = useState<string | null>(null);
   const [proctorUnlockSuccess, setProctorUnlockSuccess] = useState<boolean>(false);
+  const hasDepartedRef = useRef<boolean>(false);
+  const departureTimeRef = useRef<number>(0);
   const lastViolationTimeRef = useRef<number>(0);
 
   // Hydrate violations from localStorage for this candidate
@@ -87,49 +89,56 @@ export const ExamShell: React.FC<ExamShellProps> = ({
     }
   }, [candidateId]);
 
-  // Tab switch & window blur detector (Active Proctored Exam Rule: 10 strikes before lock)
+  // Tab switch detector (Active Proctored Exam Rule: 10 strikes before lock)
+  // ONLY triggers when the examinee navigates away from this tab (document.hidden === true).
+  // Native browser prompts (such as Chrome's password manager, autofill, notifications) leave
+  // document.hidden as false and will NEVER register a strike.
   useEffect(() => {
     if (typeof window === 'undefined' || !candidateId || isLockedByProctor) return;
 
-    const handleViolation = () => {
-      const now = Date.now();
-      // Debounce: Ignore duplicate triggers within 1500ms
-      if (now - lastViolationTimeRef.current < 1500) return;
-      lastViolationTimeRef.current = now;
-
-      setTabViolations((prev) => {
-        const next = prev + 1;
-        const storageKey = `bubt_ielts_violations_${candidateId}`;
-        try {
-          localStorage.setItem(storageKey, next.toString());
-        } catch {}
-
-        if (next >= 10) {
-          setIsLockedByProctor(true);
-          setWarningModalOpen(false);
-        } else {
-          setWarningModalOpen(true);
-        }
-        return next;
-      });
-    };
-
     const onVisibilityChange = () => {
+      // Step 1: Examinee switches away from this tab or minimizes browser
       if (document.hidden) {
-        handleViolation();
+        hasDepartedRef.current = true;
+        departureTimeRef.current = Date.now();
+        return;
+      }
+
+      // Step 2: Examinee returns to this tab after departing
+      if (!document.hidden && hasDepartedRef.current) {
+        hasDepartedRef.current = false;
+        const now = Date.now();
+        const awayMs = now - departureTimeRef.current;
+
+        // Ignore micro-flickers under 500ms
+        if (awayMs < 500) return;
+
+        // Anti-flap cooldown: Must be at least 3500ms since the last strike was registered
+        if (now - lastViolationTimeRef.current < 3500) return;
+        lastViolationTimeRef.current = now;
+
+        setTabViolations((prev) => {
+          const next = prev + 1;
+          const storageKey = `bubt_ielts_violations_${candidateId}`;
+          try {
+            localStorage.setItem(storageKey, next.toString());
+          } catch {}
+
+          if (next >= 10) {
+            setIsLockedByProctor(true);
+            setWarningModalOpen(false);
+          } else {
+            setWarningModalOpen(true);
+          }
+          return next;
+        });
       }
     };
 
-    const onWindowBlur = () => {
-      handleViolation();
-    };
-
     document.addEventListener('visibilitychange', onVisibilityChange);
-    window.addEventListener('blur', onWindowBlur);
 
     return () => {
       document.removeEventListener('visibilitychange', onVisibilityChange);
-      window.removeEventListener('blur', onWindowBlur);
     };
   }, [candidateId, isLockedByProctor]);
 
@@ -510,7 +519,7 @@ export const ExamShell: React.FC<ExamShellProps> = ({
               </div>
             </div>
 
-            <form onSubmit={handleProctorUnlock} className="space-y-3.5 text-left">
+            <form onSubmit={handleProctorUnlock} autoComplete="off" className="space-y-3.5 text-left">
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1">
                   Invigilator Master Unlock Key:
@@ -518,6 +527,12 @@ export const ExamShell: React.FC<ExamShellProps> = ({
                 <div className="relative">
                   <input
                     type="password"
+                    name="invigilator_proctor_key_override"
+                    id="invigilator_proctor_key_override"
+                    autoComplete="new-password"
+                    data-lpignore="true"
+                    data-1p-ignore="true"
+                    data-form-type="other"
                     required
                     autoFocus
                     value={proctorUnlockCode}
