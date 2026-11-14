@@ -10,7 +10,7 @@ const CURRENT_CANDIDATE_KEY = 'bubt_ielts_current_candidate';
 const MOCK_TESTS_KEY = 'bubt_ielts_mock_tests';
 const ACTIVE_SESSIONS_KEY = 'bubt_ielts_active_sessions';
 const STORAGE_SCHEMA_VERSION_KEY = 'bubt_ielts_schema_version';
-const CURRENT_SCHEMA_VERSION = 'v6_cambridge_33_plus_neural_audio';
+const CURRENT_SCHEMA_VERSION = 'v9_only_mock_01_locked';
 const IDB_NAME = 'bubt_ielts_portal_db';
 const IDB_STORE = 'kv';
 
@@ -258,10 +258,11 @@ function hydrateMockTestDefaults(t: MockTest): MockTest {
     }
   }
 
+  const isOfficialMock01 = t.id === 'bubt-tafe-official-mock-01';
   return {
     ...t,
-    isLocked: t.isLocked ?? matchingInit?.isLocked ?? false,
-    tier: t.tier ?? (t.isLocked ? 'locked' : 'free'),
+    isLocked: isOfficialMock01 ? true : Boolean(t.isLocked && t.id === 'bubt-tafe-official-mock-01'),
+    tier: isOfficialMock01 ? 'locked' : 'free',
     listeningQuestions:
       t.listeningQuestions && t.listeningQuestions.length > 0
         ? t.listeningQuestions

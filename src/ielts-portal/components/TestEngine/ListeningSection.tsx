@@ -22,6 +22,7 @@ import {
   Eye,
   EyeOff,
   Lock,
+  CheckCircle2,
 } from 'lucide-react';
 import QRCode from 'qrcode';
 import { QuestionItem } from '@/ielts-portal/types';
@@ -355,31 +356,27 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
       return;
     }
 
+    // Official CD-IELTS Exam Rule: Once listening audio starts, it plays continuously. No pausing allowed.
+    if (isPlaying) {
+      return;
+    }
+
     if (activeAudioUrl && audioRef.current) {
-      if (isPlaying) {
-        audioRef.current.pause();
-        setIsPlaying(false);
-        syncToListeningServer('pause', false);
-      } else {
-        try {
-          audioRef.current.playbackRate = playbackSpeed;
-          audioRef.current.volume = isMuted || phoneOnlyMode ? 0 : volume;
-          audioRef.current.muted = isMuted || phoneOnlyMode;
-          await audioRef.current.play();
-          setIsPlaying(true);
-          syncToListeningServer('play', true);
-        } catch {
-          startFallbackTts();
-        }
+      try {
+        audioRef.current.playbackRate = playbackSpeed;
+        audioRef.current.volume = isMuted || phoneOnlyMode ? 0 : volume;
+        audioRef.current.muted = isMuted || phoneOnlyMode;
+        await audioRef.current.play();
+        setIsPlaying(true);
+        syncToListeningServer('play', true);
+      } catch {
+        startFallbackTts();
       }
       return;
     }
 
     if (!synthRef.current) return;
-    if (isPlaying) {
-      synthRef.current.pause();
-      setIsPlaying(false);
-    } else if (synthRef.current.paused) {
+    if (synthRef.current.paused) {
       synthRef.current.resume();
       setIsPlaying(true);
     } else {
@@ -655,7 +652,7 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
               <span>{isPhoneConnected ? 'Phone Audio Linked' : 'Listen on Phone (QR)'}</span>
             </button>
 
-            {/* Audio Play Button (Enforces Single Play Rule) */}
+            {/* Audio Play Button (Enforces Single Play Rule & Strict No-Pause Continuous Audio) */}
             {playedParts[currentPart] ? (
               <div
                 className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 text-slate-400 border border-slate-700 text-xs font-bold select-none cursor-not-allowed"
@@ -664,19 +661,26 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
                 <Lock className="w-3.5 h-3.5 text-slate-500" />
                 <span>Audio Played (1 of 1)</span>
               </div>
+            ) : isPlaying ? (
+              <div
+                className="flex items-center gap-2 px-4 py-2 text-xs font-black rounded-xl bg-emerald-950/80 text-emerald-300 border border-emerald-500/50 shadow-md select-none cursor-default"
+                title="Official CD-IELTS Rule: Audio runs continuously once started. Pausing is disabled."
+              >
+                <span className="relative flex h-2 w-2">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                </span>
+                <span>Playing Part {currentPart} (Continuous • No Pause)</span>
+              </div>
             ) : (
               <button
                 type="button"
                 onClick={handleTogglePlay}
-                className={`flex items-center gap-2 px-4 py-2 text-xs font-black rounded-xl transition-all shadow-md active:scale-95 ${
-                  isPlaying
-                    ? 'bg-amber-500 hover:bg-amber-600 text-slate-950'
-                    : 'bg-[#df5647] hover:bg-red-600 text-white'
-                }`}
+                className="flex items-center gap-2 px-4 py-2 text-xs font-black rounded-xl transition-all shadow-md active:scale-95 bg-[#df5647] hover:bg-red-600 text-white cursor-pointer"
               >
-                {isPlaying ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current" />}
+                <Play className="w-4 h-4 fill-current" />
                 <span>
-                  {isPlaying ? 'Pause' : isPrepActive ? `Start Audio Now (Part ${currentPart})` : `Play Part ${currentPart}`}
+                  {isPrepActive ? `Start Audio Now (Part ${currentPart})` : `Play Part ${currentPart}`}
                 </span>
               </button>
             )}
@@ -917,11 +921,57 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
             );
           })}
         </div>
+
+        {/* End-of-Part & Module Submission Card */}
+        <div className="p-5 rounded-2xl bg-gradient-to-br from-slate-900 to-[#0b2860] text-white border border-slate-700 shadow-md flex flex-col sm:flex-row items-center justify-between gap-4 mt-6">
+          <div className="space-y-1 text-center sm:text-left">
+            <div className="flex items-center justify-center sm:justify-start gap-2">
+              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+              <span className="font-extrabold text-sm text-white">
+                {currentPart < 4 ? `Completed Reviewing Part ${currentPart}?` : 'Finished All 4 Listening Parts?'}
+              </span>
+            </div>
+            <p className="text-xs text-slate-300">
+              {totalAnswered} of 40 questions answered. Review your answers on the bottom palette before submitting.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2.5 w-full sm:w-auto justify-center flex-wrap">
+            {currentPart < 4 && (
+              <button
+                type="button"
+                onClick={() => handlePartChange(currentPart + 1)}
+                className="px-4 py-2 bg-white/10 hover:bg-white/20 text-white font-bold text-xs rounded-xl border border-white/20 transition-all flex items-center gap-1.5 cursor-pointer"
+              >
+                <span>Next: Part {currentPart + 1}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                if (
+                  confirm(
+                    'Are you ready to submit your Listening answers and proceed to the Reading Module? Completed modules cannot be reopened.'
+                  )
+                ) {
+                  if (synthRef.current) synthRef.current.cancel();
+                  if (audioRef.current) audioRef.current.pause();
+                  onComplete();
+                }
+              }}
+              className="px-5 py-2.5 bg-[#df5647] hover:bg-red-600 text-white font-black text-xs rounded-xl shadow-md transition-all active:scale-95 flex items-center gap-2 cursor-pointer"
+            >
+              <span>Submit Listening &amp; Proceed to Reading</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
       </div>
 
       {/* Persistent British Council CD-IELTS Bottom Question Navigation Palette */}
       <div className="fixed bottom-0 inset-x-0 z-30 bg-slate-900/95 backdrop-blur-md text-white border-t border-slate-700 px-3 sm:px-6 py-2.5 shadow-2xl">
-        <div className="max-w-7xl mx-auto flex flex-col lg:flex-row items-center justify-between gap-2.5">
+        <div className="max-w-7xl mx-auto flex flex-col lg:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-1.5 shrink-0">
             {[1, 2, 3, 4].map((part) => (
               <button
@@ -963,6 +1013,29 @@ export const ListeningSection: React.FC<ListeningSectionProps> = ({
                 </button>
               );
             })}
+          </div>
+
+          {/* Persistent Submit Listening Section Button */}
+          <div className="shrink-0 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                if (
+                  confirm(
+                    'Are you ready to submit your Listening answers and proceed to the Reading Module? Completed modules cannot be reopened.'
+                  )
+                ) {
+                  if (synthRef.current) synthRef.current.cancel();
+                  if (audioRef.current) audioRef.current.pause();
+                  onComplete();
+                }
+              }}
+              className="flex items-center gap-1.5 px-4 py-2 bg-gradient-to-r from-red-600 to-[#df5647] hover:from-red-500 hover:to-red-600 text-white text-xs font-black rounded-xl shadow-lg transition-all active:scale-95 shrink-0 whitespace-nowrap cursor-pointer border border-red-400/40"
+              title="Submit Listening answers and advance to the Reading test"
+            >
+              <span>Submit Listening</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
           </div>
         </div>
       </div>

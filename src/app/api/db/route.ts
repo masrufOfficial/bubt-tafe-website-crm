@@ -23,7 +23,7 @@ interface LocalIeltsStore {
   updatedAt: string;
 }
 
-const IELTS_SCHEMA_VERSION = "v8_official_mock_01_2026";
+const IELTS_SCHEMA_VERSION = "v9_only_mock_01_locked";
 
 function mergeWithInitialMockTests(existing: any[] | null | undefined, markAsCurrentSchema = false): any[] {
   const normalizeTest = (t: any) =>
@@ -46,16 +46,21 @@ function mergeWithInitialMockTests(existing: any[] | null | undefined, markAsCur
     });
   }
   INITIAL_MOCK_TESTS.forEach((initTest) => {
+    const isMock01 = initTest.id === 'bubt-tafe-official-mock-01';
     const prev = map.get(initTest.id);
     if (!prev || prev.schemaVersion !== IELTS_SCHEMA_VERSION) {
       map.set(initTest.id, {
         ...initTest,
+        isLocked: isMock01,
+        tier: isMock01 ? 'locked' : 'free',
         schemaVersion: IELTS_SCHEMA_VERSION,
       });
     } else {
       map.set(initTest.id, {
         ...initTest,
         ...prev,
+        isLocked: isMock01 ? true : false,
+        tier: isMock01 ? 'locked' : 'free',
         schemaVersion: IELTS_SCHEMA_VERSION,
         listeningQuestions:
           Array.isArray(prev.listeningQuestions) && prev.listeningQuestions.length > 0

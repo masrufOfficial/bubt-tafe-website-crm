@@ -546,8 +546,8 @@ export function buildCandidateSubmissionSlipPdfDoc(candidate: Candidate, attempt
   });
 
   // --- 4. PERSUASIVE IELTS COURSE PROMOTION SECTION ---
-  const promoY = (doc as any).lastAutoTable?.finalY ? (doc as any).lastAutoTable.finalY + 5 : 160;
-  const promoH = 50;
+  const promoY = (doc as any).lastAutoTable?.finalY ? (doc as any).lastAutoTable.finalY + 4 : 154;
+  const promoH = 46;
 
   doc.setFillColor(245, 248, 255);
   doc.roundedRect(marginX, promoY, contentWidth, promoH, 2.5, 2.5, 'F');
@@ -557,60 +557,59 @@ export function buildCandidateSubmissionSlipPdfDoc(candidate: Candidate, attempt
 
   // Badge inside Promo Card
   doc.setFillColor(220, 38, 38);
-  doc.roundedRect(marginX + 4, promoY + 4, 48, 4.8, 1, 1, 'F');
+  doc.roundedRect(marginX + 4, promoY + 4, 48, 4.5, 1, 1, 'F');
   doc.setFont('times', 'bold');
-  doc.setFontSize(7.5);
+  doc.setFontSize(7.2);
   doc.setTextColor(255, 255, 255);
-  doc.text('EXCLUSIVE EXAMINEE PRIVILEGE', marginX + 5.5, promoY + 7.5);
+  doc.text('EXCLUSIVE EXAMINEE PRIVILEGE', marginX + 5.5, promoY + 7.2);
 
   doc.setFont('times', 'bold');
-  doc.setFontSize(10.5);
+  doc.setFontSize(9.8);
   doc.setTextColor(11, 40, 96);
-  doc.text('FAST-TRACK YOUR BAND SCORE: BUBT TAFE IELTS MASTERCLASS', marginX + 56, promoY + 7.5);
+  doc.text('FAST-TRACK YOUR BAND SCORE: BUBT TAFE IELTS MASTERCLASS', marginX + 55, promoY + 7.3);
 
   doc.setFont('times', 'normal');
-  doc.setFontSize(8.2);
+  doc.setFontSize(7.8);
   doc.setTextColor(30, 41, 59);
   const promoP1 =
-    'Did you know that over 82% of candidates miss their target band on their first attempt due to unguided mistakes in Writing task coherence and Speaking fluency? You do not have to guess your weaknesses.';
-  doc.text(doc.splitTextToSize(promoP1, contentWidth - 8), marginX + 4, promoY + 13.5);
+    'Did you know that over 82% of candidates miss their target band on their first attempt due to unguided mistakes in Writing coherence and Speaking fluency? You do not have to guess your weaknesses.';
+  doc.text(doc.splitTextToSize(promoP1, contentWidth - 8), marginX + 4, promoY + 12.8);
 
   const promoP2 =
     'BUBT TAFE offers Cambridge & British Council accredited IELTS Preparation Masterclasses featuring 1-on-1 personalized speaking mock interviews, rigorous essay diagnosis by senior examiners, and unlimited computer lab access.';
-  doc.text(doc.splitTextToSize(promoP2, contentWidth - 8), marginX + 4, promoY + 22);
+  doc.text(doc.splitTextToSize(promoP2, contentWidth - 8), marginX + 4, promoY + 20.2);
 
-  // Discount Offer Highlight Box
+  // Discount Offer Highlight Box (Properly wrapped to prevent overflow)
   doc.setFillColor(254, 243, 199);
-  doc.roundedRect(marginX + 4, promoY + 29, contentWidth - 8, 11, 1.5, 1.5, 'F');
+  doc.roundedRect(marginX + 4, promoY + 26.5, contentWidth - 8, 12, 1.5, 1.5, 'F');
   doc.setDrawColor(245, 158, 11);
   doc.setLineWidth(0.3);
-  doc.roundedRect(marginX + 4, promoY + 29, contentWidth - 8, 11, 1.5, 1.5, 'S');
+  doc.roundedRect(marginX + 4, promoY + 26.5, contentWidth - 8, 12, 1.5, 1.5, 'S');
 
   doc.setFont('times', 'bold');
-  doc.setFontSize(8.5);
+  doc.setFontSize(8);
   doc.setTextColor(146, 64, 14);
-  doc.text('★ SPECIAL 15% TUITION CONCESSION FOR MOCK EXAMINEES:', marginX + 7, promoY + 34);
+  doc.text('★ SPECIAL 15% TUITION CONCESSION FOR MOCK EXAMINEES:', marginX + 7, promoY + 30.5);
 
   doc.setFont('times', 'normal');
-  doc.setFontSize(7.8);
+  doc.setFontSize(7.4);
   doc.setTextColor(120, 53, 15);
-  doc.text(
-    'Present this slip at BUBT TAFE Office (Room 703, Bldg 05) within 7 days of this mock exam to claim an instant 15% tuition concession on the upcoming IELTS executive batch!',
-    marginX + 7,
-    promoY + 38
-  );
+  const concessionOfferText =
+    'Present this slip at BUBT TAFE Office (Room 703, Bldg 05) within 7 days of this mock exam to claim an instant 15% tuition concession on the upcoming IELTS executive batches!';
+  const concessionLines = doc.splitTextToSize(concessionOfferText, contentWidth - 14);
+  doc.text(concessionLines, marginX + 7, promoY + 34.2);
 
   doc.setFont('times', 'bold');
-  doc.setFontSize(7.8);
+  doc.setFontSize(7.4);
   doc.setTextColor(11, 40, 96);
   doc.text(
-    'Inquire & Enroll: Room 703, Building 05, BUBT Campus  |  Hotline & WhatsApp: 01827-459921  |  Email: tafe@bubt.edu.bd',
+    'Inquire & Enroll: Room 703, Building 05, BUBT Campus  |  Hotline: 01827-459921  |  Email: tafe@bubt.edu.bd',
     marginX + 4,
-    promoY + 46
+    promoY + 42.5
   );
 
-  // --- 5. QR Code and Signatures ---
-  const botY = 222;
+  // --- 5. QR Code and Official Desk Seal (Dynamically placed below Promo Card to eliminate overlap) ---
+  const botY = Math.max(215, promoY + promoH + 6);
   const qrData = `BUBT-SLIP|${invoiceNo}|${candidate.id}|${candidate.name}|ROOM-703|2-DAYS`;
   drawQrMatrixOnPdf(doc, qrData, marginX, botY, 20);
 

@@ -195,17 +195,19 @@ function MobileListenContent() {
     setAudioError(null);
     const el = audioRef.current;
     if (!el) return;
+    if (playedParts[part]) return;
+
+    // Strict Official Exam Rule: Listening audio runs continuously once started. No pausing allowed.
     if (isPlaying) {
-      el.pause();
-      setIsPlaying(false);
-    } else {
-      try {
-        el.playbackRate = playbackSpeed;
-        await el.play();
-        setIsPlaying(true);
-      } catch {
-        setAudioError('Tap Play once more after checking earphones to allow mobile browser playback.');
-      }
+      return;
+    }
+
+    try {
+      el.playbackRate = playbackSpeed;
+      await el.play();
+      setIsPlaying(true);
+    } catch {
+      setAudioError('Tap Play once more after checking earphones to allow mobile browser playback.');
     }
   };
 
@@ -407,27 +409,27 @@ function MobileListenContent() {
                 Part {part} Audio Played (1 of 1 Allowed)
               </div>
             </div>
+          ) : isPlaying ? (
+            <div className="flex flex-col items-center gap-3 py-2">
+              <div className="w-24 h-24 rounded-full flex items-center justify-center shadow-2xl bg-emerald-600 text-white ring-8 ring-emerald-500/25 animate-pulse select-none cursor-default">
+                <Headphones className="w-10 h-10" />
+              </div>
+              <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-300">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+                <span>Playing Part {part} (Continuous • No Pause)</span>
+              </div>
+            </div>
           ) : (
             <div className="flex flex-col items-center gap-3 py-2">
               <button
                 type="button"
                 onClick={handleTogglePlay}
-                className={`w-24 h-24 rounded-full flex items-center justify-center shadow-2xl transition-all active:scale-95 ${
-                  isPlaying
-                    ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 ring-8 ring-amber-500/25'
-                    : 'bg-[#df5647] hover:bg-red-500 text-white ring-8 ring-[#df5647]/25'
-                }`}
+                className="w-24 h-24 rounded-full flex items-center justify-center shadow-2xl transition-all active:scale-95 bg-[#df5647] hover:bg-red-500 text-white ring-8 ring-[#df5647]/25 cursor-pointer"
               >
-                {isPlaying ? (
-                  <Pause className="w-10 h-10 fill-current" />
-                ) : (
-                  <Play className="w-10 h-10 fill-current ml-1" />
-                )}
+                <Play className="w-10 h-10 fill-current ml-1" />
               </button>
               <div className="text-xs font-semibold text-slate-300">
-                {isPlaying
-                  ? `Playing Part ${part} into Earphones`
-                  : `Tap to Play Part ${part} Audio`}
+                Tap to Start Part {part} Audio
               </div>
             </div>
           )}
